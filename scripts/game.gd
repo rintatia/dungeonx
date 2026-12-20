@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.2"
+const VERSION := "0.2.3"
 
 var hero := "male"
 var floor_num := 1

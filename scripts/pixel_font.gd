@@ -3,89 +3,56 @@ extends RefCounted
 ## Tiny built-in 3x5 pixel font, drawn with rectangles so text is always crisp
 ## and matches the pixel art (no blurry system fonts).
 
-const GLYPHS := {
-	"A": ".#.#.#####.##.#",
-	"B": "##.#.###.#.###.",
-	"C": ".###..#..#...##",
-	"D": "##.#.##.##.###.",
-	"E": "####..##.#..###",
-	"F": "####..##.#..#..",
-	"G": ".###..#.##.#.##",
-	"H": "#.##.#####.##.#",
-	"I": "###.#..#..#.###",
-	"J": "..#..#..##.#.#.",
-	"K": "#.##.###.#.##.#",
-	"L": "#..#..#..#..###",
-	"M": "#.########.##.#",
-	"N": "##.#.##.##.##.#",
-	"O": ".#.#.##.##.#.#.",
-	"P": "##.#.###.#..#..",
-	"Q": ".#.#.##.###..##",
-	"R": "##.#.###.#.##.#",
-	"S": ".###...#...###.",
-	"T": "###.#..#..#..#.",
-	"U": "#.##.##.##.####",
-	"V": "#.##.##.##.#.#.",
-	"W": "#.##.########.#",
-	"X": "#.##.#.#.#.##.#",
-	"Y": "#.##.#.#..#..#.",
-	"Z": "###..#.#.#..###",
-	"0": "####.##.##.####",
-	"1": ".#.##..#..#.###",
-	"2": "##...#.#.#..###",
-	"3": "##...#.#...###.",
-	"4": "#.##.####..#..#",
-	"5": "####..##...###.",
-	"6": ".###..####.####",
-	"7": "###..#.#..#..#.",
-	"8": "####.#####.####",
-	"9": "####.####..###.",
-	" ": "...............",
-	".": ".............#.",
-	":": "....#.....#....",
-	"-": "......###......",
-	"!": ".#..#..#.....#.",
-	"/": "..#..#.#.#..#..",
-	"<": "..#.#.#...#...#",
-	">": "#...#...#.#.#..",
-	"+": "....#.###.#....",
-	"?": "##...#.#.....#.",
-	"'": ".#..#..........",
-	"*": "...#.#.#.#.#...",
-	"%": "#.#..#.#.#..#.#",
-}
+const FONT_PATH := "res://fonts/tiny5.ttf"
+const BASE := 8          # Tiny5 is drawn on an 8 px grid; sizes stay multiples of it
+const CAP := 5           # cap height at BASE, used to place text by its top edge
+
+static var _font: FontFile
 
 
-static func _rows(ch: String) -> String:
-	return GLYPHS.get(ch, GLYPHS["?"])
+static func font() -> FontFile:
+	if _font == null:
+		_font = load(FONT_PATH)
+		_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		_font.hinting = TextServer.HINTING_NONE
+		_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		_font.generate_mipmaps = false
+	return _font
 
 
 static func width(text: String, scale := 1) -> int:
 	if text.is_empty():
 		return 0
-	return (text.length() * 4 - 1) * scale
+	return int(font().get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, BASE * scale).x)
 
 
-## Draws text with its top-left at pos. shadow draws a 1-step dark copy below.
+## Draws text with the top of its capitals at pos. shadow draws a dark copy 1 step below.
 static func draw(ci: CanvasItem, text: String, pos: Vector2, scale := 1, color := Color.WHITE, shadow := true) -> void:
 	text = text.to_upper()
+	var base := Vector2(roundf(pos.x), roundf(pos.y) + CAP * scale)
 	if shadow:
-		_draw_raw(ci, text, pos + Vector2(0, scale), scale, Color(0.06, 0.05, 0.1, color.a))
-	_draw_raw(ci, text, pos, scale, color)
+		ci.draw_string(font(), base + Vector2(0, scale), text, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE * scale, Color(0.06, 0.05, 0.1, color.a))
+	ci.draw_string(font(), base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE * scale, color)
 
 
 static func draw_centered(ci: CanvasItem, text: String, center_x: float, y: float, scale := 1, color := Color.WHITE, shadow := true) -> void:
 	draw(ci, text, Vector2(roundf(center_x - width(text, scale) / 2.0), y), scale, color, shadow)
 
 
-static func _draw_raw(ci: CanvasItem, text: String, pos: Vector2, scale: int, color: Color) -> void:
-	var x := pos.x
-	for ch in text:
-		var g := _rows(ch)
-		for i in 15:
-			if g[i] == "#":
-				ci.draw_rect(Rect2(x + (i % 3) * scale, pos.y + int(i / 3) * scale, scale, scale), color)
-		x += 4 * scale
+## Splits text into lines no wider than max_px.
+static func wrap(text: String, max_px: float, scale := 1) -> Array[String]:
+	var out: Array[String] = []
+	var line := ""
+	for w in text.split(" "):
+		var test := w if line == "" else line + " " + w
+		if line != "" and width(test, scale) > max_px:
+			out.append(line)
+			line = w
+		else:
+			line = test
+	if line != "":
+		out.append(line)
+	return out
 
 
 ## 9x8 pixel heart. fill: 2 = full, 1 = half, 0 = empty.

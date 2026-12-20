@@ -226,7 +226,7 @@ func _draw() -> void:
 	var icon := ItemDB.icon(id)
 	draw_texture_rect(icon, Rect2(dx, GRID_POS.y + 6, 32, 32), false)
 	var y := GRID_POS.y + 44
-	for line in _wrap(it.name, int(dw / 4)):
+	for line in PixelFont.wrap(it.name, dw):
 		PixelFont.draw(self, line, Vector2(dx, y), 1, rc)
 		y += 8
 	PixelFont.draw(self, ItemDB.RARITY_NAMES[it.rarity], Vector2(dx, y), 1, Color(rc, 0.75))
@@ -235,7 +235,7 @@ func _draw() -> void:
 	y += 8
 	PixelFont.draw(self, "JUMLAH %d" % int(Game.bag[id]), Vector2(dx, y), 1, Color("c9d1e8"))
 	y += 12
-	for line in _wrap(it.desc, int(dw / 4)):
+	for line in PixelFont.wrap(it.desc, dw):
 		PixelFont.draw(self, line, Vector2(dx, y), 1, Color("c9d1e8"))
 		y += 8
 	y += 4
