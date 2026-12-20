@@ -4,10 +4,12 @@ extends Node2D
 
 signal bag_pressed
 signal settings_pressed
+signal pause_pressed
 
 var VIEW := Vector2(480, 288)
 var BAG_RECT := Rect2(452, 26, 22, 20)
 var GEAR_RECT := Rect2(426, 26, 22, 20)
+var PAUSE_RECT := Rect2(400, 26, 22, 20)
 
 var toast_text := ""
 var toast_time := 0.0
@@ -36,7 +38,8 @@ func _process(delta: float) -> void:
 	VIEW = get_viewport_rect().size
 	BAG_RECT = Rect2(VIEW.x - 28, 30, 22, 22)
 	GEAR_RECT = Rect2(VIEW.x - 54, 30, 22, 22)
-	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3)]
+	PAUSE_RECT = Rect2(VIEW.x - 80, 30, 22, 22)
+	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3), PAUSE_RECT.grow(3)]
 	_blink += delta
 	toast_time = maxf(0.0, toast_time - delta)
 	for i in 5:
@@ -85,6 +88,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		bag_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
+	if PAUSE_RECT.grow(3).has_point(event.position):
+		pause_pressed.emit()
+		get_viewport().set_input_as_handled()
+		return
 	if GEAR_RECT.grow(3).has_point(event.position):
 		settings_pressed.emit()
 		get_viewport().set_input_as_handled()
@@ -126,7 +133,9 @@ func _draw() -> void:
 	PixelFont.draw_centered(self, str(Game.level), lv.get_center().x + 1, lv.position.y + 13, 1, Color("ffd55a"))
 	draw_texture(UIArt.icon("heart"), Vector2(34, 8))
 	var hp_r := Rect2(44, 8, 78, 7)
-	UIArt.bar(self, hp_r, float(Game.hp) / Game.max_hp, Color("d8394c"))
+	UIArt.bar(self, hp_r, float(Game.hp) / Game.max_hp, Color("6cc04a") if Game.poison > 0.0 else Color("d8394c"))
+	if Game.poison > 0.0:
+		UIArt.tiny(self, "POISON %d" % ceili(Game.poison), Vector2(6, 52), Color("8fe060"))
 	var hpt := "%d/%d" % [Game.hp, Game.max_hp]
 	UIArt.tiny(self, hpt, Vector2(hp_r.end.x - UIArt.tiny_width(hpt) - 2, hp_r.position.y + 1), Color.WHITE)
 	draw_texture(UIArt.icon("star"), Vector2(34, 19))
@@ -140,11 +149,16 @@ func _draw() -> void:
 
 	# floor + theme, top right
 	var ft := "FLOOR %d" % Game.floor_num
-	PixelFont.draw(self, ft, Vector2(VIEW.x - 6 - PixelFont.width(ft, 1), 6), 1, Color("e6eaf6"))
 	var th: String = MobDB.theme(Game.floor_num).name
+	var fc := Color("e6eaf6")
+	if Game.special != "":
+		ft = Game.SPECIAL[Game.special].name
+		th = "DROPS x%d   FROM FLOOR %d" % [Game.SPECIAL[Game.special].drops, Game.special_from]
+		fc = Color("ff6a7a") if Game.special == "red" else Color("c08cff")
+	PixelFont.draw(self, ft, Vector2(VIEW.x - 6 - PixelFont.width(ft, 1), 6), 1, fc)
 	UIArt.tiny(self, th, Vector2(VIEW.x - 6 - UIArt.tiny_width(th), 17), Color("8f97b5"))
 	# bag and settings buttons
-	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"]]:
+	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"], [PAUSE_RECT, UIArt.icon("pause"), "PAUSE"]]:
 		var r: Rect2 = b[0]
 		UIArt.plate(self, r)
 		draw_texture(b[1], r.position + Vector2(3, 3))

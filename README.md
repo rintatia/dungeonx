@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.12 | 14 | Drop unik tema 6-20 (45 material, 15 trofi, 15 kunci), Red/Black Key dan dungeon spesial (drop 2x/3x, rarity Myth, Guardian), jebakan baru (gas racun, panah, batu menggelinding, semburan api) dan status racun, tombol pause/play, tombol serang baru |
 | 0.2.11 | 13 | 60 floor: 20 tema dengan tileset, bentuk peta (ruangan, gua, aula, labirin, pulau+jembatan), cairan, dekorasi besar, mob, dan musik sendiri. Aura grade hilang saat mob mati |
 | 0.2.10 | 12 | Peti hanya bisa dibuka dengan tombol OPEN, tidak dengan pedang |
 | 0.2.9 | 11 | Font pixel sendiri (5x7) lebih kecil, panel LV/HP/EXP dan shortcut baru, ikon item di tas 1:1, badge grade kecil dan aura hanya di pinggiran mob, kulit karakter lebih cerah, tombol pedang/tangan/sepatu, platform harus lewat tangga, menu Settings, BGM dan efek suara |

@@ -4,8 +4,8 @@ extends RefCounted
 ## floor = [first floor it can drop, last floor] (0 = no limit).
 ## Only food and potion categories can ever be bought (GDD: Item dan ekonomi).
 
-const RARITY_NAMES := ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"]
-const RARITY_COLORS := [Color("c9d1e8"), Color("7fe08a"), Color("6fb6ff"), Color("c58cff"), Color("ffc84a")]
+const RARITY_NAMES := ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTH"]
+const RARITY_COLORS := [Color("c9d1e8"), Color("7fe08a"), Color("6fb6ff"), Color("c58cff"), Color("ffc84a"), Color("ff4a6a")]
 const CATEGORIES := {
 	"material": "MATERIAL", "ore": "ORE", "food": "INGREDIENT", "potion": "POTION",
 	"key": "KEY", "book": "ELEMENT BOOK", "core": "ELEMENT CORE",
@@ -41,6 +41,74 @@ const ITEMS := {
 	"core_wind": {"name": "WIND CORE", "cat": "core", "icon": "core_wind", "rarity": 2, "price": 40, "desc": "A WIND ELEMENT CORE FOR ELEMENT FORGING."},
 	"core_light": {"name": "LIGHT CORE", "cat": "core", "icon": "core_light", "rarity": 3, "price": 70, "desc": "A LIGHT ELEMENT CORE. VERY RARE."},
 	"core_dark": {"name": "DARK CORE", "cat": "core", "icon": "core_dark", "rarity": 3, "price": 70, "desc": "A DARK ELEMENT CORE. VERY RARE."},
+	# --- themes 6-20: three mob materials and a boss trophy each
+	"rotten_petal": {"name": "ROTTEN PETAL", "cat": "material", "icon": "rotten_petal", "rarity": 1, "price": 30, "desc": "A WILTED PETAL THAT STILL SMELLS SWEET."},
+	"strangle_vine": {"name": "STRANGLE VINE", "cat": "material", "icon": "strangle_vine", "rarity": 1, "price": 34, "desc": "IT TIGHTENS WHEN YOU HOLD IT."},
+	"moss_clump": {"name": "MOSS CLUMP", "cat": "material", "icon": "moss_clump", "rarity": 2, "price": 38, "desc": "SOFT, DAMP AND GLOWING FAINTLY."},
+	"heart_of_rot": {"name": "HEART OF ROT", "cat": "material", "icon": "heart_of_rot", "rarity": 4, "price": 120, "desc": "TROPHY OF THE ELDER ROT. MUSHROOMS GROW ON IT."},
+	"silt_pearl": {"name": "SILT PEARL", "cat": "material", "icon": "silt_pearl", "rarity": 1, "price": 36, "desc": "FOUND INSIDE A SLIME. STILL SHINY."},
+	"drowned_rosary": {"name": "DROWNED ROSARY", "cat": "material", "icon": "drowned_rosary", "rarity": 1, "price": 40, "desc": "PRAYER BEADS OF A DROWNED PRIEST."},
+	"coral_fang": {"name": "CORAL FANG", "cat": "material", "icon": "coral_fang", "rarity": 2, "price": 44, "desc": "SHARP CORAL FROM A REEF MAW."},
+	"hierophant_conch": {"name": "HIEROPHANT'S CONCH", "cat": "material", "icon": "hierophant_conch", "rarity": 4, "price": 144, "desc": "TROPHY OF THE SUNKEN HIEROPHANT. YOU HEAR THE SEA."},
+	"marrow_jelly": {"name": "MARROW JELLY", "cat": "material", "icon": "marrow_jelly", "rarity": 1, "price": 42, "desc": "THICK JELLY FROM INSIDE OLD BONES."},
+	"finger_bones": {"name": "FINGER BONES", "cat": "material", "icon": "finger_bones", "rarity": 1, "price": 46, "desc": "A BUNDLE OF SMALL BONES TIED TOGETHER."},
+	"ribcage": {"name": "RIBCAGE", "cat": "material", "icon": "ribcage", "rarity": 2, "price": 50, "desc": "A WHOLE RIBCAGE. LIGHTER THAN IT LOOKS."},
+	"tyrant_skull": {"name": "TYRANT SKULL", "cat": "material", "icon": "tyrant_skull", "rarity": 4, "price": 168, "desc": "TROPHY OF THE BONE TYRANT. HORNS AND ALL."},
+	"flesh_petal": {"name": "FLESH PETAL", "cat": "material", "icon": "flesh_petal", "rarity": 2, "price": 50, "desc": "WARM, SOFT AND VERY WRONG."},
+	"pus_sac": {"name": "PUS SAC", "cat": "material", "icon": "pus_sac", "rarity": 2, "price": 54, "desc": "DO NOT SQUEEZE. USED IN BREWING."},
+	"black_vein": {"name": "BLACK VEIN", "cat": "material", "icon": "black_vein", "rarity": 3, "price": 58, "desc": "A VEIN THAT STILL PULSES."},
+	"mothers_heart": {"name": "MOTHER'S HEART", "cat": "material", "icon": "mothers_heart", "rarity": 4, "price": 200, "desc": "TROPHY OF THE HIVE MOTHER. IT BEATS SLOWLY."},
+	"silver_spoon": {"name": "SILVER SPOON", "cat": "material", "icon": "silver_spoon", "rarity": 2, "price": 56, "desc": "POLISHED. VAMPIRES HATE IT, BUTLERS LOVE IT."},
+	"lace_ribbon": {"name": "LACE RIBBON", "cat": "material", "icon": "lace_ribbon", "rarity": 2, "price": 60, "desc": "RED LACE FROM A BLOOD MAID'S DRESS."},
+	"corked_wine": {"name": "CORKED WINE", "cat": "material", "icon": "corked_wine", "rarity": 3, "price": 64, "desc": "A VERY OLD BOTTLE. DO NOT DRINK."},
+	"moon_signet": {"name": "MOON SIGNET", "cat": "material", "icon": "moon_signet", "rarity": 4, "price": 224, "desc": "TROPHY OF THE COUNT OF MOONS. A RING OF NIGHT SILVER."},
+	"prism_shard": {"name": "PRISM SHARD", "cat": "material", "icon": "prism_shard", "rarity": 2, "price": 62, "desc": "SPLITS LIGHT INTO EVERY COLOUR."},
+	"rainbow_dust": {"name": "RAINBOW DUST", "cat": "material", "icon": "rainbow_dust", "rarity": 2, "price": 66, "desc": "A POUCH OF GLITTERING DUST."},
+	"geode_half": {"name": "GEODE HALF", "cat": "material", "icon": "geode_half", "rarity": 3, "price": 70, "desc": "PLAIN OUTSIDE, BEAUTIFUL INSIDE."},
+	"colossus_core": {"name": "COLOSSUS CORE", "cat": "material", "icon": "colossus_core", "rarity": 4, "price": 248, "desc": "TROPHY OF THE CRYSTAL COLOSSUS. HUMS SOFTLY."},
+	"ash_totem": {"name": "ASH TOTEM", "cat": "material", "icon": "ash_totem", "rarity": 2, "price": 68, "desc": "A SMALL CARVED TOTEM, BLACK WITH SOOT."},
+	"cinder_arrow": {"name": "CINDER ARROW", "cat": "material", "icon": "cinder_arrow", "rarity": 2, "price": 72, "desc": "ITS TIP STILL GLOWS."},
+	"cracked_helm": {"name": "CRACKED HELM", "cat": "material", "icon": "cracked_helm", "rarity": 3, "price": 76, "desc": "A WARLORD'S HELM, SPLIT BY A GREAT BLOW."},
+	"warhorn": {"name": "CHIEFTAIN'S WARHORN", "cat": "material", "icon": "warhorn", "rarity": 4, "price": 272, "desc": "TROPHY OF THE ASHEN CHIEFTAIN. ITS CALL SHAKES STONE."},
+	"bat_wing": {"name": "BAT WING", "cat": "material", "icon": "bat_wing", "rarity": 3, "price": 76, "desc": "A LEATHERY WING. STILL TWITCHING."},
+	"iron_collar": {"name": "IRON COLLAR", "cat": "material", "icon": "iron_collar", "rarity": 3, "price": 80, "desc": "WORN BY THE MOAT SERVANTS."},
+	"blood_clot": {"name": "BLOOD CLOT", "cat": "material", "icon": "blood_clot", "rarity": 4, "price": 84, "desc": "A THICK LUMP OF OLD BLOOD."},
+	"barons_goblet": {"name": "BARON'S GOBLET", "cat": "material", "icon": "barons_goblet", "rarity": 4, "price": 304, "desc": "TROPHY OF THE BLOOD BARON. NEVER QUITE EMPTY."},
+	"thorn_spike": {"name": "THORN SPIKE", "cat": "material", "icon": "thorn_spike", "rarity": 3, "price": 84, "desc": "AS LONG AS A FINGER AND TWICE AS SHARP."},
+	"briar_knot": {"name": "BRIAR KNOT", "cat": "material", "icon": "briar_knot", "rarity": 3, "price": 88, "desc": "A KNOT OF ROOTS THAT NEVER COMES LOOSE."},
+	"black_rose": {"name": "BLACK ROSE", "cat": "material", "icon": "black_rose", "rarity": 4, "price": 92, "desc": "IT NEVER WILTS."},
+	"bramble_crown": {"name": "BRAMBLE CROWN", "cat": "material", "icon": "bramble_crown", "rarity": 4, "price": 336, "desc": "TROPHY OF THE BRAMBLE KING. IT HURTS TO WEAR."},
+	"storm_plate": {"name": "STORM PLATE", "cat": "material", "icon": "storm_plate", "rarity": 3, "price": 92, "desc": "ARMOUR THAT TINGLES TO THE TOUCH."},
+	"charged_rod": {"name": "CHARGED ROD", "cat": "material", "icon": "charged_rod", "rarity": 3, "price": 96, "desc": "A ROD THAT SPARKS WHEN SHAKEN."},
+	"spark_gel": {"name": "SPARK GEL", "cat": "material", "icon": "spark_gel", "rarity": 4, "price": 100, "desc": "GEL FULL OF TINY LIGHTNING."},
+	"storm_banner": {"name": "STORM BANNER", "cat": "material", "icon": "storm_banner", "rarity": 4, "price": 368, "desc": "TROPHY OF THE STORM WARLORD. IT FLIES WITHOUT WIND."},
+	"salt_crystals": {"name": "SALT CRYSTALS", "cat": "material", "icon": "salt_crystals", "rarity": 3, "price": 100, "desc": "DRIED FROM A BRINE SLIME."},
+	"sea_urchin": {"name": "SEA URCHIN", "cat": "material", "icon": "sea_urchin", "rarity": 3, "price": 104, "desc": "SPIKY. HANDLE WITH CARE."},
+	"rusty_anchor": {"name": "RUSTY ANCHOR", "cat": "material", "icon": "rusty_anchor", "rarity": 4, "price": 108, "desc": "A SMALL ANCHOR FROM A WRECK."},
+	"tide_pearl": {"name": "TIDE PEARL", "cat": "material", "icon": "tide_pearl", "rarity": 4, "price": 400, "desc": "TROPHY OF THE TIDE MOTHER. THE SIZE OF A FIST."},
+	"gold_leaf": {"name": "GOLD LEAF", "cat": "material", "icon": "gold_leaf", "rarity": 3, "price": 110, "desc": "THIN SHEETS OF REAL GOLD."},
+	"scarab": {"name": "SCARAB", "cat": "material", "icon": "scarab", "rarity": 3, "price": 114, "desc": "A JEWELLED BEETLE. IT MIGHT BE ALIVE."},
+	"mummy_wrap": {"name": "MUMMY WRAP", "cat": "material", "icon": "mummy_wrap", "rarity": 4, "price": 118, "desc": "ANCIENT LINEN, STILL STRONG."},
+	"pharaoh_mask": {"name": "PHARAOH MASK", "cat": "material", "icon": "pharaoh_mask", "rarity": 4, "price": 440, "desc": "TROPHY OF THE PHARAOH OF RUST. SOLID GOLD."},
+	"frozen_tear": {"name": "FROZEN TEAR", "cat": "material", "icon": "frozen_tear", "rarity": 3, "price": 120, "desc": "A WRAITH'S TEAR, FROZEN AS IT FELL."},
+	"yeti_fur": {"name": "YETI FUR", "cat": "material", "icon": "yeti_fur", "rarity": 3, "price": 124, "desc": "THICK WHITE FUR. VERY WARM."},
+	"icicle": {"name": "ICICLE", "cat": "material", "icon": "icicle", "rarity": 4, "price": 128, "desc": "IT NEVER MELTS, EVEN BY A FIRE."},
+	"queens_snowflake": {"name": "QUEEN'S SNOWFLAKE", "cat": "material", "icon": "queens_snowflake", "rarity": 4, "price": 480, "desc": "TROPHY OF THE WINTER QUEEN. PERFECT AND ETERNAL."},
+	"hellfire_gel": {"name": "HELLFIRE GEL", "cat": "material", "icon": "hellfire_gel", "rarity": 3, "price": 130, "desc": "BURNS THROUGH CLOTH. KEEP IT IN STONE."},
+	"brimstone": {"name": "BRIMSTONE", "cat": "material", "icon": "brimstone", "rarity": 3, "price": 134, "desc": "SMELLS OF THE DEEP PLACES."},
+	"ember_seed": {"name": "EMBER SEED", "cat": "material", "icon": "ember_seed", "rarity": 4, "price": 138, "desc": "A SEED THAT GROWS IN FIRE."},
+	"maws_fang": {"name": "MAW'S FANG", "cat": "material", "icon": "maws_fang", "rarity": 4, "price": 520, "desc": "TROPHY OF THE INFERNO MAW. STILL HOT."},
+	"night_steel": {"name": "NIGHT STEEL", "cat": "material", "icon": "night_steel", "rarity": 3, "price": 140, "desc": "METAL FORGED IN DARKNESS."},
+	"shadow_cloth": {"name": "SHADOW CLOTH", "cat": "material", "icon": "shadow_cloth", "rarity": 3, "price": 144, "desc": "CLOTH THAT SWALLOWS LIGHT."},
+	"doom_sigil": {"name": "DOOM SIGIL", "cat": "material", "icon": "doom_sigil", "rarity": 4, "price": 148, "desc": "A SEAL OF THE DOOM GUARD."},
+	"night_scepter": {"name": "NIGHT SCEPTER", "cat": "material", "icon": "night_scepter", "rarity": 4, "price": 560, "desc": "TROPHY OF THE KING OF NIGHT. THE END OF THE FIRST CYCLE."},
+	# --- myth: only in the red and black dungeons
+	"dragon_heart": {"name": "DRAGON HEART", "cat": "material", "icon": "dragon_heart", "rarity": 5, "price": 900, "desc": "A HEART THAT STILL BURNS. MYTHIC FORGING MATERIAL."},
+	"phoenix_plume": {"name": "PHOENIX PLUME", "cat": "material", "icon": "phoenix_plume", "rarity": 5, "price": 850, "desc": "A FEATHER THAT NEVER STOPS GLOWING."},
+	"fallen_star": {"name": "FALLEN STAR", "cat": "material", "icon": "fallen_star", "rarity": 5, "price": 950, "desc": "A PIECE OF THE SKY. VERY HEAVY."},
+	"crown_of_ages": {"name": "CROWN OF AGES", "cat": "material", "icon": "crown_of_ages", "rarity": 5, "price": 1100, "desc": "WORN BY A KING NO ONE REMEMBERS."},
+	"eternal_soul": {"name": "ETERNAL SOUL", "cat": "material", "icon": "eternal_soul", "rarity": 5, "price": 1000, "desc": "A SOUL THAT CANNOT DIE. HANDLE GENTLY."},
+	"godblade_shard": {"name": "GODBLADE SHARD", "cat": "material", "icon": "godblade_shard", "rarity": 5, "price": 1200, "desc": "A SHARD OF A BLADE THAT CUT THE WORLD."},
 	# --- ores (gather nodes + drops)
 	"ore_iron": {"name": "IRON ORE", "cat": "ore", "icon": "ore_iron", "rarity": 0, "price": 4, "floor": [1, 0], "desc": "FORGES AN IRON SWORD."},
 	"ore_sulfur": {"name": "SULFUR", "cat": "ore", "icon": "ore_sulfur", "rarity": 0, "price": 3, "floor": [1, 0], "desc": "SHARP SMELL. USED IN BREWING."},
@@ -79,6 +147,23 @@ const ITEMS := {
 	"key_frost": {"name": "FROST KEY", "cat": "key", "icon": "key_frost", "rarity": 2, "price": 110, "desc": "BREAKS THE SEAL ON THE FROST BOSS FLOOR."},
 	"key_forge": {"name": "EMBER KEY", "cat": "key", "icon": "key_forge", "rarity": 3, "price": 140, "desc": "BREAKS THE SEAL ON THE FORGE BOSS FLOOR."},
 	"key_void": {"name": "VOID KEY", "cat": "key", "icon": "key_void", "rarity": 3, "price": 170, "desc": "BREAKS THE SEAL ON THE VOID BOSS FLOOR."},
+	"key_grove": {"name": "GROVE KEY", "cat": "key", "icon": "key_grove", "rarity": 3, "price": 160, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_sunken": {"name": "TEMPLE KEY", "cat": "key", "icon": "key_sunken", "rarity": 3, "price": 175, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_bones": {"name": "BONE KEY", "cat": "key", "icon": "key_bones", "rarity": 3, "price": 190, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_hive": {"name": "HIVE KEY", "cat": "key", "icon": "key_hive", "rarity": 3, "price": 205, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_manor": {"name": "MANOR KEY", "cat": "key", "icon": "key_manor", "rarity": 3, "price": 220, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_crystal": {"name": "CRYSTAL KEY", "cat": "key", "icon": "key_crystal", "rarity": 3, "price": 235, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_ashen": {"name": "RUIN KEY", "cat": "key", "icon": "key_ashen", "rarity": 3, "price": 250, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_moat": {"name": "MOAT KEY", "cat": "key", "icon": "key_moat", "rarity": 3, "price": 265, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_thorn": {"name": "THORN KEY", "cat": "key", "icon": "key_thorn", "rarity": 3, "price": 280, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_storm": {"name": "STORM KEY", "cat": "key", "icon": "key_storm", "rarity": 3, "price": 295, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_shore": {"name": "SHORE KEY", "cat": "key", "icon": "key_shore", "rarity": 3, "price": 310, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_gold": {"name": "ANKH KEY", "cat": "key", "icon": "key_gold", "rarity": 3, "price": 325, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_glacier": {"name": "GLACIER KEY", "cat": "key", "icon": "key_glacier", "rarity": 3, "price": 340, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_inferno": {"name": "INFERNO KEY", "cat": "key", "icon": "key_inferno", "rarity": 3, "price": 355, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_throne": {"name": "NIGHT KEY", "cat": "key", "icon": "key_throne", "rarity": 3, "price": 370, "desc": "BREAKS THE SEAL ON THIS THEME'S BOSS FLOOR."},
+	"key_red": {"name": "RED KEY", "cat": "key", "icon": "key_red", "rarity": 4, "price": 400, "special": "red", "desc": "OPENS A RED DUNGEON: DOUBLE DROPS, MYTH ITEMS POSSIBLE. USE IT FROM THE BAG."},
+	"key_black": {"name": "BLACK KEY", "cat": "key", "icon": "key_black", "rarity": 5, "price": 900, "special": "black", "desc": "OPENS A BLACK DUNGEON: TRIPLE DROPS, MORE MYTH ITEMS. USE IT FROM THE BAG."},
 	# --- element books (bosses, always)
 	"book_fire": {"name": "BOOK OF FIRE", "cat": "book", "icon": "book_fire", "rarity": 3, "price": 200, "desc": "FIRE ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
 	"book_water": {"name": "BOOK OF WATER", "cat": "book", "icon": "book_water", "rarity": 3, "price": 200, "desc": "WATER ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
@@ -122,6 +207,9 @@ static func floor_pool(floor_num: int, cats: Array) -> Array[String]:
 		if ITEMS.has(id) and cats.has(ITEMS[id].cat):
 			out.append(id)
 	return out
+
+
+const MYTH := ["dragon_heart", "phoenix_plume", "fallen_star", "crown_of_ages", "eternal_soul", "godblade_shard"]
 
 
 ## Old saves held items that were replaced by per-theme ones.

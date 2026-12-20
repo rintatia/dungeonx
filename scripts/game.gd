@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.2.11"
+const VERSION := "0.2.12"
 
 var hero := "male"
 var floor_num := 1
@@ -34,6 +34,16 @@ var cleared := {}            # boss floor -> true, boss gone and seal open on a 
 var floor_loot := {}
 var curtain: CanvasLayer
 var floor_gold := 0
+## Red / black dungeon: a one-off floor opened with a special key. Drops x2 / x3,
+## Myth items possible. Leaving (either circle) or dying returns to special_from.
+var poison := 0.0             # seconds of poison left: loses HP over time, never kills
+var special := ""
+var special_from := 0
+var special_seed := 0
+const SPECIAL := {
+	"red": {"name": "RED DUNGEON", "drops": 2, "power": 1.4, "myth": 0.012, "elite": 0.45, "tint": Color(0.55, 0.08, 0.1)},
+	"black": {"name": "BLACK DUNGEON", "drops": 3, "power": 2.0, "myth": 0.03, "elite": 0.6, "tint": Color(0.1, 0.06, 0.16)},
+}
 
 
 func load_settings() -> void:
@@ -149,12 +159,40 @@ func has_item(id: String) -> bool:
 
 ## Same seed + floor always builds the same floor layout.
 func floor_seed() -> int:
+	if special != "":
+		return hash("%d:%d:%s:%d" % [run_seed, floor_num, special, special_seed])
 	return hash("%d:%d" % [run_seed, floor_num])
+
+
+## Uses a red or black key from the bag and opens that dungeon on this floor.
+func enter_special(key_id: String) -> String:
+	var kind: String = ItemDB.get_item(key_id).get("special", "")
+	if kind == "" or not has_item(key_id):
+		return "NOT A DUNGEON KEY"
+	if special != "":
+		return "YOU ARE ALREADY IN A SPECIAL DUNGEON"
+	remove_item(key_id)
+	save()
+	special = kind
+	special_from = floor_num
+	special_seed = randi()
+	arrive_from = "above"
+	curtain.go("res://scenes/main.tscn", "ENTERING THE %s" % SPECIAL[kind].name)
+	return ""
+
+
+func leave_special() -> void:
+	special = ""
+	floor_num = special_from
+	arrive_from = "above"
+	curtain.go("res://scenes/main.tscn", "RETURNING TO FLOOR %d" % floor_num)
 
 
 func begin_floor() -> void:
 	floor_loot.clear()
 	floor_gold = 0
+	if special != "":
+		return       # a special dungeon is never saved: quitting returns you to the floor you left
 	deepest = maxi(deepest, floor_num)
 	save()
 
@@ -201,9 +239,14 @@ static func block_start(f: int) -> int:
 ## Death: nothing is lost. You wake up one floor higher, at that floor's exit
 ## circle, so you can head straight back down.
 func on_death() -> void:
+	poison = 0.0
 	floor_loot.clear()
 	floor_gold = 0
-	if floor_num > 1:
+	if special != "":
+		special = ""
+		floor_num = special_from
+		arrive_from = "above"
+	elif floor_num > 1:
 		floor_num -= 1
 		arrive_from = "below"
 	else:
@@ -224,11 +267,16 @@ func use_item(id: String) -> String:
 	var it := ItemDB.get_item(id)
 	if not can_shortcut(id):
 		return "CANNOT USE THIS"
-	if hp >= max_hp:
+	var cures := id == "antidote" and poison > 0.0
+	if hp >= max_hp and not cures:
 		return "HP IS ALREADY FULL"
 	remove_item(id)
+	if id == "antidote":
+		poison = 0.0
 	Audio.play("potion" if it.cat == "potion" else "eat")
 	hp = mini(max_hp, hp + int(it.heal))
+	if cures:
+		return "POISON CURED  +%d HP" % it.heal
 	return "%s  +%d HP" % [it.name, it.heal]
 
 
@@ -351,6 +399,9 @@ func _dev_args() -> void:
 		hp = max_hp
 	if args.has("floor"):
 		floor_num = int(args["floor"])
+		if args.has("special"):
+			special = args["special"]
+			special_from = floor_num
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 	if args.has("scene"):
 		get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % args["scene"])

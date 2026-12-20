@@ -123,6 +123,8 @@ func _physics_process(delta: float) -> void:
 				if player.is_alive() and global_position.distance_to(player.global_position) < HIT_DIST * _scale:
 					hit_done = true
 					player.take_damage(atk, global_position)
+					if type_id.begins_with("plant") and randf() < 0.3:
+						level.poison_player(4.0)
 		"slam":
 			velocity = Vector2.ZERO
 		_:

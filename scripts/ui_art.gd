@@ -12,22 +12,22 @@ const PAL := {
 
 const ICONS := {
 	"sword": [
-		"............kkk.",
-		"...........kwwk.",
+		".............kkk",
+		"............kwwk",
+		"...........kwssk",
 		"..........kwssk.",
 		".........kwssk..",
 		"........kwssk...",
 		".......kwssk....",
 		"..kk..kwssk.....",
-		".kggkkwssk......",
-		"..kGgwssk.......",
+		"..kgkkwssk......",
+		"...kgwssk.......",
 		"...kGgsk........",
-		"...kbkGgk.......",
-		"..kbBk.kGk......",
-		".kgBk...kk......",
-		"kgGk............",
+		"..kbkGgGk.......",
+		".kbBk.kGgk......",
+		"kyBk...kkk......",
+		"kyyk............",
 		".kk.............",
-		"................",
 	],
 	"boot": [
 		"................",
@@ -81,6 +81,42 @@ const ICONS := {
 		"....kk.kdk.kk...",
 		".......kk.......",
 		"................",
+		"................",
+	],
+	"pause": [
+		"................",
+		"................",
+		"...kkkk..kkkk...",
+		"...kwwk..kwwk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kwsk..kwsk...",
+		"...kssk..kssk...",
+		"...kkkk..kkkk...",
+		"................",
+		"................",
+	],
+	"play": [
+		"................",
+		"....kk..........",
+		"....kwkk........",
+		"....kwwwkk......",
+		"....kwwwwwkk....",
+		"....kwwwwwwwkk..",
+		"....kwwwwwwwwwk.",
+		"....kwwwwwwwwwk.",
+		"....kwwwwwwwwwk.",
+		"....kwwwwwwwwsk.",
+		"....kwwwwwwskk..",
+		"....kwwwwskk....",
+		"....kwwskk......",
+		"....kskk........",
+		"....kk..........",
 		"................",
 	],
 	"heart": [
@@ -186,6 +222,20 @@ static func socket(ci: CanvasItem, r: Rect2, fill := Color(0.04, 0.03, 0.07, 0.9
 	ci.draw_rect(r.grow(-1), fill)
 	ci.draw_rect(Rect2(r.position.x + 1, r.position.y + 1, r.size.x - 2, 1), Color(0, 0, 0, 0.6))
 	ci.draw_rect(Rect2(r.position.x + 1, r.end.y - 1, r.size.x - 2, 1), Color(1, 1, 1, 0.08))
+
+
+## Round touch button: drop shadow, metal ring, dark lens with a top-left shine.
+static func round_button(ci: CanvasItem, c: Vector2, r: float, ring: Color, pressed := false, alpha := 0.85) -> void:
+	var o := Vector2(0, 0 if pressed else 2)
+	ci.draw_circle(c + Vector2(0, 3), r + 1, Color(0, 0, 0, 0.35 * alpha))
+	ci.draw_circle(c + o * 0.5, r + 1, Color(0.04, 0.03, 0.06, alpha))
+	ci.draw_circle(c + o * 0.5, r, Color(ring.darkened(0.45), alpha))
+	ci.draw_arc(c + o * 0.5, r - 1, PI * 1.05, PI * 1.95, 24, Color(ring.lightened(0.25), alpha), 1.0)
+	ci.draw_circle(c + o * 0.5, r - 2, Color(ring, alpha))
+	var fill := Color(0.16, 0.12, 0.2) if not pressed else Color(0.42, 0.28, 0.14)
+	ci.draw_circle(c + o * 0.5, r - 4, Color(0.05, 0.04, 0.08, alpha))
+	ci.draw_circle(c + o * 0.5 + Vector2(0, 1), r - 5, Color(fill, alpha))
+	ci.draw_arc(c + o * 0.5, r - 7, PI * 1.1, PI * 1.6, 16, Color(1, 1, 1, 0.12 * alpha), 2.0)
 
 
 ## Bar with a dark frame, a lit top row and a shaded bottom row.

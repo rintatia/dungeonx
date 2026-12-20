@@ -294,8 +294,14 @@ func run(tree: SceneTree) -> void:
 	# every theme has its own drops, and every item its own icon
 	var seen := {}
 	var unique := true
-	for t in MobDB.THEMES.slice(0, 5):   # themes 6-20 borrow drop sets until their own arrive
-		var ids: Array = [t.trophy] + t.nodes + t.foods
+	var combos := {}
+	for t in MobDB.THEMES:   # materials, trophy and key are unique per theme; ores and foods mix
+		var ids: Array = [t.trophy, t.key]
+		var combo: Array = t.nodes + t.foods
+		combo.sort()
+		if combos.has(str(combo)):
+			unique = false
+		combos[str(combo)] = true
 		for k in t.loot:
 			if not ids.has(t.loot[k][0]):
 				ids.append(t.loot[k][0])
@@ -317,6 +323,76 @@ func run(tree: SceneTree) -> void:
 	Game.save()
 	Game.load_save()
 	_check("old items migrate", Game.bag.get("sewer_spawn", 0) == 2)
+
+	# hazards: every trap kind spawns and does its job
+	var hz = tree.current_scene
+	var pl = hz.player
+	Game.hp = Game.max_hp
+	hz.poison_player(3.0)
+	var hp_before := Game.hp
+	await tree.create_timer(1.3).timeout
+	_check("poison hurts over time", Game.hp < hp_before and Game.hp >= 1)
+	Game.add_item("antidote")
+	Game.use_item("antidote")
+	_check("antidote cures poison", Game.poison == 0.0)
+	Game.hp = Game.max_hp
+	pl.invuln = 0.0
+	var fg = Hazards.FireGrate.new()
+	fg.setup(hz, 0.0)
+	fg.position = pl.global_position + Vector2(0, 2)
+	hz.floor_decor.add_child(fg)
+	fg._t = 2.5
+	await tree.create_timer(0.2).timeout
+	_check("fire grate burns", Game.hp < Game.max_hp)
+	fg.queue_free()
+	Game.hp = Game.max_hp
+	pl.invuln = 0.0
+	var bd = Hazards.Boulder.new()
+	bd.level = hz
+	bd.dir = Vector2.RIGHT
+	bd.position = pl.global_position + Vector2(-30, 0)
+	hz.entities.add_child(bd)
+	await tree.create_timer(0.5).timeout
+	_check("boulder hits", Game.hp < Game.max_hp)
+	Game.hp = Game.max_hp
+	pl.invuln = 0.0
+	var ar = Hazards.Arrow.new()
+	ar.level = hz
+	ar.position = pl.global_position + Vector2(0, -16)
+	hz.entities.add_child(ar)
+	await tree.create_timer(0.5).timeout
+	_check("arrow hits", Game.hp < Game.max_hp)
+	Game.hp = Game.max_hp
+	var kinds := {}
+	for t in hz.THEME_TRAPS.values():
+		for k in t:
+			kinds[k] = true
+	_check("five hazard kinds in use", kinds.size() == 5)
+
+	# red dungeon: the key opens it, mobs are tougher, the guardian drops a Myth item,
+	# leaving returns to the floor the key was used on
+	var from_floor := Game.floor_num
+	Game.add_item("key_red")
+	_check("red key enters", Game.enter_special("key_red") == "")
+	await tree.create_timer(1.6).timeout
+	var sp = tree.current_scene
+	_check("inside the red dungeon", Game.special == "red" and not Game.has_item("key_red"))
+	var guardian = null
+	for e in tree.get_nodes_in_group("enemy"):
+		if e.has_meta("guardian"):
+			guardian = e
+	_check("red dungeon has a guardian", guardian != null)
+	if guardian:
+		guardian.take_hit(9999999, guardian.global_position)
+		await tree.create_timer(0.4).timeout
+		var myth := false
+		for n in sp.entities.get_children():
+			if n.get("item_id") != null and ItemDB.MYTH.has(n.item_id):
+				myth = true
+		_check("guardian drops a myth item", myth)
+	sp._descend()
+	await tree.create_timer(1.6).timeout
+	_check("leaving returns to the floor", Game.special == "" and Game.floor_num == from_floor)
 
 	# save code round trip (survives uninstall)
 	Game.save()

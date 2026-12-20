@@ -145,6 +145,16 @@ def sfx():
     S["trap"] = (sweep(1500, 400, d, "saw") * 0.5 + lp(osc("noise", 0, d), 0.6)) * env(int(SR * d), 0.001, 0.15)
     d = 0.3
     S["mine"] = (osc("sq", hz(90), d, 0.12) * 0.5 + osc("sq", hz(97), d, 0.1) * 0.3 + lp(osc("noise", 0, d), 0.6) * 0.5) * env(int(SR * d), 0.001, 0.25)
+    d = 0.7
+    S["gas"] = lp(osc("noise", 0, d), 0.35) * env(int(SR * d), 0.08, 0.6) * (0.7 + 0.3 * osc("sin", 14, d))
+    d = 0.18
+    S["arrow"] = sweep(1400, 600, d, "tri") * env(int(SR * d), 0.001, 0.15) * 0.6 + lp(osc("noise", 0, d), 0.7) * env(int(SR * d), 0.001, 0.05)
+    d = 1.1
+    S["boulder"] = lp(osc("noise", 0, d), 0.06) * env(int(SR * d), 0.05, 1.0) * (0.6 + 0.4 * osc("sin", 11, d)) + sweep(60, 40, d, "tri") * 0.6 * env(int(SR * d), 0.05, 1.0)
+    d = 0.6
+    S["fire"] = lp(osc("noise", 0, d), 0.3) * env(int(SR * d), 0.04, 0.55) + sweep(120, 60, d, "saw") * 0.3 * env(int(SR * d), 0.02, 0.5)
+    d = 0.2
+    S["poison"] = sweep(500, 260, d, "sin") * env(int(SR * d), 0.005, 0.18) * (0.6 + 0.4 * osc("sq", 30, d))
     for k, x in S.items():
         save_wav(os.path.join(ROOT, "sfx", k + ".wav"), x)
     return list(S)

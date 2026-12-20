@@ -62,8 +62,24 @@ func is_alive() -> bool:
 	return state != "dead"
 
 
+var _poison_tick := 1.0
+
+
 func _physics_process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
+	if Game.poison > 0.0 and state != "dead":
+		Game.poison = maxf(0.0, Game.poison - delta)
+		_poison_tick -= delta
+		spr.self_modulate = Color(0.75, 1.0, 0.6)
+		if _poison_tick <= 0.0:
+			_poison_tick = 1.0
+			var dmg := maxi(1, int(Game.max_hp * 0.03))
+			if Game.hp > 1:
+				Game.hp = maxi(1, Game.hp - dmg)
+				level.float_text(global_position + Vector2(0, -30), "-%d" % dmg, Color("8fe060"))
+				Audio.play("poison", 0.1, 0.6)
+	elif spr.self_modulate != Color.WHITE:
+		spr.self_modulate = Color.WHITE
 	if state != "dead":
 		spr.modulate.a = 0.35 if (invuln > 0.0 and fmod(invuln, 0.14) < 0.07) else 1.0
 

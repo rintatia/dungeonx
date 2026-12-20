@@ -144,12 +144,12 @@ func _draw() -> void:
 		var b: Dictionary = BUTTONS[a]
 		var down: bool = a in button_touch.values() or (a == "run" and run_on)
 		var bp := _bpos(b)
-		draw_circle(bp, b.r, Color(0.95, 0.63, 0.23, 0.55) if down else fill)
-		draw_arc(bp, b.r, 0, TAU, 32, Color(1, 0.85, 0.5, 0.5) if down else ring, 1.0)
+		var ring_col := Color("d8a03c") if a == "attack" else Color("7a8aa8")
+		UIArt.round_button(self, bp, b.r, ring_col, down)
 		var tex := UIArt.icon(b.icon)
 		var k := 2.0 if b.r >= 24.0 else 1.0
 		var sz := tex.get_size() * k
-		var ip := (bp - sz / 2.0 - Vector2(0, 0 if k > 1.0 else 3)).round()
-		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1, 1, 1, 0.92))
+		var ip := (bp - sz / 2.0 + Vector2(0, (1 if down else 0) - (0 if k > 1.0 else 3))).round()
+		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1, 1, 1, 0.95))
 		if k == 1.0:
-			UIArt.tiny_centered(self, b.label, bp.x, bp.y + 6, Color(1, 1, 1, 0.75))
+			UIArt.tiny_centered(self, b.label, bp.x, bp.y + 6 + (1 if down else 0), Color(1, 1, 1, 0.8))

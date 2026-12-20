@@ -20,6 +20,15 @@ const BreakableScript := preload("res://scripts/breakable.gd")
 const ChestScript := preload("res://scripts/chest.gd")
 const PickupScript := preload("res://scripts/pickup.gd")
 const TrapScript := preload("res://scripts/spike_trap.gd")
+## hazards per theme (spikes, gas, arrows, boulder, fire)
+const THEME_TRAPS := {
+	"crypt": ["spikes", "arrows"], "sewer": ["gas", "spikes"], "frost": ["arrows", "boulder"], "forge": ["fire", "spikes"],
+	"void": ["arrows", "gas"], "grove": ["gas", "boulder"], "sunken": ["arrows", "spikes"], "bones": ["boulder", "spikes"],
+	"hive": ["gas", "fire"], "manor": ["arrows", "spikes"], "crystal": ["boulder", "arrows"], "ashen": ["fire", "boulder"],
+	"moat": ["spikes", "gas"], "thorn": ["gas", "arrows"], "storm": ["arrows", "boulder"], "shore": ["boulder", "gas"],
+	"gold": ["arrows", "spikes", "boulder"], "glacier": ["boulder", "arrows"], "inferno": ["fire", "gas"],
+	"throne": ["arrows", "fire", "boulder", "spikes"],
+}
 const FlickerScript := preload("res://scripts/flicker_light.gd")
 const FloatTextScript := preload("res://scripts/float_text.gd")
 const HudScript := preload("res://scripts/hud.gd")
@@ -27,6 +36,7 @@ const PondScript := preload("res://scripts/pond.gd")
 const FishingScript := preload("res://scripts/fishing.gd")
 const TouchScript := preload("res://scripts/touch_controls.gd")
 const SettingsScript := preload("res://scripts/settings_ui.gd")
+const PauseScript := preload("res://scripts/pause_ui.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -52,6 +62,7 @@ var boss: Node2D
 var bag: Node2D
 var used := {}                 # Vector2i -> true where a prop, trap or exit sits
 var settings_ui: Node2D
+var pause_ui: Node2D
 var _solid := {}               # Vector2i -> true where something blocks walking
 var wall_decor: Node2D
 var _leaving := false
@@ -66,7 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ready() -> void:
 	Game.begin_floor()
 	theme = MobDB.theme(Game.floor_num)
-	Audio.music(theme.get("music", theme.id))
+	Audio.music(theme.get("music", theme.id) if Game.special == "" else ("hive" if Game.special == "red" else "abyss"))
 	style = theme.get("style", "dungeon")
 	cliff = style in CLIFF_STYLES
 	gen.generate(Game.floor_num, Game.floor_seed(), theme.get("layout", "rooms"), theme.get("pools", false) and theme.get("liquid", "") != "")
@@ -74,6 +85,8 @@ func _ready() -> void:
 
 	var cm := CanvasModulate.new()
 	cm.color = theme.dark
+	if Game.special != "":
+		cm.color = theme.dark.lerp(Game.SPECIAL[Game.special].tint, 0.55)
 	add_child(cm)
 
 	var ts := _make_tileset()
@@ -121,6 +134,12 @@ func _ready() -> void:
 		bag.close()
 		touch.release_all()
 		settings_ui.show_menu())
+	pause_ui = PauseScript.new()
+	layer.add_child(pause_ui)
+	hud.pause_pressed.connect(func():
+		touch.release_all()
+		pause_ui.pause())
+	pause_ui.settings_wanted.connect(func(): hud.settings_pressed.emit())
 
 	_spawn_player()
 	_place_exit()
@@ -147,6 +166,8 @@ func _ready() -> void:
 		cm.color = Color(0.9, 0.9, 0.95)
 	hud.announce("FLOOR %d" % Game.floor_num, theme.name + ("   TIER %d" % MobDB.tier(Game.floor_num) if MobDB.tier(Game.floor_num) > 1 else ""))
 	var dev := OS.get_cmdline_user_args()
+	if "--paused" in dev:
+		pause_ui.pause.call_deferred()
 	if "--settings" in dev:
 		settings_ui.show_menu.call_deferred()
 	if "--elite" in dev:
@@ -155,7 +176,7 @@ func _ready() -> void:
 			var m := _spawn_mob(theme.mobs[k], gs[k], player.global_position + Vector2(-50 + k * 50, 36))
 			m.set_physics_process(false)
 	if "--openbag" in dev:
-		for id in ["crypt_bone", "crypt_skull", "sewer_eye", "frost_hand", "forge_chain", "void_egg", "void_eye", "ore_iron", "ore_gold", "mushroom", "potion_small", "book_earth", "core_dark", "key_crypt", "fish_void"]:
+		for id in ["key_red", "key_black", "dragon_heart", "night_scepter", "tyrant_skull", "key_storm", "crypt_bone", "crypt_skull", "sewer_eye", "frost_hand", "forge_chain", "void_egg", "void_eye", "ore_iron", "ore_gold", "mushroom", "potion_small", "book_earth", "core_dark", "key_crypt", "fish_void"]:
 			Game.add_item(id, randi_range(1, 12))
 		bag.show_bag.call_deferred()
 	if "--nearfeature" in dev:
@@ -169,8 +190,10 @@ func _ready() -> void:
 	if "--nearboss" in dev and boss:
 		player.position = boss.position + Vector2(-50, 40)
 		player.camera.reset_smoothing.call_deferred()
-	if MobDB.is_boss_floor(Game.floor_num):
+	if _boss_floor():
 		hud.toast("BOSS FLOOR: DEFEAT %s" % theme.boss_name, 3.0)
+	if Game.special != "":
+		hud.toast("%s: DROPS x%d. THE GUARDIAN HOLDS A MYTH ITEM" % [Game.SPECIAL[Game.special].name, Game.SPECIAL[Game.special].drops], 3.5)
 
 
 
@@ -323,7 +346,7 @@ func _spawn_player() -> void:
 
 func _place_exit() -> void:
 	var c := DungeonGen.center(gen.exit_room)
-	var locked := MobDB.is_boss_floor(Game.floor_num) and not Game.cleared.has(Game.floor_num)
+	var locked := _boss_floor() and not Game.cleared.has(Game.floor_num)
 	exit_circle = CircleScript.new()
 	exit_circle.setup(theme.circle, locked, true)
 	exit_circle.position = exit_pos
@@ -591,24 +614,100 @@ func _add_brazier(c: Vector2i) -> void:
 	_block(c)
 
 
+func poison_player(seconds: float) -> void:
+	if player == null or not player.is_alive():
+		return
+	if Game.poison <= 0.0:
+		hud.toast("POISONED! AN ANTIDOTE CURES IT")
+	Game.poison = maxf(Game.poison, seconds)
+
+
 func _place_traps() -> void:
+	var kinds: Array = THEME_TRAPS.get(theme.id, ["spikes"])
 	for r in gen.rooms:
 		if r == gen.start_room or r == gen.exit_room:
 			continue
-		if rng.randf() > 0.4 + 0.03 * Game.floor_num:
+		if rng.randf() > minf(0.4 + 0.02 * Game.floor_num, 0.85):
 			continue
-		var cy := r.position.y + rng.randi_range(2, r.size.y - 3)
-		var i := 0
-		for x in range(r.position.x + 1, r.end.x - 1):
-			var c := Vector2i(x, cy)
-			if used.has(c) or not gen.is_floor_v(c):
-				continue
-			var trap := TrapScript.new()
-			trap.setup(self, i * 0.18)
-			trap.position = cell_center(c)
-			floor_decor.add_child(trap)
-			used[c] = true
-			i += 1
+		match kinds[rng.randi() % kinds.size()]:
+			"gas":
+				_trap_cells(r, rng.randi_range(2, 3), func(c, i):
+					var v := Hazards.GasVent.new()
+					v.setup(self, i * 1.3)
+					return v)
+			"fire":
+				_trap_cells(r, rng.randi_range(2, 4), func(c, i):
+					var g := Hazards.FireGrate.new()
+					g.setup(self, i * 0.5)
+					return g)
+			"arrows":
+				_place_arrow_traps(r)
+			"boulder":
+				_place_boulder(r)
+			_:
+				_place_spike_row(r)
+
+
+## Scatters n hazards made by make(cell, index) on free floor cells of r.
+func _trap_cells(r: Rect2i, n: int, make: Callable) -> void:
+	for i in n:
+		var c := _free_cell_in(r)
+		if c == Vector2i(-1, -1) or c == DungeonGen.center(r):
+			continue
+		var node: Node2D = make.call(c, i)
+		node.position = cell_center(c)
+		floor_decor.add_child(node)
+		used[c] = true
+
+
+## Slits in the north wall that shoot down the room.
+func _place_arrow_traps(r: Rect2i) -> void:
+	var y := r.position.y - 1
+	var placed := 0
+	for x in range(r.position.x + 1, r.end.x - 1, 3):
+		if placed >= 3:
+			break
+		if gen.is_floor(x, y) or not gen.is_floor(x, y + 1) or cliff:
+			continue
+		var a := Hazards.ArrowTrap.new()
+		a.setup(self, placed * 0.8)
+		a.position = Vector2(x * T + 8, y * T + 8)
+		wall_decor.add_child(a)
+		placed += 1
+
+
+## A pressure plate in the middle of a row; the boulder starts at the row's west end.
+func _place_boulder(r: Rect2i) -> void:
+	for attempt in 6:
+		var y := r.position.y + rng.randi_range(1, r.size.y - 2)
+		var x0 := r.position.x
+		while gen.is_floor(x0 - 1, y):
+			x0 -= 1
+		var px := rng.randi_range(r.position.x + 2, r.end.x - 2)
+		var c := Vector2i(px, y)
+		if used.has(c) or not gen.is_floor_v(c) or px - x0 < 3:
+			continue
+		var plate := Hazards.BoulderPlate.new()
+		plate.setup(self, cell_center(Vector2i(x0, y)) + Vector2(0, 6), Vector2.RIGHT)
+		plate.position = cell_center(c)
+		floor_decor.add_child(plate)
+		used[c] = true
+		return
+
+
+func _place_spike_row(r: Rect2i) -> void:
+	var cy := r.position.y + rng.randi_range(2, r.size.y - 3)
+	var i := 0
+	for x in range(r.position.x + 1, r.end.x - 1):
+		var c := Vector2i(x, cy)
+		if used.has(c) or not gen.is_floor_v(c):
+			continue
+		var trap := TrapScript.new()
+		trap.setup(self, i * 0.18)
+		trap.position = cell_center(c)
+		floor_decor.add_child(trap)
+		used[c] = true
+		i += 1
 
 
 func _place_props() -> void:
@@ -655,9 +754,12 @@ func _place_props() -> void:
 
 func _spawn_enemies() -> void:
 	var f := Game.floor_num
-	var boss_floor := MobDB.is_boss_floor(f)
+	var boss_floor := _boss_floor()
 	var champion_left := 1 if (f >= 2 and rng.randf() < 0.6) else 0
 	var elite_p := minf(0.12 + 0.01 * f, 0.30)
+	if Game.special != "":
+		elite_p = Game.SPECIAL[Game.special].elite
+		champion_left = 3
 	var pool: Array = theme.mobs
 	for r in gen.rooms:
 		if r == gen.start_room:
@@ -689,6 +791,11 @@ func _spawn_enemies() -> void:
 					bc = c
 		boss = _spawn_mob(theme.boss, "boss", cell_center(bc) + Vector2(0, 4), 3)
 		boss.display_name = theme.boss_name
+	if Game.special != "":
+		# the guardian: a champion-grade boss body that always holds a Myth item
+		var g := _spawn_mob(theme.boss, "champion", cell_center(DungeonGen.center(gen.exit_room)) + Vector2(0, 4), 3)
+		g.display_name = "GUARDIAN"
+		g.set_meta("guardian", true)
 	for c in _mob_cells:
 		_solid.erase(c)
 
@@ -702,6 +809,11 @@ func _spawn_mob(id: String, grade: String, pos: Vector2, clear_up := 1) -> Node2
 	if grade == "boss":
 		tint = theme.get("boss_tint", Color.WHITE)
 	m.spr.self_modulate = tint
+	if Game.special != "":
+		var k: float = Game.SPECIAL[Game.special].power
+		m.max_hp = int(m.max_hp * k)
+		m.hp = m.max_hp
+		m.atk = int(m.atk * k)
 	var c := _safe_cell(to_cell(pos), clear_up)
 	_solid[c] = true          # one monster per cell at spawn
 	_mob_cells.append(c)
@@ -911,7 +1023,7 @@ func _process(delta: float) -> void:
 		_exit_armed = true
 	if not _entry_armed and pp.distance_to(entry_pos) > 26.0:
 		_entry_armed = true
-	if _entry_armed and Game.floor_num > 1 and player.is_alive() and pp.distance_to(entry_pos + Vector2(0, 2)) < 10.0:
+	if _entry_armed and (Game.floor_num > 1 or Game.special != "") and player.is_alive() and pp.distance_to(entry_pos + Vector2(0, 2)) < 10.0:
 		_ascend()
 		return
 	if _exit_armed and player.is_alive() and pp.distance_to(exit_pos + Vector2(0, 2)) < 10.0:
@@ -1022,9 +1134,17 @@ func on_mob_killed(m: Node2D) -> void:
 		hud.announce("LEVEL %d" % Game.level, "HP FULLY RESTORED")
 		float_text(player.global_position + Vector2(0, -34), "LEVEL UP!", Color("ffd55a"))
 	var gr: Array = m.info.gold
-	spawn_gold(m.global_position, int(randi_range(gr[0], gr[1]) * g.exp * MobDB.power(Game.floor_num) ** 0.5))
+	var mult := 1
+	if Game.special != "":
+		mult = Game.SPECIAL[Game.special].drops
+	spawn_gold(m.global_position, int(randi_range(gr[0], gr[1]) * g.exp * MobDB.power(Game.floor_num) ** 0.5) * mult)
 	var own: Array = theme.loot.get(m.type_id, [theme.loot.values()[0][0], 0.5])
-	for roll in g.rolls:
+	if Game.special != "":
+		var myth_p: float = Game.SPECIAL[Game.special].myth * g.exp
+		if m.has_meta("guardian") or randf() < myth_p:
+			spawn_item(m.global_position, ItemDB.MYTH[randi() % ItemDB.MYTH.size()])
+			hud.announce("MYTH ITEM!", "", 1.6)
+	for roll in g.rolls * mult:
 		if randf() < own[1]:
 			spawn_item(m.global_position, own[0])
 		if randf() < 0.18:
@@ -1038,6 +1158,12 @@ func on_mob_killed(m: Node2D) -> void:
 	if m.is_boss():
 		spawn_item(m.global_position, theme.key)
 		spawn_item(m.global_position, theme.trophy)
+		# rare chance at a dungeon key: red 12%, black 4%
+		var roll := randf()
+		if roll < 0.04:
+			spawn_item(m.global_position, "key_black")
+		elif roll < 0.16:
+			spawn_item(m.global_position, "key_red")
 		spawn_item(m.global_position, MobDB.boss_book(Game.floor_num))
 		spawn_item(m.global_position, "potion_big")
 		hud.boss = null
@@ -1104,9 +1230,17 @@ func toast(text: String) -> void:
 	hud.toast(text)
 
 
+func _boss_floor() -> bool:
+	return MobDB.is_boss_floor(Game.floor_num) and Game.special == ""
+
+
 func _ascend() -> void:
 	Audio.play("portal", 0.0)
 	_leaving = true
+	if Game.special != "":
+		player.set_physics_process(false)
+		Game.leave_special()
+		return
 	player.set_physics_process(false)
 	Game.prev_floor()
 
@@ -1114,6 +1248,10 @@ func _ascend() -> void:
 func _descend() -> void:
 	Audio.play("portal", 0.0)
 	_leaving = true
+	if Game.special != "":
+		player.set_physics_process(false)
+		Game.leave_special()
+		return
 	player.set_physics_process(false)
 	Game.next_floor()
 

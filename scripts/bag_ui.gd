@@ -248,6 +248,13 @@ func _use_selected() -> void:
 	if items.is_empty():
 		return
 	var id := items[sel]
+	if ItemDB.get_item(id).has("special"):
+		var err := Game.enter_special(id)
+		if err != "":
+			level.toast(err)
+		else:
+			close()
+		return
 	if not Game.can_shortcut(id):
 		return
 	level.toast(Game.use_item(id))
@@ -398,7 +405,12 @@ func _draw_detail() -> void:
 				PixelFont.draw_centered(self, str(i + 1), r.get_center().x, r.position.y + 5, 1, Color("4f5470"), false)
 			if here == id:
 				draw_rect(r.grow(1), C_GOLD, false, 1.0)
-	if Game.can_shortcut(id):
+	if it.has("special"):
+		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
+		var can_go := Game.special == ""
+		_frame(_use, Color("7a1e2c") if it.special == "red" else Color("3a2058"))
+		PixelFont.draw_centered(self, "ENTER %s" % Game.SPECIAL[it.special].name if can_go else "ALREADY INSIDE", _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if can_go else C_MUTED)
+	elif Game.can_shortcut(id):
 		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
 		var can := Game.hp < Game.max_hp
 		_frame(_use, Color("2f6b3a") if can else Color("2a2f2c"))
