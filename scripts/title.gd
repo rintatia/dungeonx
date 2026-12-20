@@ -6,7 +6,10 @@ const BTN_CONT := Rect2(150, 214, 180, 18)
 const BTN_NEW := Rect2(150, 236, 180, 18)
 const BTN_COPY := Rect2(10, 214, 130, 18)
 const BTN_PASTE := Rect2(340, 214, 130, 18)
+const BTN_GEAR := Rect2(452, 6, 22, 22)
 const HERO_NAMES := ["MALE", "FEMALE"]
+const SettingsScript := preload("res://scripts/settings_ui.gd")
+var settings_ui: Node2D
 const HERO_Y := 150.0
 
 var heroes: Array[AnimatedSprite2D] = []
@@ -16,6 +19,13 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	Audio.music("title", 0.5)
+	var sl := CanvasLayer.new()
+	sl.layer = 50
+	add_child(sl)
+	settings_ui = SettingsScript.new()
+	settings_ui.in_game = false
+	sl.add_child(settings_ui)
 	choice = maxi(0, Game.HEROES.find(Game.hero))
 	if Game.has_save():
 		var f := FileAccess.open(Game.SAVE_PATH, FileAccess.READ)
@@ -91,6 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if absf(pos.x - heroes[i].position.x) < 32 and pos.y > 100 and pos.y < 204:
 			choice = i
 			return
+	if BTN_GEAR.grow(3).has_point(pos):
+		settings_ui.show_menu()
+		return
 	if Game.has_save() and BTN_COPY.grow(3).has_point(pos):
 		_copy_code()
 		return
@@ -187,6 +200,8 @@ func _draw_ui(ui: Node2D) -> void:
 	var ay := 112.0 + roundf(sin(_t * 5.0) * 2.0)
 	ui.draw_colored_polygon(PackedVector2Array([Vector2(ax - 4, ay), Vector2(ax + 4, ay), Vector2(ax, ay + 5)]), Color("ffd55a"))
 
+	UIArt.plate(ui, BTN_GEAR)
+	ui.draw_texture(UIArt.icon("gear"), BTN_GEAR.position + Vector2(3, 3))
 	var touch := TouchControls.wanted()
 	var cont := Game.has_save()
 	_button(ui, BTN_CONT, "CONTINUE" if cont else "START", true)

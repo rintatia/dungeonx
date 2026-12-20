@@ -155,7 +155,7 @@ def main():
                    if "__MACOSX" not in p and (hero == "female" or "female" not in p)]
             if not src:
                 sys.exit(f"missing {hero} {a}")
-            shutil.copy(src[0], os.path.join(ASSETS, "characters", hero, f"{a.lower()}.png"))
+            _lighter_skin(src[0], os.path.join(ASSETS, "characters", hero, f"{a.lower()}.png"), hero)
 
     for i in (1, 2, 3):
         d = os.path.join(ASSETS, "enemies", f"slime{i}")
@@ -213,6 +213,28 @@ def build_mobs(raw):
         info[mid] = {"frames": frames, "foot": foot}
     with open(os.path.join(DATA, "mob_sheets.json"), "w") as f:
         json.dump(info, f, indent=1)
+
+
+# The base bodies come with a deep tan; this lifts every skin step to a fairer
+# tone while keeping the shading (exact palette matches only).
+SKIN = {
+    "male": {(246, 202, 116): (255, 232, 206), (225, 178, 110): (250, 214, 180), (190, 134, 95): (228, 176, 146),
+             (164, 111, 89): (200, 142, 120), (121, 80, 72): (150, 98, 90)},
+    "female": {(255, 202, 150): (255, 234, 212), (233, 179, 142): (250, 216, 190), (192, 138, 123): (228, 180, 160),
+               (165, 116, 108): (200, 146, 134), (126, 86, 85): (150, 100, 98)},
+}
+
+
+def _lighter_skin(src, dst, hero):
+    im = Image.open(src).convert("RGBA")
+    px = im.load()
+    remap = SKIN[hero]
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) in remap:
+                px[x, y] = remap[(r, g, b)] + (a,)
+    im.save(dst)
 
 
 def _crop_center(img, box):

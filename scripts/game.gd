@@ -3,7 +3,9 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.8"
+const SETTINGS_PATH := "user://settings.json"
+var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
+const VERSION := "0.2.9"
 
 var hero := "male"
 var floor_num := 1
@@ -34,7 +36,24 @@ var curtain: CanvasLayer
 var floor_gold := 0
 
 
+func load_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
+	if d is Dictionary:
+		for k in settings:
+			if d.has(k):
+				settings[k] = d[k]
+
+
+func save_settings() -> void:
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(settings))
+
+
 func _ready() -> void:
+	load_settings()
 	randomize()
 	_setup_input()
 	get_window().size_changed.connect(fit_screen)
@@ -208,6 +227,7 @@ func use_item(id: String) -> String:
 	if hp >= max_hp:
 		return "HP IS ALREADY FULL"
 	remove_item(id)
+	Audio.play("potion" if it.cat == "potion" else "eat")
 	hp = mini(max_hp, hp + int(it.heal))
 	return "%s  +%d HP" % [it.name, it.heal]
 

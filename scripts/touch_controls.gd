@@ -7,9 +7,9 @@ extends Node2D
 var VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 const BUTTONS := {
-	"attack": {"pos": Vector2(-46, -50), "r": 25.0, "label": "ATTACK"},
-	"interact": {"pos": Vector2(-104, -30), "r": 18.0, "label": "OPEN"},
-	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "RUN"},
+	"attack": {"pos": Vector2(-46, -50), "r": 25.0, "label": "ATTACK", "icon": "sword"},
+	"interact": {"pos": Vector2(-104, -30), "r": 18.0, "label": "OPEN", "icon": "hand"},
+	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "RUN", "icon": "boot"},
 }
 
 static var blocked: Array = []   # rects where a touch must not start the joystick (shortcut bar)
@@ -146,4 +146,10 @@ func _draw() -> void:
 		var bp := _bpos(b)
 		draw_circle(bp, b.r, Color(0.95, 0.63, 0.23, 0.55) if down else fill)
 		draw_arc(bp, b.r, 0, TAU, 32, Color(1, 0.85, 0.5, 0.5) if down else ring, 1.0)
-		PixelFont.draw_centered(self, b.label, bp.x, bp.y - 4, 1, Color(1, 1, 1, 0.9))
+		var tex := UIArt.icon(b.icon)
+		var k := 2.0 if b.r >= 24.0 else 1.0
+		var sz := tex.get_size() * k
+		var ip := (bp - sz / 2.0 - Vector2(0, 0 if k > 1.0 else 3)).round()
+		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1, 1, 1, 0.92))
+		if k == 1.0:
+			UIArt.tiny_centered(self, b.label, bp.x, bp.y + 6, Color(1, 1, 1, 0.75))

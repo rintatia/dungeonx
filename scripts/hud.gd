@@ -3,9 +3,11 @@ extends Node2D
 ## bag button, announcements, toasts, death screen and fades.
 
 signal bag_pressed
+signal settings_pressed
 
 var VIEW := Vector2(480, 288)
 var BAG_RECT := Rect2(452, 26, 22, 20)
+var GEAR_RECT := Rect2(426, 26, 22, 20)
 
 var toast_text := ""
 var toast_time := 0.0
@@ -20,7 +22,8 @@ var boss: Node2D
 var _gold_icon: AtlasTexture
 var _bag_icon: Texture2D
 var level: Node
-const SLOT := 24
+const SLOT := 20
+const GAP := 2
 var _blink := 0.0
 
 
@@ -31,8 +34,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	VIEW = get_viewport_rect().size
-	BAG_RECT = Rect2(VIEW.x - 30, 32, 24, 22)
-	TouchControls.blocked = [quickbar_rect().grow(4)]
+	BAG_RECT = Rect2(VIEW.x - 28, 30, 22, 22)
+	GEAR_RECT = Rect2(VIEW.x - 54, 30, 22, 22)
+	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3)]
 	_blink += delta
 	toast_time = maxf(0.0, toast_time - delta)
 	for i in 5:
@@ -45,13 +49,13 @@ func _process(delta: float) -> void:
 
 
 func quickbar_rect() -> Rect2:
-	var w := 5 * SLOT + 4 * 3
-	return Rect2(roundf((VIEW.x - w) / 2.0), VIEW.y - SLOT - 6, w, SLOT)
+	var w := 5 * SLOT + 4 * GAP
+	return Rect2(roundf((VIEW.x - w) / 2.0), VIEW.y - SLOT - 7, w, SLOT)
 
 
 func slot_rect(i: int) -> Rect2:
 	var q := quickbar_rect()
-	return Rect2(q.position.x + i * (SLOT + 3), q.position.y, SLOT, SLOT)
+	return Rect2(q.position.x + i * (SLOT + GAP), q.position.y, SLOT, SLOT)
 
 
 func use_slot(i: int) -> void:
@@ -77,8 +81,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventMouseButton and event.pressed):
 		return
-	if BAG_RECT.grow(4).has_point(event.position):
+	if BAG_RECT.grow(3).has_point(event.position):
 		bag_pressed.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if GEAR_RECT.grow(3).has_point(event.position):
+		settings_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
 	for i in 5:
@@ -109,43 +117,53 @@ func _bar(r: Rect2, k: float, fill: Color, back := Color("1c1828")) -> void:
 
 
 func _draw() -> void:
-	# status panel: level box, HP bar, EXP bar, gold
-	draw_rect(Rect2(3, 3, 132, 36), Color(0.04, 0.03, 0.07, 0.6))
-	draw_rect(Rect2(5, 5, 26, 32), Color("0b0910"))
-	draw_rect(Rect2(6, 6, 24, 30), Color("241e36"))
-	PixelFont.draw_centered(self, "LV", 18, 8, 1, Color("8f97b5"), false)
-	PixelFont.draw_centered(self, str(Game.level), 18, 22, 1, Color("ffd55a"))
-	_bar(Rect2(36, 6, 95, 12), float(Game.hp) / Game.max_hp, Color("d8394c"))
-	PixelFont.draw(self, "HP %d/%d" % [Game.hp, Game.max_hp], Vector2(39, 8), 1, Color.WHITE)
-	_bar(Rect2(36, 22, 95, 3), float(Game.xp) / Game.exp_needed(), Color("5ac8f0"))
-	PixelFont.draw(self, "EXP %d/%d" % [Game.xp, Game.exp_needed()], Vector2(36, 28), 1, Color("9fd8f0"))
-	draw_texture(_gold_icon, Vector2(6, 44))
-	PixelFont.draw(self, str(Game.gold), Vector2(20, 44), 1, Color("ffd55a"))
+	# status panel: level badge, HP and EXP bars, gold under it
+	UIArt.plate(self, Rect2(4, 4, 122, 31))
+	var lv := Rect2(7, 7, 23, 25)
+	UIArt.socket(self, lv, Color("231c38"))
+	draw_rect(Rect2(lv.position.x + 1, lv.position.y + 1, lv.size.x - 2, 1), Color("e8b44a"))
+	UIArt.tiny_centered(self, "LV", lv.get_center().x, lv.position.y + 4, Color("8f97b5"))
+	PixelFont.draw_centered(self, str(Game.level), lv.get_center().x + 1, lv.position.y + 13, 1, Color("ffd55a"))
+	draw_texture(UIArt.icon("heart"), Vector2(34, 8))
+	var hp_r := Rect2(44, 8, 78, 7)
+	UIArt.bar(self, hp_r, float(Game.hp) / Game.max_hp, Color("d8394c"))
+	var hpt := "%d/%d" % [Game.hp, Game.max_hp]
+	UIArt.tiny(self, hpt, Vector2(hp_r.end.x - UIArt.tiny_width(hpt) - 2, hp_r.position.y + 1), Color.WHITE)
+	draw_texture(UIArt.icon("star"), Vector2(34, 19))
+	var xp_r := Rect2(44, 20, 78, 3)
+	UIArt.bar(self, xp_r, float(Game.xp) / Game.exp_needed(), Color("5ac8f0"))
+	UIArt.tiny(self, "EXP", Vector2(44, 26), Color("6f7898"))
+	var xpt := "%d/%d" % [Game.xp, Game.exp_needed()]
+	UIArt.tiny(self, xpt, Vector2(xp_r.end.x - UIArt.tiny_width(xpt), 26), Color("9fd8f0"))
+	draw_texture(_gold_icon, Vector2(6, 38))
+	PixelFont.draw(self, str(Game.gold), Vector2(20, 40), 1, Color("ffd55a"))
 
 	# floor + theme, top right
 	var ft := "FLOOR %d" % Game.floor_num
 	PixelFont.draw(self, ft, Vector2(VIEW.x - 6 - PixelFont.width(ft, 1), 6), 1, Color("e6eaf6"))
 	var th: String = MobDB.theme(Game.floor_num).name
-	PixelFont.draw(self, th, Vector2(VIEW.x - 6 - PixelFont.width(th), 19), 1, Color("8f97b5"))
-	# bag button
-	draw_rect(BAG_RECT, Color("0b0910"))
-	draw_rect(BAG_RECT.grow(-1), Color(0.14, 0.12, 0.2, 0.9))
-	draw_rect(Rect2(BAG_RECT.position + Vector2(1, 1), Vector2(BAG_RECT.size.x - 2, 1)), Color("4a4068"))
-	draw_texture(_bag_icon, BAG_RECT.position + Vector2(4, 3))
+	UIArt.tiny(self, th, Vector2(VIEW.x - 6 - UIArt.tiny_width(th), 17), Color("8f97b5"))
+	# bag and settings buttons
+	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"]]:
+		var r: Rect2 = b[0]
+		UIArt.plate(self, r)
+		draw_texture(b[1], r.position + Vector2(3, 3))
+		UIArt.tiny_centered(self, b[2], r.get_center().x, r.end.y + 2, Color("8f97b5"))
 	# shortcut bar
+	var q := quickbar_rect()
+	UIArt.plate(self, q.grow(3))
 	for i in 5:
 		var r := slot_rect(i)
-		draw_rect(r, Color("0b0910"))
-		draw_rect(r.grow(-1), Color(0.14, 0.12, 0.2, 0.85).lerp(Color("e8b44a"), _slot_flash[i] * 2.0))
-		draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color("4a4068"))
+		UIArt.socket(self, r, Color(0.05, 0.04, 0.08, 0.9).lerp(Color("e8b44a"), _slot_flash[i] * 2.0))
 		var id: String = Game.shortcuts[i]
 		if id != "":
 			var n := int(Game.bag.get(id, 0))
-			draw_texture(ItemDB.icon(id), r.position + Vector2(4, 3), Color.WHITE if n > 0 else Color(1, 1, 1, 0.3))
+			draw_texture(ItemDB.icon(id), r.position + Vector2(2, 2), Color.WHITE if n > 0 else Color(1, 1, 1, 0.3))
 			var t := str(n)
-			PixelFont.draw(self, t, r.end - Vector2(PixelFont.width(t) + 1, 9), 1, Color.WHITE if n > 0 else Color("8a90ae"))
-		PixelFont.draw(self, str(i + 1), r.position + Vector2(2, 1), 1, Color(0.6, 0.62, 0.75, 0.8), false)
-	PixelFont.draw_centered(self, "BAG", BAG_RECT.get_center().x, BAG_RECT.end.y + 3, 1, Color("8f97b5"))
+			UIArt.tiny(self, t, r.end - Vector2(UIArt.tiny_width(t) + 1, 6), Color.WHITE if n > 0 else Color("8a90ae"))
+		else:
+			UIArt.tiny_centered(self, "+", r.get_center().x, r.position.y + 7, Color(1, 1, 1, 0.14), false)
+		UIArt.tiny(self, str(i + 1), r.position + Vector2(2, 2), Color(0.75, 0.78, 0.9, 0.7))
 
 	# boss bar
 	if boss and boss.is_alive():

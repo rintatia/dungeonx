@@ -37,6 +37,8 @@ func _process(delta: float) -> void:
 			return
 		if timer <= 0.0:
 			state = "bite"
+			Audio.play("fish_bite")
+			Audio.vibrate(30)
 			timer = 0.75
 			pond.ripple(bob)
 	elif state == "bite":
@@ -56,6 +58,7 @@ func _catch() -> void:
 	level.spawn_item(bob, fish)
 	pond.ripple(bob)
 	level.float_text(player.global_position + Vector2(0, -34), "CATCH!", Color("9fe0ff"))
+	Audio.play("fish_catch", 0.0)
 	_finish("")
 
 

@@ -35,6 +35,7 @@ func setup(lvl: Node) -> void:
 ## Already looted on an earlier visit.
 func set_empty() -> void:
 	opened = true
+	Audio.play("chest")
 	remove_from_group("chest")
 	remove_from_group("breakable")
 	spr.frame = 4

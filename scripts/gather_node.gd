@@ -31,6 +31,7 @@ func setup(ore_id: String, lvl: Node) -> void:
 
 func take_hit(_amount: int, _from: Vector2) -> void:
 	hp -= 1
+	Audio.play("mine", 0.1)
 	var t := create_tween()
 	t.tween_property(spr, "position:x", 2.0, 0.04)
 	t.tween_property(spr, "position:x", -2.0, 0.04)

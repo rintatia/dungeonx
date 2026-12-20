@@ -23,6 +23,7 @@ const HudScript := preload("res://scripts/hud.gd")
 const PondScript := preload("res://scripts/pond.gd")
 const FishingScript := preload("res://scripts/fishing.gd")
 const TouchScript := preload("res://scripts/touch_controls.gd")
+const SettingsScript := preload("res://scripts/settings_ui.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -43,6 +44,7 @@ var theme: Dictionary
 var boss: Node2D
 var bag: Node2D
 var used := {}                 # Vector2i -> true where a prop, trap or exit sits
+var settings_ui: Node2D
 var _solid := {}               # Vector2i -> true where something blocks walking
 var wall_decor: Node2D
 var _leaving := false
@@ -57,6 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ready() -> void:
 	Game.begin_floor()
 	theme = MobDB.theme(Game.floor_num)
+	Audio.music(theme.get("music", theme.id))
 	gen.generate(Game.floor_num, Game.floor_seed())
 	rng.seed = Game.floor_seed() ^ 0x5eed
 
@@ -97,6 +100,12 @@ func _ready() -> void:
 	bag.level = self
 	layer.add_child(bag)
 	hud.bag_pressed.connect(bag.toggle)
+	settings_ui = SettingsScript.new()
+	layer.add_child(settings_ui)
+	hud.settings_pressed.connect(func():
+		bag.close()
+		touch.release_all()
+		settings_ui.show_menu())
 
 	_spawn_player()
 	_place_exit()
@@ -122,6 +131,13 @@ func _ready() -> void:
 		cm.color = Color(0.9, 0.9, 0.95)
 	hud.announce("FLOOR %d" % Game.floor_num, theme.name + ("   TIER %d" % MobDB.tier(Game.floor_num) if MobDB.tier(Game.floor_num) > 1 else ""))
 	var dev := OS.get_cmdline_user_args()
+	if "--settings" in dev:
+		settings_ui.show_menu.call_deferred()
+	if "--elite" in dev:
+		var gs := ["elite", "champion", "normal"]
+		for k in 3:
+			var m := _spawn_mob(theme.mobs[k], gs[k], player.global_position + Vector2(-50 + k * 50, 36))
+			m.set_physics_process(false)
 	if "--openbag" in dev:
 		for id in ["crypt_bone", "crypt_skull", "sewer_eye", "frost_hand", "forge_chain", "void_egg", "void_eye", "ore_iron", "ore_gold", "mushroom", "potion_small", "book_earth", "core_dark", "key_crypt", "fish_void"]:
 			Game.add_item(id, randi_range(1, 12))
@@ -360,6 +376,18 @@ func _try_dais(r: Rect2i) -> void:
 				s.texture = SpriteLib.region_tex(tex, Rect2(src.x * T, src.y * T, T, T))
 				s.position = Vector2(x * T, y * T)
 				floor_decor.add_child(s)
+		# the rim and the front face are solid: the only way up is the stair
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		for c in solid:
+			var cs := CollisionShape2D.new()
+			var sh := RectangleShape2D.new()
+			sh.size = Vector2(T, T)
+			cs.shape = sh
+			cs.position = Vector2(c.x * T + T / 2.0, c.y * T + T / 2.0)
+			body.add_child(cs)
+		floor_decor.add_child(body)
 		# a reward on top: a chest or a crystal vein
 		var top := Vector2i(a.position.x + 1 + rng.randi_range(0, dw - 3), a.position.y + 1 + rng.randi_range(0, maxi(0, dh - 3)))
 		if top.x == stair_x and top.y == face_y - 1:
@@ -757,6 +785,8 @@ func _process(delta: float) -> void:
 		return
 	if Input.is_action_just_pressed("bag") and not hud.dead:
 		bag.toggle()
+	elif Input.is_action_just_pressed("cancel") and not hud.dead and not bag.open and not settings_ui.open:
+		hud.settings_pressed.emit()
 	var pp := player.global_position
 	if not _exit_armed and pp.distance_to(exit_pos) > 26.0:
 		_exit_armed = true
@@ -821,6 +851,7 @@ func try_interact(p: Node2D) -> void:
 			var f := FishingScript.new()
 			add_child(f)
 			f.start(self, p, pd)
+			Audio.play("fish_cast")
 			return
 
 
@@ -868,6 +899,7 @@ func on_mob_killed(m: Node2D) -> void:
 	float_text(m.global_position + Vector2(0, -30), "+%d EXP" % gain, Color("9fe0ff"))
 	var ups := Game.add_exp(gain)
 	if ups > 0:
+		Audio.play("level_up", 0.0)
 		hud.announce("LEVEL %d" % Game.level, "HP FULLY RESTORED")
 		float_text(player.global_position + Vector2(0, -34), "LEVEL UP!", Color("ffd55a"))
 	var gr: Array = m.info.gold
@@ -890,6 +922,7 @@ func on_mob_killed(m: Node2D) -> void:
 		spawn_item(m.global_position, MobDB.boss_book(Game.floor_num))
 		spawn_item(m.global_position, "potion_big")
 		hud.boss = null
+		Audio.music(theme.get("music", theme.id), 2.0)
 		hud.announce("%s DEFEATED" % m.display_name, "TAKE THE KEY TO BREAK THE SEAL")
 		player.shake(6.0)
 
@@ -898,6 +931,8 @@ func on_mob_engaged(m: Node2D) -> void:
 	if m.is_boss():
 		hud.boss = m
 		hud.toast(m.display_name)
+		Audio.play("boss_roar", 0.0)
+		Audio.music("boss", 0.6)
 
 
 ## Called by a pickup when the boss key is collected.
@@ -951,12 +986,14 @@ func toast(text: String) -> void:
 
 
 func _ascend() -> void:
+	Audio.play("portal", 0.0)
 	_leaving = true
 	player.set_physics_process(false)
 	Game.prev_floor()
 
 
 func _descend() -> void:
+	Audio.play("portal", 0.0)
 	_leaving = true
 	player.set_physics_process(false)
 	Game.next_floor()
@@ -964,6 +1001,8 @@ func _descend() -> void:
 
 func _on_player_died() -> void:
 	hud.death_info = {"floor": Game.floor_num}
+	Audio.play("death", 0.0)
+	Audio.music("", 1.5)
 	Game.on_death()
 	await get_tree().create_timer(1.2).timeout
 	hud.dead = true

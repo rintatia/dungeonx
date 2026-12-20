@@ -200,6 +200,7 @@ func run(tree: SceneTree) -> void:
 	# ponds and fishing, raised platforms: look through deeper floors for them
 	var found_pond := false
 	var found_dais := false
+	var solid_dais := false
 	for fl in [5, 8, 11]:
 		Game.floor_num = fl
 		Game.arrive_from = "above"
@@ -239,6 +240,20 @@ func run(tree: SceneTree) -> void:
 			if n is Sprite2D and n.texture is AtlasTexture and (n.texture as AtlasTexture).atlas == SpriteLib.tex("res://assets/tiles/dais.png"):
 				found_dais = true
 				break
+		for n in fx.floor_decor.get_children():
+			if n is StaticBody2D and n.get_child_count() > 4:
+				# walk the player straight into the rim: it must stop outside
+				var cs: CollisionShape2D = n.get_child(0)
+				var target: Vector2 = cs.position
+				fx.player.global_position = target + Vector2(0, -40)
+				await tree.physics_frame
+				for k in 40:
+					fx.player.velocity = Vector2(0, 90)
+					fx.player.move_and_slide()
+					await tree.physics_frame
+				_check("floor %d: platform rim blocks walking" % fl, fx.player.global_position.y < target.y - 4)
+				solid_dais = true
+				break
 		var stuck := 0
 		for e in tree.get_nodes_in_group("enemy"):
 			if not fx.gen.is_floor_v(fx.to_cell(e.global_position)):
@@ -247,6 +262,7 @@ func run(tree: SceneTree) -> void:
 		_check("floor %d: exit on floor" % fl, fx.gen.is_floor_v(fx.to_cell(fx.exit_pos)))
 	_check("some floor has a pool", found_pond)
 	_check("some floor has a raised platform", found_dais)
+	_check("platforms are solid", solid_dais)
 
 	# every theme has its own drops, and every item its own icon
 	var seen := {}

@@ -4,9 +4,9 @@ extends Node2D
 ## description, value and a "USE" button for food and potions.
 
 const SIZE := Vector2(456, 250)
-const CELL := 36
-const COLS := 7
-const ROWS := 5
+const CELL := 24
+const COLS := 10
+const ROWS := 7
 const TABS := [
 	["ALL", [], "bag"], ["MATERIAL", ["material", "core"], "crypt_bone"], ["ORES", ["ore"], "ore_gold"],
 	["FOOD", ["food"], "mushroom"], ["POTION", ["potion"], "potion_small"], ["OTHER", ["key", "book"], "key_crypt"],
@@ -99,6 +99,7 @@ func _layout() -> void:
 
 func show_bag() -> void:
 	_layout()
+	Audio.play("ui_open", 0.0)
 	open = true
 	visible = true
 	Engine.time_scale = 1.0
@@ -108,6 +109,8 @@ func show_bag() -> void:
 
 func close() -> void:
 	search.release_focus()
+	if open:
+		Audio.play("ui_close", 0.0)
 	open = false
 	visible = false
 	get_tree().paused = false
@@ -209,6 +212,7 @@ func _set_tab(i: int) -> void:
 
 
 func _click(p: Vector2) -> void:
+	Audio.play("ui_click", 0.0)
 	if _close.grow(6).has_point(p) or not panel.has_point(p):
 		close()
 		return
@@ -322,13 +326,13 @@ func _draw() -> void:
 			var it := ItemDB.get_item(id)
 			var rc: Color = ItemDB.RARITY_COLORS[it.rarity]
 			_frame(cr, C_BG.lerp(rc, 0.12 + 0.04 * it.rarity), false)
-			draw_texture_rect(ItemDB.icon(id), Rect2(cr.position + Vector2(1, 1), Vector2(32, 32)), false)
+			draw_texture(ItemDB.icon(id), cr.position + Vector2(3, 2))
 			if it.rarity > 0:
-				draw_rect(Rect2(cr.position + Vector2(2, 2), Vector2(4, 4)), rc)
+				draw_rect(Rect2(cr.position + Vector2(1, 1), Vector2(2, 2)), rc)
 			var n := int(Game.bag[id])
 			if n > 1:
 				var t := str(n)
-				PixelFont.draw(self, t, cr.end - Vector2(PixelFont.width(t) + 2, 10), 1, Color.WHITE)
+				UIArt.tiny(self, t, cr.end - Vector2(UIArt.tiny_width(t) + 1, 6), Color.WHITE)
 			if i == sel:
 				draw_rect(cr.grow(1), C_GOLD, false, 1.0)
 				draw_rect(cr.grow(2), Color(C_GOLD, 0.35), false, 1.0)

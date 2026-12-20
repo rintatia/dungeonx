@@ -41,6 +41,7 @@ func take_hit(_amount: int, _from: Vector2) -> void:
 	if hp > 0:
 		return
 	remove_from_group("breakable")
+	Audio.play("break")
 	level.spawn_debris(global_position + Vector2(0, -6), debris_color)
 	level.free_cell(global_position)
 	if randf() < drop_chance:

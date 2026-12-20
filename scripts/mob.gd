@@ -83,10 +83,16 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 	if grade == "elite" or grade == "champion":
 		var tag := Node2D.new()
 		tag.z_index = 40
-		tag.position = Vector2(0, -38 * _scale)
+		tag.position = Vector2(0, -30 * _scale)
 		var tag_col: Color = gdata.outline
 		var txt: String = gdata.name
-		tag.draw.connect(func(): PixelFont.draw_centered(tag, txt, 0, 0, 1, tag_col))
+		# small 3x5 badge: a gem, then the grade name
+		tag.draw.connect(func():
+			var w := UIArt.tiny_width(txt) + 6
+			var x0 := -roundf(w / 2.0)
+			tag.draw_rect(Rect2(x0 - 1, -1, w + 2, 8), Color(0.03, 0.02, 0.06, 0.55))
+			tag.draw_rect(Rect2(x0 + 1, 2, 2, 2), tag_col)
+			UIArt.tiny(tag, txt, Vector2(x0 + 5, 0), tag_col, false))
 		add_child(tag)
 	timer = randf_range(0.2, 1.5)
 	_play("idle")
@@ -208,7 +214,9 @@ func take_hit(amount: int, from: Vector2) -> void:
 	if state == "dead":
 		return
 	hp -= amount
-	level.float_text(global_position + Vector2(0, -24 * _scale), str(amount), Color.WHITE)
+	if Game.settings.get("damage_numbers", true):
+		level.float_text(global_position + Vector2(0, -24 * _scale), str(amount), Color.WHITE)
+	Audio.play("hit")
 	var m := spr.material as ShaderMaterial
 	m.set_shader_parameter("flash", 1.0)
 	create_tween().tween_method(func(v): m.set_shader_parameter("flash", v), 1.0, 0.0, 0.15)
@@ -222,10 +230,12 @@ func take_hit(amount: int, from: Vector2) -> void:
 		collision_layer = 0
 		collision_mask = 0
 		_play("death", true)
+		Audio.play("mob_die")
 		level.on_mob_killed(self)
 		return
 	if grade == "boss" or grade == "champion":
 		return  # big monsters do not flinch
+	Audio.play("mob_hurt", 0.12)
 	state = "hurt"
 	cooldown = 0.5
 	_play("hurt", true)

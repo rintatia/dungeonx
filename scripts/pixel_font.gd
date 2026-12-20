@@ -3,11 +3,12 @@ extends RefCounted
 ## Tiny built-in 3x5 pixel font, drawn with rectangles so text is always crisp
 ## and matches the pixel art (no blurry system fonts).
 
-const FONT_PATH := "res://fonts/departure-mono.ttf"
+const FONT_PATH := "res://fonts/dungeon-5x7.ttf"
+const FALLBACK_PATH := "res://fonts/departure-mono.ttf"
 const TITLE_PATH := "res://fonts/jacquard-24.ttf"
-const BASE := 11         # Departure Mono pixel grid: sizes stay multiples of 11
-const CAP := 8           # cap height at BASE; text is placed by the top of its capitals
-const LINE := 12         # line step at scale 1
+const BASE := 8          # Dungeon 5x7 pixel grid (tools/make_font.py): sizes stay multiples of 8
+const CAP := 7           # cap height at BASE; text is placed by the top of its capitals
+const LINE := 10         # line step at scale 1
 
 static var _font: FontFile
 static var _title: FontFile
@@ -25,6 +26,7 @@ static func _pixel(path: String) -> FontFile:
 static func font() -> FontFile:
 	if _font == null:
 		_font = _pixel(FONT_PATH)
+		_font.fallbacks = [_pixel(FALLBACK_PATH)]
 	return _font
 
 

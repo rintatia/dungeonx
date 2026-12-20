@@ -54,12 +54,15 @@ func _collect(p: Node2D) -> void:
 	match kind:
 		"gold":
 			Game.add_gold(value)
+			Audio.play("coin")
 			level.float_text(global_position + Vector2(0, -12), "+%dG" % value, Color("ffd55a"))
 		"heart":
 			p.heal(value)
+			Audio.play("potion")
 			level.float_text(global_position + Vector2(0, -12), "+%d HP" % value, Color("ff8090"))
 		"item":
 			Game.add_item(item_id, value)
+			Audio.play("key" if ItemDB.get_item(item_id).cat == "key" else "pickup")
 			var it := ItemDB.get_item(item_id)
 			level.float_text(global_position + Vector2(0, -12), it.name, ItemDB.RARITY_COLORS[it.rarity])
 			if it.cat == "key":

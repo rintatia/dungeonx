@@ -155,11 +155,16 @@ uniform vec4 outline : source_color = vec4(0.0);
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
 	c.rgb = mix(c.rgb, vec3(1.0), flash);
-	if (outline.a > 0.0 && c.a < 0.5) {
+	// grade aura: a 1 px glow line around the body only. The baked shadow is
+	// 35% alpha, so it neither counts as body nor gets tinted itself.
+	if (outline.a > 0.0 && c.a < 0.9) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
-		float a = texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a
-			+ texture(TEXTURE, UV + vec2(0.0, px.y)).a + texture(TEXTURE, UV - vec2(0.0, px.y)).a;
-		if (a > 0.6) { c = vec4(outline.rgb, outline.a); }
+		float a = step(0.9, texture(TEXTURE, UV + vec2(px.x, 0.0)).a) + step(0.9, texture(TEXTURE, UV - vec2(px.x, 0.0)).a)
+			+ step(0.9, texture(TEXTURE, UV + vec2(0.0, px.y)).a) + step(0.9, texture(TEXTURE, UV - vec2(0.0, px.y)).a);
+		if (a > 0.5) {
+			float pulse = 0.8 + 0.2 * sin(TIME * 4.0);
+			c = mix(c, vec4(outline.rgb, 1.0), pulse);
+		}
 	}
 	COLOR = c;
 }

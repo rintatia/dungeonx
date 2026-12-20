@@ -104,6 +104,7 @@ func _move() -> void:
 		state = "attack"
 		hit_done = false
 		_play("attack", true)
+		Audio.play("swing", 0.1)
 	elif Input.is_action_just_pressed("interact"):
 		level.try_interact(self)
 
@@ -140,6 +141,8 @@ func take_damage(amount: int, from: Vector2) -> void:
 	Game.hp = maxi(0, Game.hp - amount)
 	level.float_text(global_position + Vector2(0, -30), "-%d" % amount, Color("ff6070"))
 	shake(4.0)
+	Audio.play("hurt")
+	Audio.vibrate(60)
 	level.on_player_hurt()
 	_flash()
 	if Game.hp <= 0:
@@ -159,6 +162,8 @@ func heal(amount: int) -> void:
 
 
 func shake(amount: float) -> void:
+	if not Game.settings.get("shake", true):
+		return
 	_shake = maxf(_shake, amount)
 
 
