@@ -165,10 +165,91 @@ func run(tree: SceneTree) -> void:
 	d.player.take_damage(9999, d.player.global_position + Vector2(5, 0))
 	await tree.create_timer(1.6).timeout
 	_check("death screen", d.hud.dead)
-	_check("floor loot lost", int(Game.bag.get("ore_gold", 0)) <= gold_before)
+	_check("nothing lost on death", int(Game.bag.get("ore_gold", 0)) == gold_before + 3)
 	_check("older items kept", int(Game.bag.get("book_earth", 0)) == keep)
-	_check("respawn at block start", Game.floor_num == 4)
+	_check("respawn one floor up", Game.floor_num == 3 and Game.arrive_from == "below")
+
+	# shortcut bar
+	await tree.create_timer(1.2).timeout
+	var sl = tree.current_scene
+	Game.add_item("potion_small", 1)
+	Game.set_shortcut(0, "potion_small")
+	_check("shortcut set", Game.shortcuts[0] == "potion_small")
+	Game.hp = 3
+	var n0 := int(Game.bag.get("potion_small", 0))
+	sl.hud.use_slot(0)
+	_check("shortcut uses item", Game.hp > 3 and int(Game.bag.get("potion_small", 0)) == n0 - 1)
+	Game.set_shortcut(0, "potion_small")
+	_check("same slot again clears it", Game.shortcuts[0] == "")
+	Game.set_shortcut(1, "ore_gold")
+	_check("ores cannot be used", Game.use_item("ore_gold") == "CANNOT USE THIS")
+
+	# bag search
+	sl.bag.show_bag()
+	sl.bag.tab = 0
+	sl.bag.search.text = "POTION"
+	sl.bag.search.text_changed.emit("POTION")
+	var only_potions := true
+	for id in sl.bag.items:
+		if not (ItemDB.get_item(id).name as String).contains("POTION"):
+			only_potions = false
+	_check("bag search filters by name", only_potions and sl.bag.items.size() > 0)
+	sl.bag.search.text_changed.emit("")
+	sl.bag.close()
+
+	# ponds and fishing, raised platforms: look through deeper floors for them
+	var found_pond := false
+	var found_dais := false
+	for fl in [5, 8, 11]:
+		Game.floor_num = fl
+		Game.arrive_from = "above"
+		tree.change_scene_to_file("res://scenes/main.tscn")
+		await tree.create_timer(0.8).timeout
+		var fx = tree.current_scene
+		for e in tree.get_nodes_in_group("enemy"):
+			e.set_physics_process(false)
+		var ponds := tree.get_nodes_in_group("pond")
+		if ponds.size() > 0 and not found_pond:
+			found_pond = true
+			var pd = ponds[0]
+			fx.player.invuln = 99.0
+			fx.player.global_position = pd.edge_point(pd.global_position) + Vector2(0, pd.size.y + 6)
+			var fish_before := 0
+			for id in Game.bag:
+				if (id as String).begins_with("fish_"):
+					fish_before += int(Game.bag[id])
+			fx.try_interact(fx.player)
+			_check("fishing starts at a pool", fx.player.state == "fishing")
+			var fishing: Node = null
+			for c in fx.get_children():
+				if c.get_script() == preload("res://scripts/fishing.gd"):
+					fishing = c
+			if fishing:
+				fishing.timer = 0.05
+				await tree.create_timer(0.35).timeout
+				_check("fish bites", fishing.state == "bite")
+				fishing._catch()
+				await tree.create_timer(1.0).timeout
+				var fish_after := 0
+				for id in Game.bag:
+					if (id as String).begins_with("fish_"):
+						fish_after += int(Game.bag[id])
+				_check("fish caught", fish_after > fish_before)
+		for n in fx.floor_decor.get_children():
+			if n is Sprite2D and n.texture is AtlasTexture and (n.texture as AtlasTexture).atlas == SpriteLib.tex("res://assets/tiles/dais.png"):
+				found_dais = true
+				break
+		var stuck := 0
+		for e in tree.get_nodes_in_group("enemy"):
+			if not fx.gen.is_floor_v(fx.to_cell(e.global_position)):
+				stuck += 1
+		_check("floor %d: mobs on open floor" % fl, stuck == 0)
+		_check("floor %d: exit on floor" % fl, fx.gen.is_floor_v(fx.to_cell(fx.exit_pos)))
+	_check("some floor has a pool", found_pond)
+	_check("some floor has a raised platform", found_dais)
+
 	# save code round trip (survives uninstall)
+	Game.save()
 	var code := Game.export_code()
 	var lv := Game.level
 	var g := Game.gold

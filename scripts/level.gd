@@ -20,6 +20,8 @@ const TrapScript := preload("res://scripts/spike_trap.gd")
 const FlickerScript := preload("res://scripts/flicker_light.gd")
 const FloatTextScript := preload("res://scripts/float_text.gd")
 const HudScript := preload("res://scripts/hud.gd")
+const PondScript := preload("res://scripts/pond.gd")
+const FishingScript := preload("res://scripts/fishing.gd")
 const TouchScript := preload("res://scripts/touch_controls.gd")
 
 var gen := DungeonGen.new()
@@ -87,6 +89,7 @@ func _ready() -> void:
 	layer.layer = 10
 	add_child(layer)
 	hud = HudScript.new()
+	hud.level = self
 	layer.add_child(hud)
 	var touch := TouchScript.new()
 	layer.add_child(touch)
@@ -99,6 +102,7 @@ func _ready() -> void:
 	_place_exit()
 	_place_wall_decor()
 	_place_floor_detail()
+	_place_features()
 	_place_traps()
 	_place_props()
 	_place_nodes()
@@ -122,6 +126,14 @@ func _ready() -> void:
 		for id in ["gel_green", "orc_fang", "ore_iron", "ore_gold", "mushroom", "potion_small", "book_earth", "core_dark", "key_crypt", "vamp_cloth"]:
 			Game.add_item(id, randi_range(1, 12))
 		bag.show_bag.call_deferred()
+	if "--nearfeature" in dev:
+		for n in floor_decor.get_children():
+			if n.is_in_group("pond") or (n is Sprite2D and (n.texture as AtlasTexture) and (n.texture as AtlasTexture).atlas == SpriteLib.tex("res://assets/tiles/dais.png")):
+				player.position = n.position + Vector2(8, 60)
+				player.camera.reset_smoothing.call_deferred()
+				for e in get_tree().get_nodes_in_group("enemy"):
+					e.queue_free()
+				break
 	if "--nearboss" in dev and boss:
 		player.position = boss.position + Vector2(-50, 40)
 		player.camera.reset_smoothing.call_deferred()
@@ -253,6 +265,130 @@ func _place_exit() -> void:
 	floor_decor.add_child(entry_circle)
 
 
+## Room features that make floors different from each other: still pools you
+## can fish in, and raised platforms reached by a stair with a reward on top.
+## Both get more common deeper down.
+func _place_features() -> void:
+	var f := Game.floor_num
+	var rooms := gen.rooms.duplicate()
+	_shuffle(rooms)
+	for r in rooms:
+		if r == gen.start_room or r == gen.exit_room or r.size.x < 7 or r.size.y < 6:
+			continue
+		var roll := rng.randf()
+		if roll < 0.22 + 0.02 * mini(f, 15):
+			_try_pond(r)
+		elif roll < 0.40 + 0.03 * mini(f, 15):
+			_try_dais(r)
+
+
+func _area_free(a: Rect2i) -> bool:
+	for y in range(a.position.y, a.end.y):
+		for x in range(a.position.x, a.end.x):
+			var c := Vector2i(x, y)
+			if used.has(c) or _solid.has(c) or not gen.is_floor_v(c):
+				return false
+	return true
+
+
+## Marks cells solid; undoes it if that would cut off any part of the floor.
+func _block_area(cells: Array) -> bool:
+	for c in cells:
+		_solid[c] = true
+	if _all_reachable():
+		for c in cells:
+			used[c] = true
+		return true
+	for c in cells:
+		_solid.erase(c)
+	return false
+
+
+func _try_pond(r: Rect2i) -> void:
+	for attempt in 6:
+		var pw := rng.randi_range(3, mini(5, r.size.x - 3))
+		var ph := rng.randi_range(2, mini(3, r.size.y - 4))
+		var a := Rect2i(rng.randi_range(r.position.x + 1, r.end.x - 1 - pw), rng.randi_range(r.position.y + 2, r.end.y - 1 - ph), pw, ph)
+		if not _area_free(a.grow(1)):
+			continue
+		var cells := []
+		for y in range(a.position.y, a.end.y):
+			for x in range(a.position.x, a.end.x):
+				cells.append(Vector2i(x, y))
+		if not _block_area(cells):
+			continue
+		for y in range(a.position.y - 1, a.end.y + 1):   # keep a walkable ring clear of props
+			for x in range(a.position.x - 1, a.end.x + 1):
+				used[Vector2i(x, y)] = true
+		var pond := PondScript.new()
+		pond.setup(a, self)
+		floor_decor.add_child(pond)
+		return
+
+
+func _try_dais(r: Rect2i) -> void:
+	var tex := SpriteLib.tex("res://assets/tiles/dais.png")
+	for attempt in 6:
+		var dw := rng.randi_range(4, mini(6, r.size.x - 2))
+		var dh := rng.randi_range(3, mini(4, r.size.y - 3))   # top rows; +1 face row below
+		var a := Rect2i(rng.randi_range(r.position.x + 1, r.end.x - 1 - dw), rng.randi_range(r.position.y + 1, r.end.y - 2 - dh), dw, dh + 1)
+		if not _area_free(a) or not _area_free(Rect2i(a.position.x, a.end.y, a.size.x, 1)):
+			continue
+		var stair_x := a.position.x + rng.randi_range(1, dw - 2)
+		var face_y := a.end.y - 1
+		var solid := []
+		for y in range(a.position.y, a.end.y):
+			for x in range(a.position.x, a.end.x):
+				var edge := x == a.position.x or x == a.end.x - 1 or y == a.position.y or y == face_y
+				if edge and not (y == face_y and x == stair_x):
+					solid.append(Vector2i(x, y))
+		if not _block_area(solid):
+			continue
+		for y in range(a.position.y, a.end.y):
+			for x in range(a.position.x, a.end.x):
+				used[Vector2i(x, y)] = true
+		used[Vector2i(stair_x, a.end.y)] = true        # keep the foot of the stair clear
+		for y in range(a.position.y, a.end.y):
+			for x in range(a.position.x, a.end.x):
+				var src := Vector2i(1, 1)
+				if y == face_y:
+					src = Vector2i(3, 3) if x == stair_x else Vector2i(0 if x == a.position.x else (2 if x == a.end.x - 1 else 1), 3)
+				else:
+					src = Vector2i(0 if x == a.position.x else (2 if x == a.end.x - 1 else 1), 0 if y == a.position.y else (2 if y == face_y - 1 else 1))
+				var s := Sprite2D.new()
+				s.centered = false
+				s.texture = SpriteLib.region_tex(tex, Rect2(src.x * T, src.y * T, T, T))
+				s.position = Vector2(x * T, y * T)
+				floor_decor.add_child(s)
+		# a reward on top: a chest or a crystal vein
+		var top := Vector2i(a.position.x + 1 + rng.randi_range(0, dw - 3), a.position.y + 1 + rng.randi_range(0, maxi(0, dh - 3)))
+		if top.x == stair_x and top.y == face_y - 1:
+			top.x = a.position.x + 1 if stair_x != a.position.x + 1 else a.end.x - 2
+		_solid[top] = true
+		if not _all_reachable():
+			_solid.erase(top)
+			return
+		if rng.randf() < 0.6:
+			var ch := ChestScript.new()
+			ch.setup(self)
+			if Game.visited.has(Game.floor_num):
+				ch.set_empty()
+			ch.position = cell_center(top) + Vector2(0, 6)
+			entities.add_child(ch)
+		else:
+			var pool: Array = []
+			for id in theme.nodes:
+				if ItemDB.floor_pool(Game.floor_num, ["ore"]).has(id):
+					pool.append(id)
+			if pool.is_empty():
+				pool = ["ore_iron"]
+			var n := NodeScript.new()
+			n.setup(pool[rng.randi() % pool.size()], self)
+			n.position = cell_center(top) + Vector2(0, 6)
+			entities.add_child(n)
+		return
+
+
 ## Worn patches, cracks and framed slabs so the floor is not one flat colour.
 func _place_floor_detail() -> void:
 	var stamps: Dictionary = SpriteLib.atlas_data().get("stamps", {})
@@ -381,7 +517,7 @@ func _place_traps() -> void:
 		var i := 0
 		for x in range(r.position.x + 1, r.end.x - 1):
 			var c := Vector2i(x, cy)
-			if used.has(c):
+			if used.has(c) or not gen.is_floor_v(c):
 				continue
 			var trap := TrapScript.new()
 			trap.setup(self, i * 0.18)
@@ -521,7 +657,7 @@ func _place_decor() -> void:
 	for i in rng.randi_range(14, 24):
 		var r: Rect2i = gen.rooms[rng.randi() % gen.rooms.size()]
 		var c := Vector2i(rng.randi_range(r.position.x, r.end.x - 1), rng.randi_range(r.position.y, r.end.y - 1))
-		if used.has(c):
+		if used.has(c) or not gen.is_floor_v(c):
 			continue
 		var rc: Array = rects[rng.randi() % rects.size()]
 		var s := Sprite2D.new()
@@ -568,7 +704,7 @@ func _wall_backed(c: Vector2i) -> bool:
 func _free_cell_in(r: Rect2i) -> Vector2i:
 	for i in 20:
 		var c := Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), rng.randi_range(r.position.y + 1, r.end.y - 2))
-		if not used.has(c):
+		if not used.has(c) and not _solid.has(c) and gen.is_floor_v(c):
 			return c
 	return Vector2i(-1, -1)
 
@@ -685,6 +821,17 @@ func try_interact(p: Node2D) -> void:
 			best = c
 	if best:
 		best.open()
+		return
+	for pd in get_tree().get_nodes_in_group("pond"):
+		if pd.distance_to(p.global_position) < 14.0:
+			if pd.fish_left <= 0:
+				hud.toast("NO MORE FISH IN THIS POOL")
+				return
+			p.start_fishing()
+			var f := FishingScript.new()
+			add_child(f)
+			f.start(self, p, pd)
+			return
 
 
 func on_player_hurt() -> void:
@@ -826,10 +973,7 @@ func _descend() -> void:
 
 
 func _on_player_died() -> void:
-	var lost := 0
-	for id in Game.floor_loot:
-		lost += int(Game.floor_loot[id])
-	hud.death_info = {"floor": Game.floor_num, "lost_items": lost, "lost_gold": Game.floor_gold}
+	hud.death_info = {"floor": Game.floor_num}
 	Game.on_death()
 	await get_tree().create_timer(1.2).timeout
 	hud.dead = true

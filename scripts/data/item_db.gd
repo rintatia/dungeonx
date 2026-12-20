@@ -51,6 +51,13 @@ const ITEMS := {
 	"pumpkin": {"name": "GOLDEN PUMPKIN", "cat": "food", "icon": "pumpkin", "rarity": 2, "price": 15, "heal": 10, "floor": [7, 0], "desc": "BIG AND SWEET. +10 HP."},
 	"broccoli": {"name": "STONE GREENS", "cat": "food", "icon": "broccoli", "rarity": 0, "price": 2, "heal": 3, "floor": [1, 0], "desc": "TOUGH BUT HEALTHY. +3 HP."},
 	"lemon": {"name": "YELLOW LEMON", "cat": "food", "icon": "lemon", "rarity": 0, "price": 3, "heal": 3, "floor": [1, 0], "desc": "SOUR AND FRESH. +3 HP."},
+	# --- fish (caught in dungeon ponds)
+	"fish_cave": {"name": "CAVE FISH", "cat": "food", "icon": "fish_cave", "rarity": 0, "price": 6, "heal": 8, "desc": "A PALE FISH FROM THE CRYPT POOLS. +8 HP."},
+	"fish_moss": {"name": "MOSS CARP", "cat": "food", "icon": "fish_moss", "rarity": 1, "price": 12, "heal": 12, "desc": "TASTES OF THE SEWERS. +12 HP."},
+	"fish_frost": {"name": "FROST CARP", "cat": "food", "icon": "fish_frost", "rarity": 1, "price": 18, "heal": 16, "desc": "COLD TO THE TOUCH. +16 HP."},
+	"fish_ember": {"name": "EMBER KOI", "cat": "food", "icon": "fish_ember", "rarity": 2, "price": 26, "heal": 22, "desc": "SWIMS IN HOT WATER. +22 HP."},
+	"fish_void": {"name": "VOID ANGLER", "cat": "food", "icon": "fish_void", "rarity": 2, "price": 34, "heal": 28, "desc": "ITS LURE GLOWS IN THE DARK. +28 HP."},
+	"fish_gold": {"name": "GOLDEN FISH", "cat": "food", "icon": "fish_gold", "rarity": 3, "price": 120, "heal": 40, "desc": "A RARE CATCH. WORTH A LOT. +40 HP."},
 	# --- potions (buyable later, chests now)
 	"potion_small": {"name": "SMALL POTION", "cat": "potion", "icon": "potion_red", "rarity": 0, "price": 10, "heal": 20, "desc": "RESTORES 20 HP."},
 	"potion_big": {"name": "LARGE POTION", "cat": "potion", "icon": "potion_big", "rarity": 1, "price": 30, "heal": 60, "desc": "RESTORES 60 HP."},

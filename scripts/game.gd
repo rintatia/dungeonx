@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.6"
+const VERSION := "0.2.7"
 
 var hero := "male"
 var floor_num := 1
@@ -15,6 +15,7 @@ var hp := 30
 var gold := 0
 var kills := 0
 var bag := {}                # item id -> count (no limit)
+var shortcuts := ["", "", "", "", ""]   # 5 quick-use slots (food and potions)
 var run_seed := 0
 var max_hp: int:
 	get:
@@ -78,6 +79,7 @@ func new_run() -> void:
 	gold = 0
 	kills = 0
 	bag = {}
+	shortcuts = ["", "", "", "", ""]
 	visited = {}
 	cleared = {}
 	arrive_from = "above"
@@ -177,17 +179,48 @@ static func block_start(f: int) -> int:
 	return f - (f - 1) % 3
 
 
-## Death: lose this floor's loot and gold, wake up at the last checkpoint.
+## Death: nothing is lost. You wake up one floor higher, at that floor's exit
+## circle, so you can head straight back down.
 func on_death() -> void:
-	for id in floor_loot:
-		remove_item(id, int(floor_loot[id]))
-	gold = maxi(0, gold - floor_gold)
 	floor_loot.clear()
 	floor_gold = 0
-	floor_num = block_start(floor_num)
-	arrive_from = "above"
+	if floor_num > 1:
+		floor_num -= 1
+		arrive_from = "below"
+	else:
+		arrive_from = "above"
 	hp = max_hp
 	save()
+
+
+static func can_shortcut(id: String) -> bool:
+	var it := ItemDB.get_item(id)
+	return it.has("heal") and it.cat in ["food", "potion"]
+
+
+## Uses one food or potion. Returns the message to show.
+func use_item(id: String) -> String:
+	if id == "" or not has_item(id):
+		return "NONE LEFT"
+	var it := ItemDB.get_item(id)
+	if not can_shortcut(id):
+		return "CANNOT USE THIS"
+	if hp >= max_hp:
+		return "HP IS ALREADY FULL"
+	remove_item(id)
+	hp = mini(max_hp, hp + int(it.heal))
+	return "%s  +%d HP" % [it.name, it.heal]
+
+
+## Puts an item in slot i; the same item in the same slot clears it.
+func set_shortcut(i: int, id: String) -> void:
+	if shortcuts[i] == id:
+		shortcuts[i] = ""
+		return
+	for k in shortcuts.size():
+		if shortcuts[k] == id:
+			shortcuts[k] = ""
+	shortcuts[i] = id
 
 
 func to_title() -> void:
@@ -204,6 +237,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
+		"shortcuts": shortcuts,
 		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -264,6 +298,11 @@ func load_save() -> bool:
 	for v in d.get("cleared", []):
 		cleared[int(v)] = true
 	arrive_from = d.get("arrive", "above")
+	shortcuts = ["", "", "", "", ""]
+	var sc: Array = d.get("shortcuts", [])
+	for i in mini(sc.size(), 5):
+		if ItemDB.ITEMS.has(sc[i]):
+			shortcuts[i] = sc[i]
 	bag = {}
 	var b: Dictionary = d.get("bag", {})
 	for k in b:

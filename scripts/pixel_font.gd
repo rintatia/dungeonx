@@ -123,3 +123,39 @@ static func heart_texture() -> ImageTexture:
 				"#": img.set_pixel(x, y, Color("140f1e"))
 				"2": img.set_pixel(x, y, Color("ff9aa6") if (y == 1 and x < 3) else Color("e8475a"))
 	return ImageTexture.create_from_image(img)
+
+
+## 16x16 leather satchel used for the bag button and the bag window.
+const BAG := [
+	"......####......",
+	".....#4444#.....",
+	"....#4#..#4#....",
+	"....#4#..#4#....",
+	"..############..",
+	".#333333333333#.",
+	".#322222222223#.",
+	".#222222222222#.",
+	".#2222#55#2222#.",
+	".#222#5##5#222#.",
+	".#2222#55#2222#.",
+	".#222222222222#.",
+	".#122222222221#.",
+	".#111111111111#.",
+	"..############..",
+	"................",
+]
+static var _bag_tex: ImageTexture
+
+
+static func bag_texture() -> ImageTexture:
+	if _bag_tex == null:
+		var pal := {"#": Color("140f1e"), "1": Color("4e3222"), "2": Color("7f5236"), "3": Color("a87347"), "4": Color("5e3e2a"), "5": Color("e8b44a")}
+		var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		for y in BAG.size():
+			var row: String = BAG[y]
+			for x in mini(row.length(), 16):
+				if pal.has(row[x]):
+					img.set_pixel(x, y, pal[row[x]])
+		_bag_tex = ImageTexture.create_from_image(img)
+	return _bag_tex

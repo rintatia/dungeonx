@@ -14,19 +14,22 @@ var rooms: Array[Rect2i] = []
 var start_room := Rect2i()
 var exit_room := Rect2i()
 var dist := {}            # Vector2i -> steps from the start room centre
+var pillars: Array[Rect2i] = []   # wall columns left standing inside big rooms
 var rng := RandomNumberGenerator.new()
 
 
 func generate(floor_num: int, seed_value: int) -> void:
 	rng.seed = seed_value
-	var growth := mini(floor_num - 1, 10)
+	# deeper floors: bigger maps, more rooms, more loops, odd-shaped rooms, pillars
+	var growth := mini(floor_num - 1, 16)
 	w = 52 + growth * 3
 	h = 42 + growth * 2
 	grid.resize(w * h)
 	grid.fill(WALL)
 	rooms.clear()
 
-	var target := 7 + mini(floor_num, 8)
+	pillars.clear()
+	var target := 7 + mini(floor_num, 12)
 	var tries := 0
 	while rooms.size() < target and tries < 600:
 		tries += 1
@@ -41,8 +44,17 @@ func generate(floor_num: int, seed_value: int) -> void:
 		if ok:
 			rooms.append(r)
 
+	var odd_p := minf(0.08 * floor_num, 0.65)
 	for r in rooms:
 		_carve_rect(r)
+		if rng.randf() < odd_p:   # L / T shaped room: a wing joined to one side
+			var ww := rng.randi_range(3, maxi(3, r.size.x - 2))
+			var wh := rng.randi_range(3, 5)
+			var wing := Rect2i(r.position.x + rng.randi_range(0, r.size.x - ww), r.end.y - 1, ww, wh)
+			if rng.randf() < 0.5:
+				wing = Rect2i(r.end.x - 1, r.position.y + rng.randi_range(0, maxi(0, r.size.y - wh)), wh + 1, mini(wh, r.size.y))
+			if wing.end.x < w - 3 and wing.end.y < h - 4:
+				_carve_rect(wing)
 	for i in range(1, rooms.size()):
 		var best := 0
 		var best_d := INF
@@ -52,13 +64,30 @@ func generate(floor_num: int, seed_value: int) -> void:
 				best_d = d
 				best = j
 		_corridor(center(rooms[i]), center(rooms[best]))
-	for k in 2:  # a couple of loops so the map is not a pure tree
+	for k in 2 + mini(floor_num / 2, 8):  # loops: more of them deeper down
 		var a := rng.randi_range(0, rooms.size() - 1)
 		var b := rng.randi_range(0, rooms.size() - 1)
 		if a != b:
 			_corridor(center(rooms[a]), center(rooms[b]))
 
 	_thin_walls()
+	# stone pillars (2 wide, 4 tall) in big rooms, more often deeper down
+	var pillar_p := minf(0.15 + 0.04 * floor_num, 0.7)
+	for r: Rect2i in rooms.slice(1):
+		if r.size.x >= 8 and r.size.y >= 8 and rng.randf() < pillar_p:
+			var px := r.position.x + rng.randi_range(2, r.size.x - 4)
+			var py := r.position.y + 1
+			var pr := Rect2i(px, py, 2, 4)
+			var ok := not pr.grow(2).has_point(center(r))
+			for y in range(pr.position.y - 1, pr.end.y + 2):
+				for x in range(pr.position.x - 1, pr.end.x + 1):
+					if not is_floor(x, y):
+						ok = false
+			if ok:
+				for y in range(pr.position.y, pr.end.y):
+					for x in range(pr.position.x, pr.end.x):
+						grid[y * w + x] = WALL
+				pillars.append(pr)
 	start_room = rooms[0]
 	_compute_dist(center(start_room))
 	var far := -1

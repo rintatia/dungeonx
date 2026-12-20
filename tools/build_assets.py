@@ -125,6 +125,15 @@ def main():
 
     walls = Image.open(find(raw, "walls_floor.png")).convert("RGBA")
     build_atlas(walls).save(os.path.join(ASSETS, "tiles", "dungeon_atlas.png"))
+    # raised platform (dais): 3x3 top 9-slice, a brick face row, and a stair tile
+    dais = Image.new("RGBA", (4 * T, 4 * T), (0, 0, 0, 0))
+    for ty in range(3):
+        for tx in range(3):
+            dais.paste(tile(walls, tx, 5 + ty), (tx * T, ty * T))
+    for tx in range(3):
+        dais.paste(tile(walls, tx, 8), (tx * T, 3 * T))
+    dais.paste(tile(walls, 10, 8), (3 * T, 3 * T))
+    dais.save(os.path.join(ASSETS, "tiles", "dais.png"))
 
     fire = Image.open(find(raw, "fire_animation.png")).convert("RGBA")
     strip_frames(fire, 39, 71, 48, 6, os.path.join(ASSETS, "sprites", "torch.png"))
@@ -223,6 +232,8 @@ SHAPES = {
               ".#cdcccccc#.", "..#ccc#ccc#.", "...#c#.#c#..", "....#...#...", "............", "............"],
     "orb": ["............", "............", "....####....", "...#llcc#...", "..#lccccd#..", "..#ccccdd#..",
             "..#cccddd#..", "...#cddd#...", "....####....", "............", "............", "............"],
+    "fish": ["............", "............", "...#####....", "..#llccc#.#.", ".#lc#cccc#c#", "#cccccccccc#",
+             ".#ccccddd#c#", "..#ddddd#.#.", "...#####....", "............", "............", "............"],
     "seed": ["............", "............", "............", ".....##.....", "....#cl#....", "...#cccc#...",
              "...#ccdd#...", "....#dd#....", ".....##.....", "............", "............", "............"],
 }
@@ -292,6 +303,9 @@ def build_icons(raw):
     add("leaf", _shape_icon("leaf", (84, 168, 72)))
     add("seed", _shape_icon("seed", (150, 70, 170)))
     add("bone", _shape_icon("fang", (220, 214, 190)))
+    for fid, fc in (("fish_cave", (120, 140, 170)), ("fish_moss", (96, 160, 110)), ("fish_frost", (150, 210, 240)),
+                    ("fish_ember", (236, 120, 60)), ("fish_void", (150, 90, 200)), ("fish_gold", (246, 200, 70))):
+        add(fid, _shape_icon("fish", fc))
     add("potion_red", _shape_icon("potion", (214, 52, 70)))
     add("potion_big", _shape_icon("potion", (240, 90, 120)))
     add("potion_green", _shape_icon("potion", (80, 190, 90)))

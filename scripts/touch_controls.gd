@@ -12,6 +12,7 @@ const BUTTONS := {
 	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "RUN"},
 }
 
+static var blocked: Array = []   # rects where a touch must not start the joystick (shortcut bar)
 var stick_touch := -1
 var stick_base := Vector2.ZERO
 var stick_pos := Vector2.ZERO
@@ -56,7 +57,7 @@ func _input(event: InputEvent) -> void:
 						Input.action_release("run")
 				else:
 					Input.action_press(hit)
-			elif pos.x < VIEW.x * 0.55 and stick_touch == -1:
+			elif pos.x < VIEW.x * 0.55 and stick_touch == -1 and not _is_blocked(pos):
 				stick_touch = event.index
 				stick_base = pos
 				stick_pos = pos
@@ -81,6 +82,13 @@ func _input(event: InputEvent) -> void:
 
 func _to_view(p: Vector2) -> Vector2:
 	return p
+
+
+func _is_blocked(p: Vector2) -> bool:
+	for r in blocked:
+		if (r as Rect2).has_point(p):
+			return true
+	return false
 
 
 func _button_at(p: Vector2) -> String:

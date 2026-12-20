@@ -34,16 +34,47 @@ var _use := Rect2()
 var _up := Rect2()
 var _down := Rect2()
 var _tabs: Array[Rect2] = []
-var _bag_icon: AtlasTexture
+var _bag_icon: Texture2D
+var _slots: Array[Rect2] = []
 var _coin: AtlasTexture
+var search: LineEdit
+var query := ""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	z_index = 200
 	visible = false
-	_bag_icon = SpriteLib.prop("pot_brown_s")
+	_bag_icon = PixelFont.bag_texture()
 	_coin = SpriteLib.prop("gold_m")
+	search = LineEdit.new()
+	search.placeholder_text = "SEARCH ITEMS"
+	search.add_theme_font_override("font", PixelFont.font())
+	search.add_theme_font_size_override("font_size", PixelFont.BASE)
+	search.add_theme_color_override("font_color", C_TEXT)
+	search.add_theme_color_override("font_placeholder_color", Color("5c6280"))
+	search.add_theme_color_override("caret_color", C_GOLD)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("0f0c18")
+	sb.border_color = C_HI
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	search.add_theme_stylebox_override("normal", sb)
+	var sf := sb.duplicate()
+	sf.border_color = C_GOLD
+	search.add_theme_stylebox_override("focus", sf)
+	search.clear_button_enabled = false
+	search.size = Vector2(150, 15)
+	search.text_changed.connect(func(t):
+		query = t.strip_edges().to_upper()
+		sel = 0
+		scroll = 0
+		_refresh())
+	search.text_submitted.connect(func(_t): search.release_focus())
+	add_child(search)
 
 
 func toggle() -> void:
@@ -62,6 +93,8 @@ func _layout() -> void:
 	_close = Rect2(panel.end.x - 24, panel.position.y + 6, 16, 16)
 	_up = Rect2(grid_pos.x + COLS * CELL - 30, panel.end.y - 14, 14, 10)
 	_down = Rect2(grid_pos.x + COLS * CELL - 14, panel.end.y - 14, 14, 10)
+	search.size = Vector2(150, 15)
+	search.position = panel.position + Vector2(134, 7)
 
 
 func show_bag() -> void:
@@ -74,6 +107,7 @@ func show_bag() -> void:
 
 
 func close() -> void:
+	search.release_focus()
 	open = false
 	visible = false
 	get_tree().paused = false
@@ -92,7 +126,8 @@ func _refresh() -> void:
 			return ia.rarity > ib.rarity
 		return ia.name < ib.name)
 	for id in ids:
-		if cats.is_empty() or cats.has(ItemDB.get_item(id).cat):
+		var it := ItemDB.get_item(id)
+		if (cats.is_empty() or cats.has(it.cat)) and (query == "" or (it.name as String).contains(query)):
 			items.append(id)
 	sel = clampi(sel, 0, maxi(0, items.size() - 1))
 	_keep_visible()
@@ -115,6 +150,16 @@ func _keep_visible() -> void:
 func _input(event: InputEvent) -> void:
 	if not open:
 		return
+	# typing in the search box: let the text field have the keys
+	if search.has_focus():
+		if event.is_action_pressed("cancel"):
+			search.release_focus()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.pressed and not search.get_global_rect().has_point(event.position):
+			search.release_focus()
+		return
+	if event is InputEventMouseButton and search.get_global_rect().grow(2).has_point(event.position):
+		return   # the text field takes the tap and opens the keyboard
 	if event.is_action_pressed("bag") or event.is_action_pressed("cancel"):
 		close()
 		get_viewport().set_input_as_handled()
@@ -132,6 +177,10 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_up"):
 		sel -= COLS
 		moved = true
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_5:
+		if not items.is_empty() and Game.can_shortcut(items[sel]):
+			Game.set_shortcut(event.physical_keycode - KEY_1, items[sel])
+			queue_redraw()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_Q, KEY_R]:
 		_set_tab((tab + (1 if event.physical_keycode == KEY_R else TABS.size() - 1)) % TABS.size())
 	elif event.is_action_pressed("confirm") or event.is_action_pressed("interact") or event.is_action_pressed("attack"):
@@ -167,6 +216,11 @@ func _click(p: Vector2) -> void:
 		if _tabs[i].grow(1).has_point(p):
 			_set_tab(i)
 			return
+	for i in _slots.size():
+		if _slots[i].grow(1).has_point(p) and not items.is_empty() and Game.can_shortcut(items[sel]):
+			Game.set_shortcut(i, items[sel])
+			queue_redraw()
+			return
 	if _use.size.x > 0 and _use.grow(2).has_point(p):
 		_use_selected()
 		return
@@ -190,15 +244,9 @@ func _use_selected() -> void:
 	if items.is_empty():
 		return
 	var id := items[sel]
-	var it := ItemDB.get_item(id)
-	if not it.has("heal") or not (it.cat in ["food", "potion"]):
+	if not Game.can_shortcut(id):
 		return
-	if Game.hp >= Game.max_hp:
-		level.toast("HP IS ALREADY FULL")
-		return
-	Game.remove_item(id)
-	Game.hp = mini(Game.max_hp, Game.hp + int(it.heal))
-	level.toast("%s  +%d HP" % [it.name, it.heal])
+	level.toast(Game.use_item(id))
 	_refresh()
 
 
@@ -238,7 +286,7 @@ func _draw() -> void:
 	var hp := panel.position + Vector2(12, 8)
 	draw_texture(_bag_icon, hp + Vector2(0, -2))
 	PixelFont.draw(self, "BAG", hp + Vector2(20, 2), 1, C_GOLD)
-	PixelFont.draw(self, "%d ITEM TYPES" % Game.bag.size(), hp + Vector2(52, 2), 1, C_MUTED)
+	PixelFont.draw(self, "%d TYPES" % Game.bag.size(), hp + Vector2(52, 2), 1, C_MUTED)
 	var gtxt := str(Game.gold)
 	var gx := _close.position.x - 10 - PixelFont.width(gtxt)
 	PixelFont.draw(self, gtxt, Vector2(gx, hp.y + 2), 1, C_GOLD)
@@ -285,7 +333,7 @@ func _draw() -> void:
 				draw_rect(cr.grow(1), C_GOLD, false, 1.0)
 				draw_rect(cr.grow(2), Color(C_GOLD, 0.35), false, 1.0)
 	if items.is_empty():
-		PixelFont.draw_centered(self, "NO ITEMS YET", grid_pos.x + COLS * CELL / 2.0, grid_pos.y + ROWS * CELL / 2.0 - 4, 1, C_MUTED)
+		PixelFont.draw_centered(self, "NO ITEMS YET" if query == "" else "NOTHING MATCHES", grid_pos.x + COLS * CELL / 2.0, grid_pos.y + ROWS * CELL / 2.0 - 4, 1, C_MUTED)
 	if _max_scroll() > 0:
 		var info := "%d/%d" % [scroll + 1, _max_scroll() + 1]
 		PixelFont.draw(self, info, Vector2(grid_pos.x, panel.end.y - 15), 1, C_MUTED)
@@ -319,17 +367,34 @@ func _draw_detail() -> void:
 		y += PixelFont.LINE
 	PixelFont.draw(self, ItemDB.RARITY_NAMES[it.rarity], Vector2(tx, y), 1, Color(rc, 0.7), false)
 	y = maxf(y + PixelFont.LINE, box.end.y + 6)
-	PixelFont.draw(self, "%s  x%d" % [ItemDB.CATEGORIES.get(it.cat, ""), int(Game.bag[id])], Vector2(p.x, y), 1, C_MUTED)
+	PixelFont.draw(self, "%s x%d" % [ItemDB.CATEGORIES.get(it.cat, ""), int(Game.bag[id])], Vector2(p.x, y), 1, C_MUTED)
+	var price := "%dG" % ItemDB.sell_price(id)
+	var px := detail.end.x - 8 - PixelFont.width(price)
+	PixelFont.draw(self, price, Vector2(px, y), 1, C_GOLD)
+	draw_texture(_coin, Vector2(px - 13, y))
 	y += PixelFont.LINE + 2
 	draw_rect(Rect2(p.x, y, detail.size.x - 16, 1), C_HI)
 	y += 6
 	for line in PixelFont.wrap(it.desc, detail.size.x - 16):
 		PixelFont.draw(self, line, Vector2(p.x, y), 1, C_TEXT)
 		y += PixelFont.LINE
-	y += 4
-	draw_texture(_coin, Vector2(p.x, y))
-	PixelFont.draw(self, "SELLS FOR %dG" % ItemDB.sell_price(id), Vector2(p.x + 14, y), 1, C_GOLD)
-	if it.has("heal") and it.cat in ["food", "potion"]:
+	_slots.clear()
+	if Game.can_shortcut(id):
+		var sy := detail.end.y - 52
+		PixelFont.draw(self, "SHORTCUT", Vector2(p.x, sy + 6), 1, C_MUTED, false)
+		var sx := detail.end.x - 8 - (5 * 20 - 2)
+		for i in 5:
+			var r := Rect2(sx + i * 20, sy, 18, 18)
+			_slots.append(r)
+			var here: String = Game.shortcuts[i]
+			_frame(r, Color("3a3058") if here == id else Color("15121e"), here == id)
+			if here != "":
+				draw_texture(ItemDB.icon(here), r.position + Vector2(1, 1), Color.WHITE if here == id else Color(1, 1, 1, 0.45))
+			else:
+				PixelFont.draw_centered(self, str(i + 1), r.get_center().x, r.position.y + 5, 1, Color("4f5470"), false)
+			if here == id:
+				draw_rect(r.grow(1), C_GOLD, false, 1.0)
+	if Game.can_shortcut(id):
 		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
 		var can := Game.hp < Game.max_hp
 		_frame(_use, Color("2f6b3a") if can else Color("2a2f2c"))

@@ -80,6 +80,14 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 		var l := SpriteLib.make_light(lc, 40 * _scale, 0.7)
 		l.position = Vector2(0, -8 * _scale)
 		add_child(l)
+	if grade == "elite" or grade == "champion":
+		var tag := Node2D.new()
+		tag.z_index = 40
+		tag.position = Vector2(0, -38 * _scale)
+		var tag_col: Color = gdata.outline
+		var txt: String = gdata.name
+		tag.draw.connect(func(): PixelFont.draw_centered(tag, txt, 0, 0, 1, tag_col))
+		add_child(tag)
 	timer = randf_range(0.2, 1.5)
 	_play("idle")
 

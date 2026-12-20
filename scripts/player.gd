@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 		spr.modulate.a = 0.35 if (invuln > 0.0 and fmod(invuln, 0.14) < 0.07) else 1.0
 
 	match state:
-		"dead":
+		"dead", "fishing":
 			velocity = Vector2.ZERO
 		"hurt":
 			velocity = knock
@@ -122,9 +122,21 @@ func _play(anim: String, restart := false) -> void:
 		spr.play(name)
 
 
+func start_fishing() -> void:
+	state = "fishing"
+	_play("idle")
+
+
+func end_fishing() -> void:
+	if state == "fishing":
+		state = "move"
+
+
 func take_damage(amount: int, from: Vector2) -> void:
 	if state == "dead" or invuln > 0.0 or get_tree().paused:
 		return
+	if state == "fishing":
+		state = "move"
 	Game.hp = maxi(0, Game.hp - amount)
 	level.float_text(global_position + Vector2(0, -30), "-%d" % amount, Color("ff6070"))
 	shake(4.0)
