@@ -10,7 +10,6 @@ var light: PointLight2D
 func setup(lvl: Node) -> void:
 	level = lvl
 	add_to_group("chest")
-	add_to_group("breakable")
 	collision_layer = 1
 	collision_mask = 0
 	spr = AnimatedSprite2D.new()
@@ -41,10 +40,6 @@ func set_empty() -> void:
 	spr.frame = 4
 	light.energy = 0.0
 	light.visible = false
-
-
-func take_hit(_amount: int, _from: Vector2) -> void:
-	open()
 
 
 func open() -> void:

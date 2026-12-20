@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.10 | 12 | Peti hanya bisa dibuka dengan tombol OPEN, tidak dengan pedang |
 | 0.2.9 | 11 | Font pixel sendiri (5x7) lebih kecil, panel LV/HP/EXP dan shortcut baru, ikon item di tas 1:1, badge grade kecil dan aura hanya di pinggiran mob, kulit karakter lebih cerah, tombol pedang/tangan/sepatu, platform harus lewat tangga, menu Settings, BGM dan efek suara |
 | 0.2.8 | 10 | Drop item per tema 3 floor (3 material mob + trofi bos + 2 ore + makanan + ikan + kunci), semua ikon item digambar ulang dan unik, save lama otomatis dikonversi |
 | 0.2.7 | 9 | Shortcut 5 slot, cari item di tas, ikon tas baru, label grade mob, mati tanpa kehilangan item dan bangkit satu floor di atas, floor makin kompleks, kolam dan memancing, platform bertangga |

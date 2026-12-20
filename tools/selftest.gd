@@ -55,6 +55,9 @@ func run(tree: SceneTree) -> void:
 		var c = chests[0]
 		p.global_position = c.global_position + Vector2(0, 14)
 		await tree.physics_frame
+		tree.current_scene.player_attack(c.global_position + Vector2(0, -6), 20.0, 5, p.global_position)
+		await tree.create_timer(0.2).timeout
+		_check("sword does not open a chest", not c.opened)
 		var ev := InputEventAction.new()
 		ev.action = "interact"
 		ev.pressed = true
