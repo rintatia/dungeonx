@@ -1,0 +1,163 @@
+extends CharacterBody2D
+## The hero. 4-direction sprite, 8-direction movement, sword attack.
+
+signal died
+
+const WALK_SPEED := 72.0
+const RUN_SPEED := 112.0
+const ATTACK_RANGE := 15.0
+const ATTACK_RADIUS := 15.0
+const INVULN_TIME := 1.0
+
+const DIR_VEC := {
+	"down": Vector2.DOWN, "up": Vector2.UP, "left": Vector2.LEFT, "right": Vector2.RIGHT,
+}
+
+var level: Node
+var facing := "down"
+var state := "move"          # move, attack, hurt, dead
+var invuln := 0.0
+var knock := Vector2.ZERO
+var hit_done := false
+var damage := 1
+var spr: AnimatedSprite2D
+var camera: Camera2D
+var light: PointLight2D
+var _shake := 0.0
+
+
+func setup(hero: String, lvl: Node) -> void:
+	level = lvl
+	collision_layer = 2
+	collision_mask = 1
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	add_to_group("player")
+
+	spr = AnimatedSprite2D.new()
+	spr.sprite_frames = SpriteLib.hero_frames(hero)
+	spr.offset = Vector2(0, -14)
+	spr.material = SpriteLib.flash_material()
+	spr.animation_finished.connect(_on_anim_finished)
+	add_child(spr)
+
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(10, 6)
+	col.shape = shape
+	col.position = Vector2(0, -3)
+	add_child(col)
+
+	light = SpriteLib.make_light(Color(1.0, 0.95, 0.88), 110, 0.55)
+	light.position = Vector2(0, -10)
+	add_child(light)
+
+	camera = Camera2D.new()
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 9.0
+	camera.position = Vector2(0, -8)
+	add_child(camera)
+	_play("idle")
+
+
+func is_alive() -> bool:
+	return state != "dead"
+
+
+func _physics_process(delta: float) -> void:
+	invuln = maxf(0.0, invuln - delta)
+	if state != "dead":
+		spr.modulate.a = 0.35 if (invuln > 0.0 and fmod(invuln, 0.14) < 0.07) else 1.0
+
+	match state:
+		"dead":
+			velocity = Vector2.ZERO
+		"hurt":
+			velocity = knock
+			knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
+		"attack":
+			velocity = velocity.move_toward(Vector2.ZERO, 900.0 * delta)
+			if not hit_done and spr.frame >= 3:
+				hit_done = true
+				var dir: Vector2 = DIR_VEC[facing]
+				level.player_attack(global_position + Vector2(0, -6) + dir * ATTACK_RANGE, ATTACK_RADIUS, damage, global_position)
+		"move":
+			_move()
+	move_and_slide()
+
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 30.0)
+		camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+	else:
+		camera.offset = Vector2.ZERO
+
+
+func _move() -> void:
+	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var running := Input.is_action_pressed("run")
+	if dir.length() > 0.1:
+		facing = _dir_name(dir, facing)
+		velocity = dir.normalized() * (RUN_SPEED if running else WALK_SPEED)
+		_play("run" if running else "walk")
+	else:
+		velocity = Vector2.ZERO
+		_play("idle")
+	if Input.is_action_just_pressed("attack"):
+		state = "attack"
+		hit_done = false
+		_play("attack", true)
+	elif Input.is_action_just_pressed("interact"):
+		level.try_interact(self)
+
+
+static func _dir_name(v: Vector2, current: String) -> String:
+	if absf(v.x) > absf(v.y) + 0.05:
+		return "right" if v.x > 0 else "left"
+	if absf(v.y) > absf(v.x) + 0.05:
+		return "down" if v.y > 0 else "up"
+	return current
+
+
+func _play(anim: String, restart := false) -> void:
+	var name := "%s_%s" % [anim, facing]
+	if restart or spr.animation != name:
+		spr.play(name)
+
+
+func take_damage(amount: int, from: Vector2) -> void:
+	if state == "dead" or invuln > 0.0:
+		return
+	Game.hp = maxi(0, Game.hp - amount)
+	shake(4.0)
+	level.on_player_hurt()
+	_flash()
+	if Game.hp <= 0:
+		state = "dead"
+		_play("death", true)
+		light.energy = 0.4
+		died.emit()
+		return
+	state = "hurt"
+	invuln = INVULN_TIME
+	knock = (global_position - from).normalized() * 150.0
+	_play("hurt", true)
+
+
+func heal(amount: int) -> void:
+	Game.hp = mini(Game.max_hp, Game.hp + amount)
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _flash() -> void:
+	var m := spr.material as ShaderMaterial
+	m.set_shader_parameter("flash", 1.0)
+	var t := create_tween()
+	t.tween_method(func(v): m.set_shader_parameter("flash", v), 1.0, 0.0, 0.18)
+
+
+func _on_anim_finished() -> void:
+	if state == "attack" or state == "hurt":
+		state = "move"
+		_play("idle")

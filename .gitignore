@@ -1,0 +1,11 @@
+# Godot
+.godot/
+export_presets.cfg
+/build/
+# OS
+.DS_Store
+__MACOSX/
+
+# CraftPix art: its license forbids publishing the raw files, and this repo is
+# public. Rebuild locally with: python3 tools/build_assets.py <unzipped packs>
+/assets/
