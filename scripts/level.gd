@@ -126,7 +126,7 @@ func _ready() -> void:
 		player.position = boss.position + Vector2(-50, 40)
 		player.camera.reset_smoothing.call_deferred()
 	if MobDB.is_boss_floor(Game.floor_num):
-		hud.toast("FLOOR BOS: KALAHKAN %s" % theme.boss_name, 3.0)
+		hud.toast("BOSS FLOOR: DEFEAT %s" % theme.boss_name, 3.0)
 
 
 
@@ -643,7 +643,7 @@ func _process(delta: float) -> void:
 		if exit_circle.locked:
 			if not _warned:
 				_warned = true
-				hud.toast("TERSEGEL. KALAHKAN %s UNTUK KUNCINYA" % theme.boss_name)
+				hud.toast("SEALED. DEFEAT %s FOR THE KEY" % theme.boss_name)
 		else:
 			_descend()
 	elif _warned and player.global_position.distance_to(exit_pos) > 30.0:
@@ -731,7 +731,7 @@ func on_mob_killed(m: Node2D) -> void:
 	float_text(m.global_position + Vector2(0, -30), "+%d EXP" % gain, Color("9fe0ff"))
 	var ups := Game.add_exp(gain)
 	if ups > 0:
-		hud.announce("LEVEL %d" % Game.level, "HP PULIH PENUH")
+		hud.announce("LEVEL %d" % Game.level, "HP FULLY RESTORED")
 		float_text(player.global_position + Vector2(0, -34), "LEVEL UP!", Color("ffd55a"))
 	var gr: Array = m.info.gold
 	spawn_gold(m.global_position, int(randi_range(gr[0], gr[1]) * g.exp * MobDB.power(Game.floor_num) ** 0.5))
@@ -753,7 +753,7 @@ func on_mob_killed(m: Node2D) -> void:
 		spawn_item(m.global_position, MobDB.boss_book(Game.floor_num))
 		spawn_item(m.global_position, "potion_big")
 		hud.boss = null
-		hud.announce("%s KALAH" % m.display_name, "AMBIL KUNCI UNTUK MEMBUKA SEGEL")
+		hud.announce("%s DEFEATED" % m.display_name, "TAKE THE KEY TO BREAK THE SEAL")
 		player.shake(6.0)
 
 
@@ -769,7 +769,7 @@ func on_key_collected(id: String) -> void:
 		Game.remove_item(id)
 		exit_circle.unlock()
 		_exit_armed = player.global_position.distance_to(exit_pos) > 26.0  # step off and back on to go down
-		hud.announce("SEGEL TERBUKA", "LINGKARAN SIHIR MENUJU FLOOR %d" % (Game.floor_num + 1))
+		hud.announce("SEAL BROKEN", "THE CIRCLE NOW LEADS TO FLOOR %d" % (Game.floor_num + 1))
 
 
 func telegraph(p: Vector2, radius: float, time: float) -> Node2D:

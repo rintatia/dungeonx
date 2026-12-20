@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.5"
+const VERSION := "0.2.6"
 
 var hero := "male"
 var floor_num := 1
@@ -139,7 +139,7 @@ func begin_floor() -> void:
 
 
 func goto_floor() -> void:
-	curtain.go("res://scenes/main.tscn", "MEMASUKI FLOOR %d" % floor_num)
+	curtain.go("res://scenes/main.tscn", "ENTERING FLOOR %d" % floor_num)
 
 
 func start_new_game() -> void:
@@ -191,7 +191,7 @@ func on_death() -> void:
 
 
 func to_title() -> void:
-	curtain.go("res://scenes/title.tscn", "KEMBALI")
+	curtain.go("res://scenes/title.tscn", "RETURNING")
 
 
 # ---------------------------------------------------------------- save
@@ -226,13 +226,13 @@ func import_code(code: String) -> String:
 	code = code.strip_edges().replace("\n", "").replace("\r", "").replace(" ", "")
 	var parts := code.split("-", true, 2)
 	if parts.size() != 3 or parts[0] != "DX1":
-		return "BUKAN KODE SAVE DUNGEONX"
+		return "NOT A DUNGEONX SAVE CODE"
 	if "%08x" % (hash(parts[2]) & 0xffffffff) != parts[1]:
-		return "KODE RUSAK ATAU TIDAK LENGKAP"
+		return "CODE IS DAMAGED OR INCOMPLETE"
 	var json := Marshalls.base64_to_utf8(parts[2])
 	var d = JSON.parse_string(json)
 	if typeof(d) != TYPE_DICTIONARY or not d.has("level"):
-		return "ISI KODE TIDAK DIKENALI"
+		return "CODE CONTENT NOT RECOGNISED"
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(json)
 	f = null

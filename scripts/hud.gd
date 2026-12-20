@@ -91,7 +91,7 @@ func _draw() -> void:
 	draw_rect(BAG_RECT.grow(-1), Color(0.14, 0.12, 0.2, 0.9))
 	draw_rect(Rect2(BAG_RECT.position + Vector2(1, 1), Vector2(BAG_RECT.size.x - 2, 1)), Color("4a4068"))
 	draw_texture(_bag_icon, BAG_RECT.position + Vector2(4, 3))
-	PixelFont.draw_centered(self, "TAS", BAG_RECT.get_center().x, BAG_RECT.end.y + 3, 1, Color("8f97b5"))
+	PixelFont.draw_centered(self, "BAG", BAG_RECT.get_center().x, BAG_RECT.end.y + 3, 1, Color("8f97b5"))
 
 	# boss bar
 	if boss and boss.is_alive():
@@ -123,13 +123,13 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.05, 0.0, 0.03, 0.7))
 		var dy := roundf((VIEW.y - 288) / 2.0)
 		draw_set_transform(Vector2(0, dy))
-		PixelFont.draw_title(self, "Kamu Tewas", VIEW.x / 2, 50, 48, Color("e8475a"), Color("2a0810"), Color(0, 0, 0, 0.6))
-		var info := "HILANG DARI FLOOR %d: %d ITEM DAN %dG" % [death_info.get("floor", 0), death_info.get("lost_items", 0), death_info.get("lost_gold", 0)]
+		PixelFont.draw_title(self, "You Died", VIEW.x / 2, 50, 48, Color("e8475a"), Color("2a0810"), Color(0, 0, 0, 0.6))
+		var info := "LOST FROM FLOOR %d: %d ITEMS AND %dG" % [death_info.get("floor", 0), death_info.get("lost_items", 0), death_info.get("lost_gold", 0)]
 		PixelFont.draw_centered(self, info, VIEW.x / 2, 118, 1, Color("c9d1e8"))
-		PixelFont.draw_centered(self, "LEVEL DAN ISI TAS LAIN TETAP AMAN", VIEW.x / 2, 132, 1, Color("8f97b5"))
-		PixelFont.draw_centered(self, "BANGKIT DI FLOOR %d" % Game.floor_num, VIEW.x / 2, 150, 1, Color("ffd55a"))
+		PixelFont.draw_centered(self, "YOUR LEVEL AND OTHER ITEMS ARE SAFE", VIEW.x / 2, 132, 1, Color("8f97b5"))
+		PixelFont.draw_centered(self, "RISE AGAIN ON FLOOR %d" % Game.floor_num, VIEW.x / 2, 150, 1, Color("ffd55a"))
 		if fmod(_blink, 1.0) < 0.65:
-			PixelFont.draw_centered(self, "TAP ATAU ENTER" if TouchControls.wanted() else "TEKAN ENTER", VIEW.x / 2, 172, 1, Color.WHITE)
+			PixelFont.draw_centered(self, "TAP OR PRESS ENTER" if TouchControls.wanted() else "PRESS ENTER", VIEW.x / 2, 172, 1, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 
 	if fade > 0.0:

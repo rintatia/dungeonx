@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.6 | 8 | Semua teks dalam game berbahasa Inggris |
 | 0.2.5 | 7 | Tas baru, font Departure Mono, judul blackletter Jacquard, label Pria/Wanita, splash DungeonX, layar loading |
 | 0.2.4 | 6 | Layar penuh setinggi HP dengan skala pixel bulat, bingkai aman kiri-kanan untuk tompel kamera |
 | 0.2.3 | 5 | Font pixel Tiny5 yang lebih mudah dibaca |

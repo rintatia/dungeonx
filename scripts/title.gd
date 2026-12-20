@@ -6,7 +6,7 @@ const BTN_CONT := Rect2(150, 214, 180, 18)
 const BTN_NEW := Rect2(150, 236, 180, 18)
 const BTN_COPY := Rect2(10, 214, 130, 18)
 const BTN_PASTE := Rect2(340, 214, 130, 18)
-const HERO_NAMES := ["PRIA", "WANITA"]
+const HERO_NAMES := ["MALE", "FEMALE"]
 const HERO_Y := 150.0
 
 var heroes: Array[AnimatedSprite2D] = []
@@ -21,7 +21,7 @@ func _ready() -> void:
 		var f := FileAccess.open(Game.SAVE_PATH, FileAccess.READ)
 		var d = JSON.parse_string(f.get_as_text())
 		if typeof(d) == TYPE_DICTIONARY:
-			_save_line = "SIMPANAN: FLOOR %d   LV %d   %dG" % [int(d.get("floor", 1)), int(d.get("level", 1)), int(d.get("gold", 0))]
+			_save_line = "SAVED: FLOOR %d   LV %d   %dG" % [int(d.get("floor", 1)), int(d.get("level", 1)), int(d.get("gold", 0))]
 	var vs := get_viewport_rect().size
 	_off = ((vs - VIEW) / 2.0).floor()
 	position = _off
@@ -105,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _copy_code() -> void:
 	DisplayServer.clipboard_set(Game.export_code())
-	_say("KODE SAVE DISALIN. SIMPAN DI CATATAN ATAU CHAT")
+	_say("SAVE CODE COPIED. KEEP IT IN NOTES OR A CHAT")
 
 
 var _confirm_paste := false
@@ -114,11 +114,11 @@ var _confirm_paste := false
 func _paste_code() -> void:
 	var code := DisplayServer.clipboard_get()
 	if not code.strip_edges().begins_with("DX1-"):
-		_say("SALIN KODE SAVE KE CLIPBOARD DULU")
+		_say("COPY A SAVE CODE TO THE CLIPBOARD FIRST")
 		return
 	if Game.has_save() and not _confirm_paste:
 		_confirm_paste = true
-		_say("SAVE SEKARANG AKAN DITIMPA. TAP LAGI")
+		_say("THIS WILL REPLACE YOUR SAVE. TAP AGAIN")
 		return
 	_confirm_paste = false
 	var err := Game.import_code(code)
@@ -126,8 +126,8 @@ func _paste_code() -> void:
 		_say(err)
 		return
 	choice = maxi(0, Game.HEROES.find(Game.hero))
-	_save_line = "SIMPANAN: FLOOR %d   LV %d   %dG" % [Game.floor_num, Game.level, Game.gold]
-	_say("SAVE DIPULIHKAN. TEKAN LANJUTKAN")
+	_save_line = "SAVED: FLOOR %d   LV %d   %dG" % [Game.floor_num, Game.level, Game.gold]
+	_say("SAVE RESTORED. PRESS CONTINUE")
 
 
 var _msg := ""
@@ -170,7 +170,7 @@ func _process(delta: float) -> void:
 func _draw_ui(ui: Node2D) -> void:
 	var bob := roundf(sin(_t * 2.0) * 1.0)
 	PixelFont.draw_title(ui, "DungeonX", VIEW.x / 2, -8 + bob, 72, Color("f2b24a"), Color("2a1630"), Color(0.05, 0.03, 0.08, 0.8))
-	PixelFont.draw_centered(ui, "SEBERAPA DALAM KAMU BERANI TURUN?", VIEW.x / 2, 66, 1, Color("c9d1e8"))
+	PixelFont.draw_centered(ui, "HOW DEEP DO YOU DARE TO GO?", VIEW.x / 2, 66, 1, Color("c9d1e8"))
 
 	# hero name plates
 	for i in heroes.size():
@@ -189,18 +189,18 @@ func _draw_ui(ui: Node2D) -> void:
 
 	var touch := TouchControls.wanted()
 	var cont := Game.has_save()
-	_button(ui, BTN_CONT, "LANJUTKAN" if cont else "MULAI", true)
+	_button(ui, BTN_CONT, "CONTINUE" if cont else "START", true)
 	if cont:
-		_button(ui, BTN_NEW, "PERMAINAN BARU", false)
+		_button(ui, BTN_NEW, "NEW GAME", false)
 		PixelFont.draw_centered(ui, _save_line, VIEW.x / 2, 203, 1, Color("8f97b5"))
-		_button(ui, BTN_COPY, "SALIN KODE SAVE", false)
-	_button(ui, BTN_PASTE, "PAKAI KODE SAVE", false)
+		_button(ui, BTN_COPY, "COPY SAVE CODE", false)
+	_button(ui, BTN_PASTE, "LOAD SAVE CODE", false)
 	if _msg_t > 0.0:
 		var a := clampf(_msg_t, 0.0, 1.0)
 		var w := PixelFont.width(_msg) + 16
 		ui.draw_rect(Rect2(VIEW.x / 2 - w / 2, 78, w, 16), Color(0.04, 0.03, 0.07, 0.85 * a))
 		PixelFont.draw_centered(ui, _msg, VIEW.x / 2, 82, 1, Color(1, 0.85, 0.5, a))
-	var help := "TAP HERO UNTUK MEMILIH" if touch else ("ENTER LANJUT   N BARU   PANAH PILIH HERO" if cont else "PANAH PILIH HERO   ENTER MULAI")
+	var help := "TAP A HERO TO CHOOSE" if touch else ("ENTER CONTINUE   N NEW   ARROWS CHOOSE HERO" if cont else "ARROWS CHOOSE HERO   ENTER START")
 	PixelFont.draw_centered(ui, help, VIEW.x / 2, 259, 1, Color("6c7391"))
 	PixelFont.draw(ui, "V" + Game.VERSION, Vector2(4, 259), 1, Color("4a4f68"), false)
 

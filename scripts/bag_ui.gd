@@ -1,15 +1,15 @@
 extends Node2D
 ## Unlimited bag. Opens over the game (game pauses): category tabs with icons,
 ## a grid of large item slots tinted by rarity, and a detail panel with
-## description, value and a "PAKAI" button for food and potions.
+## description, value and a "USE" button for food and potions.
 
 const SIZE := Vector2(456, 250)
 const CELL := 36
 const COLS := 7
 const ROWS := 5
 const TABS := [
-	["SEMUA", [], "bag"], ["MATERIAL", ["material", "core"], "gel_green"], ["BIJIH", ["ore"], "ore_gold"],
-	["MAKANAN", ["food"], "mushroom"], ["POTION", ["potion"], "potion_small"], ["LAIN", ["key", "book"], "key_crypt"],
+	["ALL", [], "bag"], ["MATERIAL", ["material", "core"], "gel_green"], ["ORES", ["ore"], "ore_gold"],
+	["FOOD", ["food"], "mushroom"], ["POTION", ["potion"], "potion_small"], ["OTHER", ["key", "book"], "key_crypt"],
 ]
 const C_BG := Color("191524")
 const C_EDGE := Color("0b0910")
@@ -194,7 +194,7 @@ func _use_selected() -> void:
 	if not it.has("heal") or not (it.cat in ["food", "potion"]):
 		return
 	if Game.hp >= Game.max_hp:
-		level.toast("HP SUDAH PENUH")
+		level.toast("HP IS ALREADY FULL")
 		return
 	Game.remove_item(id)
 	Game.hp = mini(Game.max_hp, Game.hp + int(it.heal))
@@ -237,8 +237,8 @@ func _draw() -> void:
 	# header
 	var hp := panel.position + Vector2(12, 8)
 	draw_texture(_bag_icon, hp + Vector2(0, -2))
-	PixelFont.draw(self, "TAS", hp + Vector2(20, 2), 1, C_GOLD)
-	PixelFont.draw(self, "%d JENIS ITEM" % Game.bag.size(), hp + Vector2(52, 2), 1, C_MUTED)
+	PixelFont.draw(self, "BAG", hp + Vector2(20, 2), 1, C_GOLD)
+	PixelFont.draw(self, "%d ITEM TYPES" % Game.bag.size(), hp + Vector2(52, 2), 1, C_MUTED)
 	var gtxt := str(Game.gold)
 	var gx := _close.position.x - 10 - PixelFont.width(gtxt)
 	PixelFont.draw(self, gtxt, Vector2(gx, hp.y + 2), 1, C_GOLD)
@@ -285,7 +285,7 @@ func _draw() -> void:
 				draw_rect(cr.grow(1), C_GOLD, false, 1.0)
 				draw_rect(cr.grow(2), Color(C_GOLD, 0.35), false, 1.0)
 	if items.is_empty():
-		PixelFont.draw_centered(self, "BELUM ADA ITEM", grid_pos.x + COLS * CELL / 2.0, grid_pos.y + ROWS * CELL / 2.0 - 4, 1, C_MUTED)
+		PixelFont.draw_centered(self, "NO ITEMS YET", grid_pos.x + COLS * CELL / 2.0, grid_pos.y + ROWS * CELL / 2.0 - 4, 1, C_MUTED)
 	if _max_scroll() > 0:
 		var info := "%d/%d" % [scroll + 1, _max_scroll() + 1]
 		PixelFont.draw(self, info, Vector2(grid_pos.x, panel.end.y - 15), 1, C_MUTED)
@@ -294,7 +294,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([_up.get_center() + Vector2(-3, 2), _up.get_center() + Vector2(3, 2), _up.get_center() + Vector2(0, -2)]), C_TEXT)
 		draw_colored_polygon(PackedVector2Array([_down.get_center() + Vector2(-3, -2), _down.get_center() + Vector2(3, -2), _down.get_center() + Vector2(0, 2)]), C_TEXT)
 	elif not TouchControls.wanted():
-		PixelFont.draw(self, "Q / R  GANTI TAB", Vector2(grid_pos.x, panel.end.y - 15), 1, Color("4f5470"), false)
+		PixelFont.draw(self, "Q / R  SWITCH TAB", Vector2(grid_pos.x, panel.end.y - 15), 1, Color("4f5470"), false)
 
 	_draw_detail()
 
@@ -328,9 +328,9 @@ func _draw_detail() -> void:
 		y += PixelFont.LINE
 	y += 4
 	draw_texture(_coin, Vector2(p.x, y))
-	PixelFont.draw(self, "JUAL %dG" % ItemDB.sell_price(id), Vector2(p.x + 14, y), 1, C_GOLD)
+	PixelFont.draw(self, "SELLS FOR %dG" % ItemDB.sell_price(id), Vector2(p.x + 14, y), 1, C_GOLD)
 	if it.has("heal") and it.cat in ["food", "potion"]:
 		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
 		var can := Game.hp < Game.max_hp
 		_frame(_use, Color("2f6b3a") if can else Color("2a2f2c"))
-		PixelFont.draw_centered(self, "PAKAI  +%d HP" % it.heal, _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if can else C_MUTED)
+		PixelFont.draw_centered(self, "USE  +%d HP" % it.heal, _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if can else C_MUTED)

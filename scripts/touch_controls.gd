@@ -7,9 +7,9 @@ extends Node2D
 var VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 const BUTTONS := {
-	"attack": {"pos": Vector2(-46, -50), "r": 25.0, "label": "SERANG"},
-	"interact": {"pos": Vector2(-104, -30), "r": 18.0, "label": "BUKA"},
-	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "LARI"},
+	"attack": {"pos": Vector2(-46, -50), "r": 25.0, "label": "ATTACK"},
+	"interact": {"pos": Vector2(-104, -30), "r": 18.0, "label": "OPEN"},
+	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "RUN"},
 }
 
 var stick_touch := -1

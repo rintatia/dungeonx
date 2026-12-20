@@ -61,7 +61,7 @@ func open() -> void:
 			level.spawn_item(global_position + Vector2(0, 8), pool[randi() % pool.size()])
 	if randf() < 0.5:
 		level.spawn_item(global_position + Vector2(0, 8), "potion_big" if randf() < 0.2 else "potion_small")
-	level.toast("PETI TERBUKA  +%dG" % amount)
+	level.toast("CHEST OPENED  +%dG" % amount)
 	var t := create_tween()
 	t.tween_property(light, "energy", 1.4, 0.15)
 	t.tween_property(light, "energy", 0.0, 1.0)
