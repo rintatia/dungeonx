@@ -1,6 +1,7 @@
 class_name MobDB
 extends RefCounted
-## Mob types, grades and the theme table (5 themes, each 3 floors, then a new Tier).
+## Mob types, grades and the theme table (20 themes of 3 floors = 60 floors,
+## then the cycle repeats one Tier harder).
 
 const ELEMENT_NAMES := {"fire": "FIRE", "water": "WATER", "earth": "EARTH", "wind": "WIND", "light": "LIGHT", "dark": "DARK"}
 const ELEMENT_COLORS := {
@@ -32,31 +33,106 @@ const GRADES := {
 }
 
 const THEMES := [
-	{"id": "crypt", "fish": "fish_cave", "name": "CRYPT OF ASHES", "floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1),
-		"dark": Color(0.30, 0.28, 0.42), "torch": Color(1.0, 0.66, 0.38), "circle": Color("8f6cff"),
-		"mobs": ["slime1", "slime2", "orc1"], "boss": "orc3", "boss_name": "TOMB WARDEN", "key": "key_crypt", "book": "book_earth",
-		"nodes": ["ore_iron", "ore_sulfur"], "foods": ["mushroom", "banana"],
-		"trophy": "crypt_crown", "loot": {"slime1": ["crypt_bone", 0.6], "slime2": ["crypt_skull", 0.55], "orc1": ["crypt_candle", 0.5], "orc3": ["crypt_skull", 0.6]}},
-	{"id": "sewer", "fish": "fish_moss", "name": "DROWNED SEWERS", "floor_tint": Color(0.82, 1.0, 0.88), "wall_tint": Color(0.78, 0.95, 0.84),
-		"dark": Color(0.22, 0.32, 0.30), "torch": Color(0.6, 1.0, 0.7), "circle": Color("4fd8a8"),
-		"mobs": ["slime1", "plant1", "plant2"], "boss": "plant3", "boss_name": "BLOOM QUEEN", "key": "key_sewer", "book": "book_water",
-		"nodes": ["ore_mithril", "ore_quartz"], "foods": ["mushroom_brown", "broccoli"],
-		"trophy": "sewer_bloom", "loot": {"slime1": ["sewer_spawn", 0.6], "plant1": ["sewer_pod", 0.55], "plant2": ["sewer_eye", 0.5], "plant3": ["sewer_eye", 0.6]}},
-	{"id": "frost", "fish": "fish_frost", "name": "FROZEN CATACOMB", "floor_tint": Color(0.86, 0.94, 1.12), "wall_tint": Color(0.84, 0.92, 1.1),
-		"dark": Color(0.24, 0.30, 0.46), "torch": Color(0.62, 0.82, 1.0), "circle": Color("8fd8ff"),
-		"mobs": ["vamp1", "orc2", "slime2"], "boss": "vamp3", "boss_name": "FROST KING", "key": "key_frost", "book": "book_wind",
-		"nodes": ["ore_frost", "ore_adamant"], "foods": ["lemon", "tomato"],
-		"trophy": "frost_heart", "loot": {"vamp1": ["frost_hand", 0.5], "orc2": ["frost_tusk", 0.5], "slime2": ["frost_shard", 0.6], "vamp3": ["frost_hand", 0.6]}},
-	{"id": "forge", "fish": "fish_ember", "name": "MOLTEN FORGE", "floor_tint": Color(1.12, 0.86, 0.78), "wall_tint": Color(1.08, 0.80, 0.72),
-		"dark": Color(0.40, 0.22, 0.20), "torch": Color(1.0, 0.5, 0.25), "circle": Color("ff8a3c"),
-		"mobs": ["slime3", "orc2", "orc3"], "boss": "slime3", "boss_name": "MAGMA KING", "key": "key_forge", "book": "book_fire",
-		"nodes": ["ore_ember", "ore_gold"], "foods": ["chili", "pumpkin"],
-		"trophy": "forge_ember", "loot": {"slime3": ["forge_slag", 0.6], "orc2": ["forge_horn", 0.5], "orc3": ["forge_chain", 0.5]}},
-	{"id": "void", "fish": "fish_void", "name": "VOID SANCTUM", "floor_tint": Color(0.92, 0.82, 1.1), "wall_tint": Color(0.86, 0.76, 1.08),
-		"dark": Color(0.26, 0.20, 0.40), "torch": Color(0.85, 0.55, 1.0), "circle": Color("d06cff"),
-		"mobs": ["vamp2", "plant3", "slime2"], "boss": "vamp3", "boss_name": "VOID PRIEST", "key": "key_void", "book": "book_dark",
-		"nodes": ["ore_amethyst", "ore_blood"], "foods": ["grape"],
-		"trophy": "void_eye", "loot": {"vamp2": ["void_egg", 0.5], "plant3": ["void_pod", 0.5], "slime2": ["void_thorn", 0.6], "vamp3": ["void_egg", 0.6]}},
+	{"id": "crypt", "name": "CRYPT OF ASHES", "style": "dungeon", "layout": "rooms", "liquid": "", "pools": false, "decor": "crypt", "big": "", "music": "crypt",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("4d4770"), "torch": Color("ffa861"), "circle": Color("8f6cff"), "fish": "fish_cave",
+		"mobs": ["slime1", "slime2", "orc1"], "names": {"slime1": "GRAVE OOZE", "slime2": "BONE SLIME", "orc1": "TOMB ROBBER"}, "tints": {"slime1": Color("b8c4a0")},
+		"boss": "orc3", "boss_name": "TOMB WARDEN", "boss_tint": Color("ffffff"), "key": "key_crypt", "book": "book_earth",
+		"nodes": ["ore_iron", "ore_sulfur"], "foods": ["mushroom", "banana"], "trophy": "crypt_crown", "loot": {"slime1": ["crypt_bone", 0.6], "slime2": ["crypt_skull", 0.55], "orc1": ["crypt_candle", 0.5], "orc3": ["crypt_skull", 0.6]}},
+	{"id": "sewer", "name": "DROWNED SEWERS", "style": "manor", "layout": "islands", "liquid": "water", "pools": false, "decor": "sewer", "big": "", "music": "sewer",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("38524d"), "torch": Color("99ffb3"), "circle": Color("4fd8a8"), "fish": "fish_moss",
+		"mobs": ["slime1", "plant1", "plant2"], "names": {"slime1": "SEWER SLIME", "plant1": "MAW FLOWER", "plant2": "HUNGRY ROOT"}, "tints": {"slime1": Color("9fe0a0")},
+		"boss": "plant3", "boss_name": "BLOOM QUEEN", "boss_tint": Color("ffffff"), "key": "key_sewer", "book": "book_water",
+		"nodes": ["ore_mithril", "ore_quartz"], "foods": ["mushroom_brown", "broccoli"], "trophy": "sewer_bloom", "loot": {"slime1": ["sewer_spawn", 0.6], "plant1": ["sewer_pod", 0.55], "plant2": ["sewer_eye", 0.5], "plant3": ["sewer_eye", 0.6]}},
+	{"id": "frost", "name": "FROZEN CATACOMB", "style": "snow", "layout": "caves", "liquid": "ice", "pools": true, "decor": "frost", "big": "snow", "music": "frost",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("3d4d75"), "torch": Color("9ed1ff"), "circle": Color("8fd8ff"), "fish": "fish_frost",
+		"mobs": ["vamp1", "orc2", "slime2"], "names": {"vamp1": "FROST FLEDGLING", "orc2": "ICE HUNTER", "slime2": "RIME SLIME"}, "tints": {"vamp1": Color("b0d8ff"), "orc2": Color("a8d0f0"), "slime2": Color("c8e8ff")},
+		"boss": "vamp3", "boss_name": "FROST KING", "boss_tint": Color("b8dcff"), "key": "key_frost", "book": "book_wind",
+		"nodes": ["ore_frost", "ore_adamant"], "foods": ["lemon", "tomato"], "trophy": "frost_heart", "loot": {"vamp1": ["frost_hand", 0.5], "orc2": ["frost_tusk", 0.5], "slime2": ["frost_shard", 0.6], "vamp3": ["frost_hand", 0.6]}},
+	{"id": "forge", "name": "MOLTEN FORGE", "style": "ash", "layout": "halls", "liquid": "lava", "pools": true, "decor": "forge", "big": "burned", "music": "forge",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("663833"), "torch": Color("ff8040"), "circle": Color("ff8a3c"), "fish": "fish_ember",
+		"mobs": ["slime3", "orc2", "orc3"], "names": {"slime3": "LAVA SLIME", "orc2": "FORGE HUNTER", "orc3": "SMELTER BRUTE"}, "tints": {"orc2": Color("ffb090"), "orc3": Color("ffa080")},
+		"boss": "slime3", "boss_name": "MAGMA KING", "boss_tint": Color("ffc070"), "key": "key_forge", "book": "book_fire",
+		"nodes": ["ore_ember", "ore_gold"], "foods": ["chili", "pumpkin"], "trophy": "forge_ember", "loot": {"slime3": ["forge_slag", 0.6], "orc2": ["forge_horn", 0.5], "orc3": ["forge_chain", 0.5]}},
+	{"id": "void", "name": "VOID SANCTUM", "style": "temple", "layout": "islands", "liquid": "void", "pools": false, "decor": "void", "big": "crystal_dark", "music": "void",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("423366"), "torch": Color("d98cff"), "circle": Color("d06cff"), "fish": "fish_void",
+		"mobs": ["vamp2", "plant3", "slime2"], "names": {"vamp2": "VOID SERVANT", "plant3": "VOID ROSE", "slime2": "NULL SLIME"}, "tints": {"vamp2": Color("d0b0ff"), "plant3": Color("c090ff"), "slime2": Color("b090e0")},
+		"boss": "vamp3", "boss_name": "VOID PRIEST", "boss_tint": Color("c8a0ff"), "key": "key_void", "book": "book_dark",
+		"nodes": ["ore_amethyst", "ore_blood"], "foods": ["grape"], "trophy": "void_eye", "loot": {"vamp2": ["void_egg", 0.5], "plant3": ["void_pod", 0.5], "slime2": ["void_thorn", 0.6], "vamp3": ["void_egg", 0.6]}},
+	{"id": "grove", "name": "ROTTING GROVE", "style": "forest", "layout": "caves", "liquid": "slime", "pools": true, "decor": "grove", "big": "trees", "music": "grove",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("2d4a30"), "torch": Color("c8ff90"), "circle": Color("8fe070"), "fish": "fish_moss",
+		"mobs": ["plant1", "plant2", "slime1"], "names": {"plant1": "ROT BLOOM", "plant2": "STRANGLE ROOT", "slime1": "MOSS SLIME"}, "tints": {},
+		"boss": "plant3", "boss_name": "ELDER ROT", "boss_tint": Color("b0d080"), "key": "key_crypt", "book": "book_earth",
+		"nodes": ["ore_iron", "ore_sulfur"], "foods": ["mushroom", "banana"], "trophy": "crypt_crown", "loot": {"plant1": ["crypt_bone", 0.55], "plant2": ["crypt_skull", 0.55], "slime1": ["crypt_candle", 0.55]}},
+	{"id": "sunken", "name": "SUNKEN TEMPLE", "style": "temple", "layout": "rooms", "liquid": "water", "pools": true, "decor": "temple", "big": "ruins_water", "music": "ruins",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("2e4a58"), "torch": Color("8fe8ff"), "circle": Color("5fd0e8"), "fish": "fish_cave",
+		"mobs": ["slime2", "vamp2", "plant1"], "names": {"slime2": "SILT SLIME", "vamp2": "DROWNED ACOLYTE", "plant1": "REEF MAW"}, "tints": {"slime2": Color("c0d8c0"), "vamp2": Color("a0c8d0"), "plant1": Color("90d0c0")},
+		"boss": "vamp3", "boss_name": "SUNKEN HIEROPHANT", "boss_tint": Color("90c0d0"), "key": "key_sewer", "book": "book_water",
+		"nodes": ["ore_mithril", "ore_quartz"], "foods": ["mushroom_brown", "broccoli"], "trophy": "sewer_bloom", "loot": {"slime2": ["sewer_spawn", 0.55], "vamp2": ["sewer_pod", 0.55], "plant1": ["sewer_eye", 0.55]}},
+	{"id": "bones", "name": "BONE WASTES", "style": "rock", "layout": "caves", "liquid": "", "pools": false, "decor": "bones", "big": "bones_big", "music": "abyss",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("3a3a48"), "torch": Color("e8e0c0"), "circle": Color("d8d0b0"), "fish": "fish_cave",
+		"mobs": ["slime2", "orc1", "orc3"], "names": {"slime2": "MARROW SLIME", "orc1": "BONE PICKER", "orc3": "OSSUARY BRUTE"}, "tints": {"slime2": Color("f0e8d0"), "orc1": Color("d8d0c0"), "orc3": Color("e0d8c8")},
+		"boss": "orc3", "boss_name": "BONE TYRANT", "boss_tint": Color("f8f0e0"), "key": "key_frost", "book": "book_earth",
+		"nodes": ["ore_frost", "ore_adamant"], "foods": ["lemon", "tomato"], "trophy": "frost_heart", "loot": {"slime2": ["frost_hand", 0.55], "orc1": ["frost_tusk", 0.55], "orc3": ["frost_shard", 0.55]}},
+	{"id": "hive", "name": "FLESH HIVE", "style": "flesh", "layout": "caves", "liquid": "blood", "pools": true, "decor": "flesh", "big": "flesh_big", "music": "hive",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("4a2028"), "torch": Color("ff7080"), "circle": Color("ff5070"), "fish": "fish_ember",
+		"mobs": ["plant3", "slime3", "plant2"], "names": {"plant3": "FLESH ROSE", "slime3": "PUS SLIME", "plant2": "VEIN CRAWLER"}, "tints": {"slime3": Color("f0d090"), "plant2": Color("ff9090")},
+		"boss": "plant3", "boss_name": "HIVE MOTHER", "boss_tint": Color("ff8080"), "key": "key_forge", "book": "book_fire",
+		"nodes": ["ore_ember", "ore_gold"], "foods": ["chili", "pumpkin"], "trophy": "forge_ember", "loot": {"plant3": ["forge_slag", 0.55], "slime3": ["forge_horn", 0.55], "plant2": ["forge_chain", 0.55]}},
+	{"id": "manor", "name": "MOONLIT MANOR", "style": "manor", "layout": "maze", "liquid": "", "pools": false, "decor": "manor", "big": "", "music": "manor",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("303050"), "torch": Color("b0c0ff"), "circle": Color("a0b0ff"), "fish": "fish_void",
+		"mobs": ["vamp1", "vamp2", "slime2"], "names": {"vamp1": "MANOR BUTLER", "vamp2": "BLOOD MAID", "slime2": "WINE SLIME"}, "tints": {"slime2": Color("e07080")},
+		"boss": "vamp3", "boss_name": "COUNT OF MOONS", "boss_tint": Color("c0c8ff"), "key": "key_void", "book": "book_dark",
+		"nodes": ["ore_amethyst", "ore_blood"], "foods": ["grape"], "trophy": "void_eye", "loot": {"vamp1": ["void_egg", 0.55], "vamp2": ["void_pod", 0.55], "slime2": ["void_thorn", 0.55]}},
+	{"id": "crystal", "name": "CRYSTAL DEPTHS", "style": "rock", "layout": "caves", "liquid": "water", "pools": true, "decor": "crystal", "big": "crystal_big", "music": "frost",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("283a5a"), "torch": Color("80e0ff"), "circle": Color("60d0ff"), "fish": "fish_frost",
+		"mobs": ["slime1", "slime2", "slime3"], "names": {"slime1": "SHARD SLIME", "slime2": "PRISM SLIME", "slime3": "GEODE SLIME"}, "tints": {"slime1": Color("90e0ff"), "slime2": Color("e0a0ff"), "slime3": Color("a0ffd0")},
+		"boss": "slime3", "boss_name": "CRYSTAL COLOSSUS", "boss_tint": Color("b0f0ff"), "key": "key_crypt", "book": "book_light",
+		"nodes": ["ore_iron", "ore_sulfur"], "foods": ["mushroom", "banana"], "trophy": "crypt_crown", "loot": {"slime1": ["crypt_bone", 0.55], "slime2": ["crypt_skull", 0.55], "slime3": ["crypt_candle", 0.55]}},
+	{"id": "ashen", "name": "ASHEN RUINS", "style": "desert", "layout": "halls", "liquid": "", "pools": false, "decor": "temple", "big": "ruins_brown", "music": "ruins",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("4a3a30"), "torch": Color("ffb070"), "circle": Color("e09050"), "fish": "fish_ember",
+		"mobs": ["orc1", "orc2", "orc3"], "names": {"orc1": "ASH RAIDER", "orc2": "CINDER SCOUT", "orc3": "RUIN WARLORD"}, "tints": {"orc1": Color("c8b0a0"), "orc2": Color("d0a890"), "orc3": Color("c0a090")},
+		"boss": "orc3", "boss_name": "ASHEN CHIEFTAIN", "boss_tint": Color("d8b8a0"), "key": "key_sewer", "book": "book_fire",
+		"nodes": ["ore_mithril", "ore_quartz"], "foods": ["mushroom_brown", "broccoli"], "trophy": "sewer_bloom", "loot": {"orc1": ["sewer_spawn", 0.55], "orc2": ["sewer_pod", 0.55], "orc3": ["sewer_eye", 0.55]}},
+	{"id": "moat", "name": "BLOOD MOAT", "style": "dungeon", "layout": "islands", "liquid": "blood", "pools": false, "decor": "flesh", "big": "", "music": "hive",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("4a2030"), "torch": Color("ff6060"), "circle": Color("ff4050"), "fish": "fish_ember",
+		"mobs": ["vamp1", "vamp2", "slime3"], "names": {"vamp1": "BLOOD FLEDGLING", "vamp2": "MOAT SERVANT", "slime3": "CLOT SLIME"}, "tints": {"vamp1": Color("ffb0b0"), "vamp2": Color("ffa0a0"), "slime3": Color("ff8080")},
+		"boss": "vamp3", "boss_name": "BLOOD BARON", "boss_tint": Color("ff9090"), "key": "key_frost", "book": "book_dark",
+		"nodes": ["ore_frost", "ore_adamant"], "foods": ["lemon", "tomato"], "trophy": "frost_heart", "loot": {"vamp1": ["frost_hand", 0.55], "vamp2": ["frost_tusk", 0.55], "slime3": ["frost_shard", 0.55]}},
+	{"id": "thorn", "name": "THORN LABYRINTH", "style": "swamp", "layout": "maze", "liquid": "", "pools": false, "decor": "grove", "big": "", "music": "grove",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("303a24"), "torch": Color("d0e080"), "circle": Color("b0d060"), "fish": "fish_moss",
+		"mobs": ["plant1", "plant2", "plant3"], "names": {"plant1": "THORN MAW", "plant2": "BRIAR ROOT", "plant3": "THORN ROSE"}, "tints": {"plant1": Color("d0e0a0"), "plant3": Color("e0f0b0")},
+		"boss": "plant3", "boss_name": "BRAMBLE KING", "boss_tint": Color("d0ff90"), "key": "key_forge", "book": "book_wind",
+		"nodes": ["ore_ember", "ore_gold"], "foods": ["chili", "pumpkin"], "trophy": "forge_ember", "loot": {"plant1": ["forge_slag", 0.55], "plant2": ["forge_horn", 0.55], "plant3": ["forge_chain", 0.55]}},
+	{"id": "storm", "name": "STORM CITADEL", "style": "manor", "layout": "halls", "liquid": "void", "pools": true, "decor": "crypt", "big": "ruins_bluegray", "music": "storm",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("2a3650"), "torch": Color("fff080"), "circle": Color("f0e060"), "fish": "fish_frost",
+		"mobs": ["orc2", "vamp2", "slime2"], "names": {"orc2": "STORM GUARD", "vamp2": "THUNDER ACOLYTE", "slime2": "SPARK SLIME"}, "tints": {"orc2": Color("c8d0ff"), "vamp2": Color("e0e8ff"), "slime2": Color("fff0a0")},
+		"boss": "orc3", "boss_name": "STORM WARLORD", "boss_tint": Color("d0d8ff"), "key": "key_void", "book": "book_wind",
+		"nodes": ["ore_amethyst", "ore_blood"], "foods": ["grape"], "trophy": "void_eye", "loot": {"orc2": ["void_egg", 0.55], "vamp2": ["void_pod", 0.55], "slime2": ["void_thorn", 0.55]}},
+	{"id": "shore", "name": "DEAD SEA SHORE", "style": "desert", "layout": "islands", "liquid": "water", "pools": false, "decor": "bones", "big": "ruins_sand", "music": "sewer",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("304a50"), "torch": Color("a0f0e0"), "circle": Color("70d0c0"), "fish": "fish_moss",
+		"mobs": ["slime1", "plant1", "orc1"], "names": {"slime1": "BRINE SLIME", "plant1": "SALT MAW", "orc1": "WRECK SCAVENGER"}, "tints": {"slime1": Color("a0e0d0"), "plant1": Color("e0e0c0"), "orc1": Color("c0d0c0")},
+		"boss": "plant3", "boss_name": "TIDE MOTHER", "boss_tint": Color("90e0d0"), "key": "key_crypt", "book": "book_water",
+		"nodes": ["ore_iron", "ore_sulfur"], "foods": ["mushroom", "banana"], "trophy": "crypt_crown", "loot": {"slime1": ["crypt_bone", 0.55], "plant1": ["crypt_skull", 0.55], "orc1": ["crypt_candle", 0.55]}},
+	{"id": "gold", "name": "GOLDEN TOMB", "style": "desert", "layout": "rooms", "liquid": "", "pools": true, "decor": "crypt", "big": "ruins_yellow", "music": "crypt",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("4a4020"), "torch": Color("ffe080"), "circle": Color("ffd040"), "fish": "fish_cave",
+		"mobs": ["slime2", "orc2", "vamp1"], "names": {"slime2": "GILDED SLIME", "orc2": "TOMB GUARD", "vamp1": "SAND WRAITH"}, "tints": {"slime2": Color("ffe090"), "orc2": Color("f0d890"), "vamp1": Color("f0e0b0")},
+		"boss": "orc3", "boss_name": "PHARAOH OF RUST", "boss_tint": Color("ffd870"), "key": "key_sewer", "book": "book_light",
+		"nodes": ["ore_mithril", "ore_quartz"], "foods": ["mushroom_brown", "broccoli"], "trophy": "sewer_bloom", "loot": {"slime2": ["sewer_spawn", 0.55], "orc2": ["sewer_pod", 0.55], "vamp1": ["sewer_eye", 0.55]}},
+	{"id": "glacier", "name": "GLACIER HEART", "style": "snow", "layout": "maze", "liquid": "ice", "pools": false, "decor": "frost", "big": "snow", "music": "frost",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("303e66"), "torch": Color("c0e8ff"), "circle": Color("a0e0ff"), "fish": "fish_frost",
+		"mobs": ["vamp2", "orc2", "slime1"], "names": {"vamp2": "GLACIER WRAITH", "orc2": "YETI HUNTER", "slime1": "SLUSH SLIME"}, "tints": {"vamp2": Color("c0e0ff"), "orc2": Color("e0f0ff"), "slime1": Color("d0f0ff")},
+		"boss": "vamp3", "boss_name": "WINTER QUEEN", "boss_tint": Color("d8f0ff"), "key": "key_frost", "book": "book_wind",
+		"nodes": ["ore_frost", "ore_adamant"], "foods": ["lemon", "tomato"], "trophy": "frost_heart", "loot": {"vamp2": ["frost_hand", 0.55], "orc2": ["frost_tusk", 0.55], "slime1": ["frost_shard", 0.55]}},
+	{"id": "inferno", "name": "INFERNO GATE", "style": "ash", "layout": "islands", "liquid": "lava", "pools": false, "decor": "forge", "big": "burned", "music": "forge",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("5a2418"), "torch": Color("ff6030"), "circle": Color("ff5020"), "fish": "fish_ember",
+		"mobs": ["slime3", "orc3", "plant3"], "names": {"slime3": "HELL SLIME", "orc3": "INFERNO BRUTE", "plant3": "FIRE ROSE"}, "tints": {"slime3": Color("ff9060"), "orc3": Color("ff9070"), "plant3": Color("ffa060")},
+		"boss": "slime3", "boss_name": "INFERNO MAW", "boss_tint": Color("ffb050"), "key": "key_forge", "book": "book_fire",
+		"nodes": ["ore_ember", "ore_gold"], "foods": ["chili", "pumpkin"], "trophy": "forge_ember", "loot": {"slime3": ["forge_slag", 0.55], "orc3": ["forge_horn", 0.55], "plant3": ["forge_chain", 0.55]}},
+	{"id": "throne", "name": "THRONE OF NIGHT", "style": "dungeon", "layout": "halls", "liquid": "void", "pools": true, "decor": "void", "big": "crystal_dark", "music": "void",
+		"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("241c3a"), "torch": Color("c080ff"), "circle": Color("b060ff"), "fish": "fish_void",
+		"mobs": ["vamp3", "vamp2", "orc3"], "names": {"vamp3": "NIGHT KNIGHT", "vamp2": "SHADOW SERVANT", "orc3": "DOOM GUARD"}, "tints": {"vamp3": Color("a090d0"), "vamp2": Color("9080c0"), "orc3": Color("a898c8")},
+		"boss": "vamp3", "boss_name": "KING OF NIGHT", "boss_tint": Color("d0b0ff"), "key": "key_void", "book": "book_dark",
+		"nodes": ["ore_amethyst", "ore_blood"], "foods": ["grape"], "trophy": "void_eye", "loot": {"vamp3": ["void_egg", 0.55], "vamp2": ["void_pod", 0.55], "orc3": ["void_thorn", 0.55]}},
 ]
 
 
@@ -76,15 +152,20 @@ static func is_boss_floor(floor_num: int) -> bool:
 	return floor_num % 3 == 0
 
 
-## Stat multiplier for depth: +12% per floor, x1.35 per Tier.
+## HP and reward multiplier for depth: +6% per floor, x1.5 per Tier.
 static func power(floor_num: int) -> float:
-	return pow(1.12, floor_num - 1) * pow(1.35, tier(floor_num) - 1)
+	return pow(1.06, floor_num - 1) * pow(1.5, tier(floor_num) - 1)
+
+
+## Attack grows slower than HP so deep floors stay fair: +4.5% per floor.
+static func power_atk(floor_num: int) -> float:
+	return pow(1.045, floor_num - 1) * pow(1.3, tier(floor_num) - 1)
 
 
 ## Void Sanctum alternates its book: dark on odd Tiers, light on even Tiers.
 static func boss_book(floor_num: int) -> String:
 	var t := theme(floor_num)
-	if t.id == "void" and tier(floor_num) % 2 == 0:
+	if t.book == "book_dark" and tier(floor_num) % 2 == 0:
 		return "book_light"
 	return t.book
 

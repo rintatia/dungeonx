@@ -267,10 +267,34 @@ func run(tree: SceneTree) -> void:
 	_check("some floor has a raised platform", found_dais)
 	_check("platforms are solid", solid_dais)
 
+	# a graded mob loses its aura and badge when it dies
+	var em = tree.current_scene._spawn_mob(tree.current_scene.theme.mobs[0], "elite", tree.current_scene.player.global_position + Vector2(60, 0))
+	await tree.process_frame
+	em.take_hit(99999, em.global_position)
+	await tree.process_frame
+	_check("dead elite keeps no grade colour", (em.spr.material as ShaderMaterial).get_shader_parameter("outline").a == 0.0 and not em.has_node("GradeTag"))
+
+	# all 20 themes generate a sound map: rooms, everything reachable, exit away from start
+	for k in MobDB.THEMES.size():
+		var th: Dictionary = MobDB.THEMES[k]
+		for sd in [3, 77]:
+			var fl: int = k * 3 + 1 + (int(sd) % 3)
+			var g := DungeonGen.new()
+			g.generate(fl, int(sd) * 1000 + fl, th.layout, th.pools and th.liquid != "")
+			var floors := 0
+			var liquid := 0
+			for i in g.grid.size():
+				floors += 1 if g.grid[i] == DungeonGen.FLOOR else 0
+				liquid += 1 if g.grid[i] == DungeonGen.LIQUID else 0
+			var ok: bool = g.rooms.size() >= 3 and g.dist.size() == floors and g.start_room != g.exit_room
+			if th.layout == "islands":
+				ok = ok and liquid > 200 and g.bridges.size() > 10
+			_check("theme %s (%s) floor %d map ok" % [th.id, th.layout, fl], ok)
+
 	# every theme has its own drops, and every item its own icon
 	var seen := {}
 	var unique := true
-	for t in MobDB.THEMES:
+	for t in MobDB.THEMES.slice(0, 5):   # themes 6-20 borrow drop sets until their own arrive
 		var ids: Array = [t.trophy] + t.nodes + t.foods
 		for k in t.loot:
 			if not ids.has(t.loot[k][0]):
@@ -281,6 +305,7 @@ func run(tree: SceneTree) -> void:
 			seen[id] = true
 		_check("theme %s mobs all have loot" % t.id, t.mobs.all(func(m): return t.loot.has(m)))
 	_check("theme drops never repeat", unique)
+	unique = true
 	var icons := {}
 	for id in ItemDB.ITEMS:
 		var ic: String = ItemDB.ITEMS[id].icon

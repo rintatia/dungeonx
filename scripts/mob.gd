@@ -48,7 +48,7 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 	var pw := MobDB.power(floor_num)
 	max_hp = int(round(info.hp * pw * gdata.hp))
 	hp = max_hp
-	atk = maxi(1, int(round(info.atk * pw * gdata.atk)))
+	atk = maxi(1, int(round(info.atk * MobDB.power_atk(floor_num) * gdata.atk)))
 	walk_speed = info.walk
 	chase_speed = info.chase * (1.0 + 0.02 * mini(floor_num - 1, 15))
 	aggro = 110.0 if grade == "normal" else 150.0
@@ -82,6 +82,7 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 		add_child(l)
 	if grade == "elite" or grade == "champion":
 		var tag := Node2D.new()
+		tag.name = "GradeTag"
 		tag.z_index = 40
 		tag.position = Vector2(0, -30 * _scale)
 		var tag_col: Color = gdata.outline
@@ -229,6 +230,10 @@ func take_hit(amount: int, from: Vector2) -> void:
 		state = "dead"
 		collision_layer = 0
 		collision_mask = 0
+		# the grade colour is only an aura of the living: the corpse is plain
+		(spr.material as ShaderMaterial).set_shader_parameter("outline", Color(0, 0, 0, 0))
+		if has_node("GradeTag"):
+			get_node("GradeTag").queue_free()
 		_play("death", true)
 		Audio.play("mob_die")
 		level.on_mob_killed(self)

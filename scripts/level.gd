@@ -4,6 +4,9 @@ extends Node2D
 
 const T := 16
 const ATLAS := "res://assets/tiles/dungeon_atlas.png"
+const LIQUIDS := ["water", "lava", "blood", "void", "ice", "slime"]   # rows of liquids.png
+const CLIFF_STYLES := ["rock", "flesh", "snow", "ash"]
+const OPEN_STYLES := ["forest", "swamp"]       # no stone walls: no torches or shields
 const FACE_ROW := 1
 const VOID_ROW := 2
 
@@ -29,6 +32,10 @@ var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
 var floor_layer: TileMapLayer
 var wall_layer: TileMapLayer
+var liquid_layer: TileMapLayer
+var bridge_layer: TileMapLayer
+var style := "dungeon"
+var cliff := false
 var floor_decor: Node2D
 var entities: Node2D
 var player: CharacterBody2D
@@ -60,7 +67,9 @@ func _ready() -> void:
 	Game.begin_floor()
 	theme = MobDB.theme(Game.floor_num)
 	Audio.music(theme.get("music", theme.id))
-	gen.generate(Game.floor_num, Game.floor_seed())
+	style = theme.get("style", "dungeon")
+	cliff = style in CLIFF_STYLES
+	gen.generate(Game.floor_num, Game.floor_seed(), theme.get("layout", "rooms"), theme.get("pools", false) and theme.get("liquid", "") != "")
 	rng.seed = Game.floor_seed() ^ 0x5eed
 
 	var cm := CanvasModulate.new()
@@ -75,6 +84,12 @@ func _ready() -> void:
 	floor_detail = Node2D.new()
 	floor_detail.modulate = theme.floor_tint
 	add_child(floor_detail)
+	liquid_layer = TileMapLayer.new()
+	liquid_layer.tile_set = ts
+	add_child(liquid_layer)
+	bridge_layer = TileMapLayer.new()
+	bridge_layer.tile_set = ts
+	add_child(bridge_layer)
 	floor_decor = Node2D.new()
 	add_child(floor_decor)
 	wall_layer = TileMapLayer.new()
@@ -112,6 +127,7 @@ func _ready() -> void:
 	_place_wall_decor()
 	_place_floor_detail()
 	_place_features()
+	_place_big_decor()
 	_place_traps()
 	_place_props()
 	_place_nodes()
@@ -167,19 +183,42 @@ func _make_tileset() -> TileSet:
 	ts.set_physics_layer_collision_layer(0, 1)
 	ts.set_physics_layer_collision_mask(0, 0)
 	var src := TileSetAtlasSource.new()
-	src.texture = load(ATLAS)
+	src.texture = load(ATLAS if style == "dungeon" else "res://assets/tiles/atlas_%s.png" % style)
 	src.texture_region_size = Vector2i(T, T)
 	ts.add_source(src, 0)
 	var square := PackedVector2Array([Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)])
 	for x in 10:
 		src.create_tile(Vector2i(x, 0))
 	for y in range(1, 10):
-		for x in (12 if y == FACE_ROW else 16):
+		for x in 16:
 			var c := Vector2i(x, y)
 			src.create_tile(c)
 			var td := src.get_tile_data(c, 0)
 			td.add_collision_polygon(0)
 			td.set_collision_polygon_points(0, 0, square)
+	# liquids: source 1 blocks (the lake), source 2 is the same art without
+	# collision (under bridges) plus the bridge planks
+	var liq_tex: Texture2D = load("res://assets/tiles/liquids.png")
+	for sid in [1, 2]:
+		var ls := TileSetAtlasSource.new()
+		ls.texture = liq_tex
+		ls.texture_region_size = Vector2i(T, T)
+		ts.add_source(ls, sid)
+		for row in LIQUIDS.size():
+			for col in [0, 4]:
+				var c := Vector2i(col, row)
+				ls.create_tile(c)
+				ls.set_tile_animation_columns(c, 4)
+				ls.set_tile_animation_frames_count(c, 4)
+				for f in 4:
+					ls.set_tile_animation_frame_duration(c, f, 0.28)
+				if sid == 1:
+					var td := ls.get_tile_data(c, 0)
+					td.add_collision_polygon(0)
+					td.set_collision_polygon_points(0, 0, square)
+		if sid == 2:
+			ls.create_tile(Vector2i(0, LIQUIDS.size()))
+			ls.create_tile(Vector2i(1, LIQUIDS.size()))
 	return ts
 
 
@@ -192,7 +231,15 @@ func _paint_tiles() -> void:
 			if r < 0.2:
 				fv = rng.randi_range(1, 4)
 			floor_layer.set_cell(c, 0, Vector2i(fv, 0))
+			var lrow := maxi(0, LIQUIDS.find(theme.get("liquid", "water")))
+			if gen.bridges.has(c):
+				liquid_layer.set_cell(c, 2, Vector2i(4 if gen.is_floor(x, y - 1) and not gen.bridges.has(Vector2i(x, y - 1)) else 0, lrow))
+				bridge_layer.set_cell(c, 2, Vector2i(0 if gen.bridges[c] == "h" else 1, LIQUIDS.size()))
+				continue
 			if gen.is_floor(x, y):
+				continue
+			if gen.is_liquid(x, y):
+				liquid_layer.set_cell(c, 1, Vector2i(4 if gen.is_floor(x, y - 1) else 0, lrow))
 				continue
 			wall_layer.set_cell(c, 0, _wall_tile(x, y))
 
@@ -200,7 +247,17 @@ func _paint_tiles() -> void:
 func _wall_tile(x: int, y: int) -> Vector2i:
 	var f := gen.is_floor
 	var side := (1 if f.call(x - 1, y) else 0) + (2 if f.call(x + 1, y) else 0)
-	if f.call(x, y + 1):
+	if cliff:
+		# plateaus over a chasm: the rock face hangs below the floor edge
+		if f.call(x, y - 1):
+			return Vector2i(side, FACE_ROW)
+		if f.call(x, y - 2):
+			return Vector2i(4 + side, FACE_ROW)
+		if f.call(x, y - 3):
+			return Vector2i(8 + side, FACE_ROW)
+		if f.call(x, y + 1):
+			return Vector2i(12 + side, FACE_ROW)
+	elif f.call(x, y + 1):
 		return Vector2i(8 + side, FACE_ROW)
 	if f.call(x, y + 2):
 		return Vector2i(4 + side, FACE_ROW)
@@ -414,6 +471,8 @@ func _try_dais(r: Rect2i) -> void:
 
 ## Worn patches, cracks and framed slabs so the floor is not one flat colour.
 func _place_floor_detail() -> void:
+	if style != "dungeon":
+		return
 	var stamps: Dictionary = SpriteLib.atlas_data().get("stamps", {})
 	if stamps.is_empty():
 		return
@@ -464,6 +523,8 @@ func _place_floor_detail() -> void:
 
 
 func _place_wall_decor() -> void:
+	if cliff or style in OPEN_STYLES:
+		return
 	for r in gen.rooms:
 		var y := r.position.y - 1          # bottom face row of the north wall
 		var x := r.position.x + rng.randi_range(1, 2)
@@ -635,6 +696,12 @@ func _spawn_enemies() -> void:
 func _spawn_mob(id: String, grade: String, pos: Vector2, clear_up := 1) -> Node2D:
 	var m := MobScript.new()
 	m.setup(id, grade, Game.floor_num, self, player)
+	# the theme dresses its monsters: own name and colour
+	m.display_name = theme.get("names", {}).get(id, m.display_name)
+	var tint: Color = theme.get("tints", {}).get(id, Color.WHITE)
+	if grade == "boss":
+		tint = theme.get("boss_tint", Color.WHITE)
+	m.spr.self_modulate = tint
 	var c := _safe_cell(to_cell(pos), clear_up)
 	_solid[c] = true          # one monster per cell at spawn
 	_mob_cells.append(c)
@@ -667,11 +734,63 @@ func _place_nodes() -> void:
 		want -= 1
 
 
-func _place_decor() -> void:
-	var rects: Array = SpriteLib.atlas_data().decor.get(theme.id, [])
+## Trees, ruins, huge crystals or flesh growths: solid at the base, y-sorted so
+## the player walks behind them. Never placed where they would cut the floor.
+func _place_big_decor() -> void:
+	var set_id: String = theme.get("big", "")
+	if set_id == "" or gen.rooms.size() < 3:
+		return
+	var rects: Array = SpriteLib.atlas_data().get("big", {}).get(set_id, [])
 	if rects.is_empty():
 		return
-	var tex := SpriteLib.tex("res://assets/sprites/decor_%s.png" % theme.id)
+	var tex := SpriteLib.tex("res://assets/sprites/big_%s.png" % set_id)
+	var want := rng.randi_range(4, 7) + gen.rooms.size() / 3
+	var tries := 0
+	while want > 0 and tries < 90:
+		tries += 1
+		var r: Rect2i = gen.rooms[rng.randi_range(1, gen.rooms.size() - 1)]
+		if r == gen.exit_room or r.size.x < 6 or r.size.y < 5:
+			continue
+		var rc: Array = rects[rng.randi() % rects.size()]
+		var fw := clampi(int(ceil(rc[2] / 16.0 * 0.55)), 1, 3)
+		var c := Vector2i(rng.randi_range(r.position.x + 1, maxi(r.position.x + 1, r.end.x - 1 - fw)), rng.randi_range(r.position.y + 2, r.end.y - 2))
+		var cells := []
+		var ok := true
+		for k in fw:
+			var cc := c + Vector2i(k, 0)
+			cells.append(cc)
+			if used.has(cc) or _solid.has(cc) or not gen.is_floor_v(cc) or cc == DungeonGen.center(r):
+				ok = false
+		if not ok or not _block_area(cells):
+			continue
+		for cc in cells:
+			used[cc] = true
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.position = Vector2(c.x * T + fw * T / 2.0, c.y * T + T - 2)
+		var spr := Sprite2D.new()
+		spr.texture = SpriteLib.region_tex(tex, Rect2(rc[0], rc[1], rc[2], rc[3]))
+		spr.offset = Vector2(0, -rc[3] / 2.0 + 3)
+		spr.flip_h = rng.randf() < 0.5
+		body.add_child(spr)
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(fw * T - 2, 10)
+		cs.shape = sh
+		cs.position = Vector2(0, -5)
+		body.add_child(cs)
+		body.add_to_group("big_decor")
+		entities.add_child(body)
+		want -= 1
+
+
+func _place_decor() -> void:
+	var set_id: String = theme.get("decor", theme.id)
+	var rects: Array = SpriteLib.atlas_data().decor.get(set_id, [])
+	if rects.is_empty():
+		return
+	var tex := SpriteLib.tex("res://assets/sprites/decor_%s.png" % set_id)
 	for i in rng.randi_range(14, 24):
 		var r: Rect2i = gen.rooms[rng.randi() % gen.rooms.size()]
 		var c := Vector2i(rng.randi_range(r.position.x, r.end.x - 1), rng.randi_range(r.position.y, r.end.y - 1))
