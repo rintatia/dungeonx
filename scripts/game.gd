@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.3"
+const VERSION := "0.2.4"
 
 var hero := "male"
 var floor_num := 1
@@ -35,8 +35,34 @@ var floor_gold := 0
 func _ready() -> void:
 	randomize()
 	_setup_input()
+	get_window().size_changed.connect(fit_screen)
+	fit_screen()
 	new_run()
 	_dev_args()
+
+
+## Fill the screen height with whole-number pixel scaling (crisp pixels), keep
+## the game view at least 270 px tall, and leave a frame on the left and right
+## of phones so the camera cut-out never covers the game or its buttons.
+func fit_screen() -> void:
+	var win := get_window()
+	var sz := DisplayServer.window_get_size()
+	if sz.x <= 0 or sz.y <= 0:
+		return
+	var scale := maxi(1, int(sz.y / 270.0))
+	var margin := 0
+	if OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args():
+		var safe := DisplayServer.get_display_safe_area()
+		var inset := 0
+		if safe.size.x > 0:
+			inset = maxi(safe.position.x, sz.x - safe.end.x)
+		margin = maxi(inset, int(sz.x * 0.04))
+	var w := int((sz.x - 2 * margin) / scale)
+	var h := int(sz.y / scale)
+	win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+	win.content_scale_size = Vector2i(maxi(w, 400), maxi(h, 240))
 
 
 func new_run() -> void:

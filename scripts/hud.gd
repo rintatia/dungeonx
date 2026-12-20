@@ -4,8 +4,8 @@ extends Node2D
 
 signal bag_pressed
 
-const VIEW := Vector2(480, 288)
-const BAG_RECT := Rect2(452, 26, 22, 20)
+var VIEW := Vector2(480, 288)
+var BAG_RECT := Rect2(452, 26, 22, 20)
 
 var toast_text := ""
 var toast_time := 0.0
@@ -28,6 +28,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	VIEW = get_viewport_rect().size
+	BAG_RECT = Rect2(VIEW.x - 28, 26, 22, 20)
 	_blink += delta
 	toast_time = maxf(0.0, toast_time - delta)
 	big_time = maxf(0.0, big_time - delta)
@@ -101,10 +103,11 @@ func _draw() -> void:
 
 	if big_time > 0.0:
 		var a := clampf(big_time / 0.6, 0.0, 1.0)
-		draw_rect(Rect2(0, 96, VIEW.x, 46), Color(0.03, 0.02, 0.06, 0.6 * a))
-		PixelFont.draw_centered(self, big_text, VIEW.x / 2, 102, 3, Color(1, 1, 1, a))
+		var by := roundf(VIEW.y / 3.0)
+		draw_rect(Rect2(0, by, VIEW.x, 46), Color(0.03, 0.02, 0.06, 0.6 * a))
+		PixelFont.draw_centered(self, big_text, VIEW.x / 2, by + 6, 3, Color(1, 1, 1, a))
 		if big_sub != "":
-			PixelFont.draw_centered(self, big_sub, VIEW.x / 2, 126, 1, Color(0.8, 0.84, 0.95, a))
+			PixelFont.draw_centered(self, big_sub, VIEW.x / 2, by + 30, 1, Color(0.8, 0.84, 0.95, a))
 
 	if hurt_flash > 0.0:
 		var c := Color(0.8, 0.05, 0.1, 0.35 * hurt_flash)
@@ -115,6 +118,8 @@ func _draw() -> void:
 
 	if dead:
 		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.05, 0.0, 0.03, 0.7))
+		var dy := roundf((VIEW.y - 288) / 2.0)
+		draw_set_transform(Vector2(0, dy))
 		PixelFont.draw_centered(self, "KAMU TEWAS", VIEW.x / 2, 82, 4, Color("e8475a"))
 		var info := "HILANG DARI FLOOR %d: %d ITEM DAN %dG" % [death_info.get("floor", 0), death_info.get("lost_items", 0), death_info.get("lost_gold", 0)]
 		PixelFont.draw_centered(self, info, VIEW.x / 2, 122, 1, Color("c9d1e8"))
@@ -122,6 +127,7 @@ func _draw() -> void:
 		PixelFont.draw_centered(self, "BANGKIT DI FLOOR %d" % Game.floor_num, VIEW.x / 2, 148, 2, Color("ffd55a"))
 		if fmod(_blink, 1.0) < 0.65:
 			PixelFont.draw_centered(self, "TAP ATAU ENTER" if TouchControls.wanted() else "TEKAN ENTER", VIEW.x / 2, 172, 1, Color.WHITE)
+		draw_set_transform(Vector2.ZERO)
 
 	if fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.03, 0.02, 0.05, fade))

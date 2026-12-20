@@ -2,12 +2,13 @@ extends Node2D
 ## Title screen: pick a hero, press Enter to enter the dungeon.
 
 const VIEW := Vector2(480, 288)
-const BTN_CONT := Rect2(150, 228, 180, 16)
-const BTN_NEW := Rect2(150, 250, 180, 16)
-const BTN_COPY := Rect2(12, 228, 124, 16)
-const BTN_PASTE := Rect2(344, 228, 124, 16)
+const BTN_CONT := Rect2(150, 218, 180, 16)
+const BTN_NEW := Rect2(150, 238, 180, 16)
+const BTN_COPY := Rect2(12, 218, 124, 16)
+const BTN_PASTE := Rect2(344, 218, 124, 16)
 
 var heroes: Array[AnimatedSprite2D] = []
+var _off := Vector2.ZERO   # the 480x288 layout is centred in whatever the screen gives
 var choice := 0
 var _t := 0.0
 
@@ -19,13 +20,18 @@ func _ready() -> void:
 		var d = JSON.parse_string(f.get_as_text())
 		if typeof(d) == TYPE_DICTIONARY:
 			_save_line = "SIMPANAN: FLOOR %d   LV %d   %dG" % [int(d.get("floor", 1)), int(d.get("level", 1)), int(d.get("gold", 0))]
+	var vs := get_viewport_rect().size
+	_off = ((vs - VIEW) / 2.0).floor()
+	position = _off
+	var x0 := -int(_off.x) - 16
+	var x1 := int(vs.x - _off.x) + 16
 	var cm := CanvasModulate.new()
 	cm.color = Color(0.35, 0.32, 0.48)
 	add_child(cm)
 
 	# floor strip the heroes stand on
 	var floor_tex := SpriteLib.region("res://assets/tiles/dungeon_atlas.png", Rect2(0, 0, 16, 16))
-	for x in range(0, int(VIEW.x), 16):
+	for x in range(x0, x1, 16):
 		for y in range(150, 214, 16):
 			var s := Sprite2D.new()
 			s.texture = floor_tex
@@ -35,7 +41,7 @@ func _ready() -> void:
 	var top_tex := SpriteLib.region("res://assets/tiles/dungeon_atlas.png", Rect2(0, 16, 16, 16))
 	var mid_tex := SpriteLib.region("res://assets/tiles/dungeon_atlas.png", Rect2(4 * 16, 16, 16, 16))
 	var bot_tex := SpriteLib.region("res://assets/tiles/dungeon_atlas.png", Rect2(8 * 16, 16, 16, 16))
-	for x in range(0, int(VIEW.x), 16):
+	for x in range(x0, x1, 16):
 		for pair in [[top_tex, 102], [mid_tex, 118], [bot_tex, 134]]:
 			var s := Sprite2D.new()
 			s.texture = pair[0]
@@ -67,6 +73,7 @@ func _ready() -> void:
 	add_child(hl)
 
 	var layer := CanvasLayer.new()
+	layer.offset = _off
 	add_child(layer)
 	var ui := Node2D.new()
 	ui.draw.connect(_draw_ui.bind(ui))
@@ -77,7 +84,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
 		return
-	var pos: Vector2 = event.position
+	var pos: Vector2 = event.position - _off
 	for i in heroes.size():
 		if absf(pos.x - heroes[i].position.x) < 30 and pos.y > 110 and pos.y < 205:
 			choice = i
@@ -167,22 +174,21 @@ func _draw_ui(ui: Node2D) -> void:
 	var x := 205.0 + choice * 70.0
 	var ay := 141.0 + roundf(sin(_t * 5.0) * 2.0)
 	PixelFont.draw_centered(ui, "V", x, ay, 1, Color("ffd55a"))
-	PixelFont.draw_centered(ui, "PILIH HERO", VIEW.x / 2, 204, 1, Color("8f97b5"))
 	var touch := TouchControls.wanted()
 	var cont := Game.has_save()
 	var first := "LANJUTKAN" if cont else "MULAI"
 	_button(ui, BTN_CONT, first, fmod(_t, 1.0) < 0.7)
 	if cont:
 		_button(ui, BTN_NEW, "PERMAINAN BARU", false)
-		PixelFont.draw_centered(ui, _save_line, VIEW.x / 2, 216, 1, Color("8f97b5"))
+		PixelFont.draw_centered(ui, _save_line, VIEW.x / 2, 206, 1, Color("8f97b5"))
 	if cont:
 		_button(ui, BTN_COPY, "SALIN KODE SAVE", false)
 	_button(ui, BTN_PASTE, "PAKAI KODE SAVE", false)
 	if _msg_t > 0.0:
 		PixelFont.draw_centered(ui, _msg, VIEW.x / 2, 96, 1, Color(1, 0.85, 0.5, clampf(_msg_t, 0.0, 1.0)))
 	var help := "TAP HERO UNTUK MEMILIH" if touch else ("ENTER LANJUT   N BARU   PANAH PILIH HERO" if cont else "PANAH PILIH HERO   ENTER MULAI")
-	PixelFont.draw_centered(ui, help, VIEW.x / 2, 276, 1, Color("6c7391"))
-	PixelFont.draw(ui, "V" + Game.VERSION, Vector2(4, 278), 1, Color("4a4f68"), false)
+	PixelFont.draw_centered(ui, help, VIEW.x / 2, 262, 1, Color("6c7391"))
+	PixelFont.draw(ui, "V" + Game.VERSION, Vector2(4, 262), 1, Color("4a4f68"), false)
 
 
 func _button(ui: Node2D, r: Rect2, label: String, hot: bool) -> void:

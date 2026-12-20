@@ -2,9 +2,9 @@ extends Node2D
 ## Unlimited bag. Opens over the game (game pauses), tabs per category,
 ## item details, and "PAKAI" for food and potions.
 
-const VIEW := Vector2(480, 288)
-const PANEL := Rect2(20, 18, 440, 254)
-const GRID_POS := Vector2(30, 56)
+var VIEW := Vector2(480, 288)
+var PANEL := Rect2(20, 18, 440, 254)
+var GRID_POS := Vector2(30, 56)
 const CELL := 22
 const COLS := 12
 const ROWS := 9
@@ -20,7 +20,7 @@ var sel := 0
 var scroll := 0
 var items: Array[String] = []
 var _use_rect := Rect2()
-var _close_rect := Rect2(PANEL.end.x - 18, PANEL.position.y + 4, 14, 12)
+var _close_rect := Rect2()
 var _tab_rects: Array[Rect2] = []
 
 
@@ -37,7 +37,15 @@ func toggle() -> void:
 		show_bag()
 
 
+func _layout() -> void:
+	VIEW = get_viewport_rect().size
+	PANEL = Rect2(((VIEW - Vector2(440, 254)) / 2.0).floor(), Vector2(440, 254))
+	GRID_POS = PANEL.position + Vector2(10, 38)
+	_close_rect = Rect2(PANEL.end.x - 18, PANEL.position.y + 4, 14, 12)
+
+
 func show_bag() -> void:
+	_layout()
 	open = true
 	visible = true
 	Engine.time_scale = 1.0
@@ -184,12 +192,13 @@ func _draw() -> void:
 	var x := GRID_POS.x
 	for i in TABS.size():
 		var label: String = TABS[i][0]
-		var r := Rect2(x, 40, PixelFont.width(label) + 8, 11)
+		var r := Rect2(x, PANEL.position.y + 22, PixelFont.width(label) + 8, 11)
 		_tab_rects.append(r)
 		draw_rect(r, Color("3a3258") if i == tab else Color("1e1a2c"))
 		PixelFont.draw(self, label, r.position + Vector2(4, 3), 1, Color.WHITE if i == tab else Color("8f97b5"))
 		x += r.size.x + 3
-	PixelFont.draw(self, "Q/R GANTI TAB", Vector2(PANEL.end.x - 64, 43), 1, Color("4f5470"), false)
+	if not TouchControls.wanted():
+		PixelFont.draw(self, "Q/R GANTI TAB", Vector2(PANEL.end.x - 8 - PixelFont.width("Q/R GANTI TAB"), PANEL.position.y + 25), 1, Color("4f5470"), false)
 
 	# grid
 	for row in ROWS:

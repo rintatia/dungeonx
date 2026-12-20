@@ -4,12 +4,12 @@ extends Node2D
 ## ATTACK / OPEN / RUN buttons on the right. Drives the same input actions
 ## as the keyboard, so gameplay code does not care where input comes from.
 
-const VIEW := Vector2(480, 288)
+var VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 const BUTTONS := {
-	"attack": {"pos": Vector2(436, 240), "r": 22.0, "label": "ATK"},
-	"interact": {"pos": Vector2(388, 260), "r": 14.0, "label": "OPEN"},
-	"run": {"pos": Vector2(444, 190), "r": 13.0, "label": "RUN"},
+	"attack": {"pos": Vector2(-44, -48), "r": 22.0, "label": "ATK"},
+	"interact": {"pos": Vector2(-92, -28), "r": 14.0, "label": "OPEN"},
+	"run": {"pos": Vector2(-36, -98), "r": 13.0, "label": "RUN"},
 }
 
 var stick_touch := -1
@@ -27,6 +27,18 @@ func _ready() -> void:
 	z_index = 100
 	visible = wanted()
 	set_process_input(visible)
+
+
+## Buttons are placed from the bottom-right corner of whatever screen size we get.
+func _bpos(b: Dictionary) -> Vector2:
+	return VIEW + b.pos
+
+
+func _process(_delta: float) -> void:
+	var v := get_viewport_rect().size
+	if v != VIEW:
+		VIEW = v
+		queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -74,7 +86,7 @@ func _to_view(p: Vector2) -> Vector2:
 func _button_at(p: Vector2) -> String:
 	for a in BUTTONS:
 		var b: Dictionary = BUTTONS[a]
-		if p.distance_to(b.pos) <= b.r + 6.0:
+		if p.distance_to(_bpos(b)) <= b.r + 6.0:
 			return a
 	return ""
 
@@ -117,12 +129,13 @@ func _draw() -> void:
 		draw_arc(stick_base, STICK_R + 4, 0, TAU, 32, ring, 1.0)
 		draw_circle(stick_pos, 10, Color(1, 1, 1, 0.35))
 	else:
-		var hint := Vector2(70, 222)
+		var hint := Vector2(70, VIEW.y - 66)
 		draw_arc(hint, STICK_R + 4, 0, TAU, 32, Color(1, 1, 1, 0.12), 1.0)
 		draw_circle(hint, 9, Color(1, 1, 1, 0.12))
 	for a in BUTTONS:
 		var b: Dictionary = BUTTONS[a]
 		var down: bool = a in button_touch.values() or (a == "run" and run_on)
-		draw_circle(b.pos, b.r, Color(0.95, 0.63, 0.23, 0.55) if down else fill)
-		draw_arc(b.pos, b.r, 0, TAU, 32, Color(1, 0.85, 0.5, 0.5) if down else ring, 1.0)
-		PixelFont.draw_centered(self, b.label, b.pos.x, b.pos.y - 2, 1, Color(1, 1, 1, 0.85))
+		var bp := _bpos(b)
+		draw_circle(bp, b.r, Color(0.95, 0.63, 0.23, 0.55) if down else fill)
+		draw_arc(bp, b.r, 0, TAU, 32, Color(1, 0.85, 0.5, 0.5) if down else ring, 1.0)
+		PixelFont.draw_centered(self, b.label, bp.x, bp.y - 2, 1, Color(1, 1, 1, 0.85))
