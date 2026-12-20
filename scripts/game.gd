@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.4"
+const VERSION := "0.2.5"
 
 var hero := "male"
 var floor_num := 1
@@ -29,6 +29,7 @@ var cleared := {}            # boss floor -> true, boss gone and seal open on a 
 
 # what was picked up on the current floor; lost on death
 var floor_loot := {}
+var curtain: CanvasLayer
 var floor_gold := 0
 
 
@@ -37,6 +38,8 @@ func _ready() -> void:
 	_setup_input()
 	get_window().size_changed.connect(fit_screen)
 	fit_screen()
+	curtain = preload("res://scripts/transition.gd").new()
+	add_child(curtain)
 	new_run()
 	_dev_args()
 
@@ -135,14 +138,18 @@ func begin_floor() -> void:
 	save()
 
 
+func goto_floor() -> void:
+	curtain.go("res://scenes/main.tscn", "MEMASUKI FLOOR %d" % floor_num)
+
+
 func start_new_game() -> void:
 	new_run()
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	goto_floor()
 
 
 func continue_game() -> void:
 	if load_save():
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		goto_floor()
 
 
 func next_floor() -> void:
@@ -152,7 +159,7 @@ func next_floor() -> void:
 		checkpoint = maxi(checkpoint, floor_num + 1)
 	floor_num += 1
 	arrive_from = "above"
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	goto_floor()
 
 
 ## Back up through the circle you arrived by; you come out at that floor's exit circle.
@@ -162,7 +169,7 @@ func prev_floor() -> void:
 	visited[floor_num] = true
 	floor_num -= 1
 	arrive_from = "below"
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	goto_floor()
 
 
 ## Restart point for this floor: the first floor of its 3-floor block (1, 4, 7, ...).
@@ -184,7 +191,7 @@ func on_death() -> void:
 
 
 func to_title() -> void:
-	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	curtain.go("res://scenes/title.tscn", "KEMBALI")
 
 
 # ---------------------------------------------------------------- save
@@ -287,6 +294,8 @@ func _dev_args() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 	if args.has("scene"):
 		get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % args["scene"])
+	if args.has("continue"):
+		get_tree().create_timer(0.3).timeout.connect(continue_game)
 	if args.has("selftest"):
 		var t: Node = load("res://tools/selftest.gd").new()
 		add_child(t)

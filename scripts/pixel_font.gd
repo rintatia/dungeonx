@@ -3,21 +3,47 @@ extends RefCounted
 ## Tiny built-in 3x5 pixel font, drawn with rectangles so text is always crisp
 ## and matches the pixel art (no blurry system fonts).
 
-const FONT_PATH := "res://fonts/tiny5.ttf"
-const BASE := 8          # Tiny5 is drawn on an 8 px grid; sizes stay multiples of it
-const CAP := 5           # cap height at BASE, used to place text by its top edge
+const FONT_PATH := "res://fonts/departure-mono.ttf"
+const TITLE_PATH := "res://fonts/jacquard-24.ttf"
+const BASE := 11         # Departure Mono pixel grid: sizes stay multiples of 11
+const CAP := 8           # cap height at BASE; text is placed by the top of its capitals
+const LINE := 12         # line step at scale 1
 
 static var _font: FontFile
+static var _title: FontFile
+
+
+static func _pixel(path: String) -> FontFile:
+	var f: FontFile = load(path)
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	f.generate_mipmaps = false
+	return f
 
 
 static func font() -> FontFile:
 	if _font == null:
-		_font = load(FONT_PATH)
-		_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-		_font.hinting = TextServer.HINTING_NONE
-		_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-		_font.generate_mipmaps = false
+		_font = _pixel(FONT_PATH)
 	return _font
+
+
+static func title_font() -> FontFile:
+	if _title == null:
+		_title = _pixel(TITLE_PATH)
+	return _title
+
+
+## Blackletter title (Jacquard 24, sizes in multiples of 24) with outline and drop shadow.
+static func draw_title(ci: CanvasItem, text: String, center_x: float, top: float, size: int, fill: Color, outline: Color, shadow: Color) -> void:
+	var f := title_font()
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var px := size / 24
+	var base := Vector2(roundf(center_x - w / 2.0), roundf(top + f.get_ascent(size)))
+	ci.draw_string(f, base + Vector2(px * 2, px * 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, shadow)
+	for o in [Vector2(-px, 0), Vector2(px, 0), Vector2(0, -px), Vector2(0, px), Vector2(-px, -px), Vector2(px, px), Vector2(-px, px), Vector2(px, -px)]:
+		ci.draw_string(f, base + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline)
+	ci.draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, fill)
 
 
 static func width(text: String, scale := 1) -> int:

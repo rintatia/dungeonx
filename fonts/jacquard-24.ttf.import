@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://5ppremk1i6x7"
-path="res://.godot/imported/tiny5.ttf-4ef7b8b5a29575328515041ac0a4fbe9.fontdata"
+uid="uid://3f1r3bssj3dr"
+path="res://.godot/imported/jacquard-24.ttf-11ad4b077f93bc81fca11178a11e1e43.fontdata"
 
 [deps]
 
-source_file="res://fonts/tiny5.ttf"
-dest_files=["res://.godot/imported/tiny5.ttf-4ef7b8b5a29575328515041ac0a4fbe9.fontdata"]
+source_file="res://fonts/jacquard-24.ttf"
+dest_files=["res://.godot/imported/jacquard-24.ttf-11ad4b077f93bc81fca11178a11e1e43.fontdata"]
 
 [params]
 

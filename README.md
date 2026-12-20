@@ -57,7 +57,7 @@ tools/
   selftest.gd      tes otomatis: godot --headless -- --floor=1 --selftest
 ```
 
-Aturan visual: viewport minimal 480x270 yang melebar mengikuti layar (game.gd fit_screen), scale integer, bingkai 4% kiri-kanan di HP, filter nearest, grid 16 px, satu palet dari pack dungeon. Font: Tiny5 (SIL Open Font License, lihat fonts/OFL-tiny5.txt), selalu di ukuran kelipatan 8 px.
+Aturan visual: viewport minimal 480x270 yang melebar mengikuti layar (game.gd fit_screen), scale integer, bingkai 4% kiri-kanan di HP, filter nearest, grid 16 px, satu palet dari pack dungeon. Font: Departure Mono untuk teks dan Jacquard 24 untuk judul (keduanya SIL Open Font License, lihat folder fonts), selalu di kelipatan ukuran aslinya.
 
 ## Alat dev
 
@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.5 | 7 | Tas baru, font Departure Mono, judul blackletter Jacquard, label Pria/Wanita, splash DungeonX, layar loading |
 | 0.2.4 | 6 | Layar penuh setinggi HP dengan skala pixel bulat, bingkai aman kiri-kanan untuk tompel kamera |
 | 0.2.3 | 5 | Font pixel Tiny5 yang lebih mudah dibaca |
 | 0.2.2 | 4 | Corak lantai, kristal dan mob tidak lagi di dinding, kembali ke floor sebelumnya lewat lingkaran kedatangan |

@@ -127,8 +127,7 @@ func _ready() -> void:
 		player.camera.reset_smoothing.call_deferred()
 	if MobDB.is_boss_floor(Game.floor_num):
 		hud.toast("FLOOR BOS: KALAHKAN %s" % theme.boss_name, 3.0)
-	hud.fade = 1.0
-	create_tween().tween_property(hud, "fade", 0.0, 0.5)
+
 
 
 # ---------------------------------------------------------------- tiles
@@ -651,7 +650,9 @@ func _process(delta: float) -> void:
 		_warned = false
 	if hud.dead and (Input.is_action_just_pressed("confirm") or _tapped):
 		Engine.time_scale = 1.0
-		get_tree().reload_current_scene()
+		_tapped = false
+		hud.dead = false
+		Game.goto_floor()
 
 
 var _warned := false
@@ -815,17 +816,13 @@ func toast(text: String) -> void:
 func _ascend() -> void:
 	_leaving = true
 	player.set_physics_process(false)
-	var t := create_tween()
-	t.tween_property(hud, "fade", 1.0, 0.45)
-	t.tween_callback(Game.prev_floor)
+	Game.prev_floor()
 
 
 func _descend() -> void:
 	_leaving = true
 	player.set_physics_process(false)
-	var t := create_tween()
-	t.tween_property(hud, "fade", 1.0, 0.45)
-	t.tween_callback(Game.next_floor)
+	Game.next_floor()
 
 
 func _on_player_died() -> void:

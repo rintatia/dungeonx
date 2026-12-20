@@ -7,9 +7,9 @@ extends Node2D
 var VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 const BUTTONS := {
-	"attack": {"pos": Vector2(-44, -48), "r": 22.0, "label": "ATK"},
-	"interact": {"pos": Vector2(-92, -28), "r": 14.0, "label": "OPEN"},
-	"run": {"pos": Vector2(-36, -98), "r": 13.0, "label": "RUN"},
+	"attack": {"pos": Vector2(-46, -50), "r": 25.0, "label": "SERANG"},
+	"interact": {"pos": Vector2(-104, -30), "r": 18.0, "label": "BUKA"},
+	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "LARI"},
 }
 
 var stick_touch := -1
@@ -138,4 +138,4 @@ func _draw() -> void:
 		var bp := _bpos(b)
 		draw_circle(bp, b.r, Color(0.95, 0.63, 0.23, 0.55) if down else fill)
 		draw_arc(bp, b.r, 0, TAU, 32, Color(1, 0.85, 0.5, 0.5) if down else ring, 1.0)
-		PixelFont.draw_centered(self, b.label, bp.x, bp.y - 2, 1, Color(1, 1, 1, 0.85))
+		PixelFont.draw_centered(self, b.label, bp.x, bp.y - 4, 1, Color(1, 1, 1, 0.9))

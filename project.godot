@@ -12,10 +12,15 @@ config_version=5
 
 config/name="DungeonX"
 config/description="Endless top-down pixel dungeon crawler."
-config/version="0.2.4"
+config/version="0.2.5"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.0549, 0.0471, 0.0784, 1)
+boot_splash/show_image=true
+boot_splash/image="res://brand/splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
 
 [autoload]
 
@@ -39,4 +44,4 @@ textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.0784, 0.0706, 0.1137, 1)
+environment/defaults/default_clear_color=Color(0.0549, 0.0471, 0.0784, 1)
