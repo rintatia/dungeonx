@@ -125,6 +125,15 @@ func run(tree: SceneTree) -> void:
 	_check("floor loot lost", not Game.has_item("ore_gold"))
 	_check("older items kept", int(Game.bag.get("book_earth", 0)) == keep)
 	_check("respawn at checkpoint", Game.floor_num == 4)
+	# save code round trip (survives uninstall)
+	var code := Game.export_code()
+	var lv := Game.level
+	var g := Game.gold
+	_check("save code made", code.begins_with("DX1-"))
+	Game.level = 1
+	Game.gold = 0
+	_check("save code restores", Game.import_code(code.substr(0, 20) + "\n" + code.substr(20)) == "" and Game.level == lv and Game.gold == g)
+	_check("broken code refused", Game.import_code(code.substr(0, code.length() - 6)) != "")
 	print("SELFTEST DONE fails=%d" % fails)
 	tree.quit(1 if fails > 0 else 0)
 

@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.0"
+const VERSION := "0.2.1"
 
 var hero := "male"
 var floor_num := 1
@@ -150,6 +150,35 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
+
+
+## Save code: the whole save as text the player can keep anywhere (notes, chat
+## to self). Survives uninstalling. Format: DX1-<crc>-<base64 json>.
+func export_code() -> String:
+	if not has_save():
+		return ""
+	var json := FileAccess.open(SAVE_PATH, FileAccess.READ).get_as_text()
+	var b64 := Marshalls.utf8_to_base64(json)
+	return "DX1-%08x-%s" % [hash(b64) & 0xffffffff, b64]
+
+
+## Returns "" on success, otherwise the reason it was refused.
+func import_code(code: String) -> String:
+	code = code.strip_edges().replace("\n", "").replace("\r", "").replace(" ", "")
+	var parts := code.split("-", true, 2)
+	if parts.size() != 3 or parts[0] != "DX1":
+		return "BUKAN KODE SAVE DUNGEONX"
+	if "%08x" % (hash(parts[2]) & 0xffffffff) != parts[1]:
+		return "KODE RUSAK ATAU TIDAK LENGKAP"
+	var json := Marshalls.base64_to_utf8(parts[2])
+	var d = JSON.parse_string(json)
+	if typeof(d) != TYPE_DICTIONARY or not d.has("level"):
+		return "ISI KODE TIDAK DIKENALI"
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	f.store_string(json)
+	f = null
+	load_save()
+	return ""
 
 
 func load_save() -> bool:

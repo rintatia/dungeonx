@@ -4,6 +4,8 @@ extends Node2D
 const VIEW := Vector2(480, 288)
 const BTN_CONT := Rect2(150, 228, 180, 16)
 const BTN_NEW := Rect2(150, 250, 180, 16)
+const BTN_COPY := Rect2(12, 228, 124, 16)
+const BTN_PASTE := Rect2(344, 228, 124, 16)
 
 var heroes: Array[AnimatedSprite2D] = []
 var choice := 0
@@ -80,10 +82,52 @@ func _unhandled_input(event: InputEvent) -> void:
 		if absf(pos.x - heroes[i].position.x) < 30 and pos.y > 110 and pos.y < 205:
 			choice = i
 			return
+	if Game.has_save() and BTN_COPY.grow(3).has_point(pos):
+		_copy_code()
+		return
+	if BTN_PASTE.grow(3).has_point(pos):
+		_paste_code()
+		return
 	if Game.has_save() and BTN_CONT.grow(3).has_point(pos):
 		Game.continue_game()
 	elif BTN_NEW.grow(3).has_point(pos) or (not Game.has_save() and BTN_CONT.grow(3).has_point(pos)):
 		_start()
+
+
+func _copy_code() -> void:
+	DisplayServer.clipboard_set(Game.export_code())
+	_say("KODE SAVE DISALIN. SIMPAN DI CATATAN ATAU CHAT")
+
+
+var _confirm_paste := false
+
+
+func _paste_code() -> void:
+	var code := DisplayServer.clipboard_get()
+	if not code.strip_edges().begins_with("DX1-"):
+		_say("SALIN KODE SAVE KE CLIPBOARD DULU")
+		return
+	if Game.has_save() and not _confirm_paste:
+		_confirm_paste = true
+		_say("SAVE SEKARANG AKAN DITIMPA. TAP LAGI")
+		return
+	_confirm_paste = false
+	var err := Game.import_code(code)
+	if err != "":
+		_say(err)
+		return
+	choice = maxi(0, Game.HEROES.find(Game.hero))
+	_save_line = "SIMPANAN: FLOOR %d   LV %d   %dG" % [Game.floor_num, Game.level, Game.gold]
+	_say("SAVE DIPULIHKAN. TEKAN LANJUTKAN")
+
+
+var _msg := ""
+var _msg_t := 0.0
+
+
+func _say(text: String) -> void:
+	_msg = text
+	_msg_t = 3.0
 
 
 func _start() -> void:
@@ -111,6 +155,7 @@ func _process(delta: float) -> void:
 			_start()
 	if Input.is_physical_key_pressed(KEY_N) and Game.has_save():
 		_start()
+	_msg_t = maxf(0.0, _msg_t - delta)
 
 
 func _draw_ui(ui: Node2D) -> void:
@@ -130,6 +175,11 @@ func _draw_ui(ui: Node2D) -> void:
 	if cont:
 		_button(ui, BTN_NEW, "PERMAINAN BARU", false)
 		PixelFont.draw_centered(ui, _save_line, VIEW.x / 2, 216, 1, Color("8f97b5"))
+	if cont:
+		_button(ui, BTN_COPY, "SALIN KODE SAVE", false)
+	_button(ui, BTN_PASTE, "PAKAI KODE SAVE", false)
+	if _msg_t > 0.0:
+		PixelFont.draw_centered(ui, _msg, VIEW.x / 2, 96, 1, Color(1, 0.85, 0.5, clampf(_msg_t, 0.0, 1.0)))
 	var help := "TAP HERO UNTUK MEMILIH" if touch else ("ENTER LANJUT   N BARU   PANAH PILIH HERO" if cont else "PANAH PILIH HERO   ENTER MULAI")
 	PixelFont.draw_centered(ui, help, VIEW.x / 2, 276, 1, Color("6c7391"))
 	PixelFont.draw(ui, "V" + Game.VERSION, Vector2(4, 278), 1, Color("4a4f68"), false)
