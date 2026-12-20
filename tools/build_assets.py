@@ -153,7 +153,226 @@ def main():
         os.makedirs(d, exist_ok=True)
         for a in ["Idle", "Walk", "Run", "Attack", "Hurt", "Death"]:
             shutil.copy(find(raw, f"Slime{i}_{a}_with_shadow.png"), os.path.join(d, f"{a.lower()}.png"))
+    build_mobs(raw)
+    build_icons(raw)
+    build_nodes_and_decor(raw)
     print("assets built in", ASSETS)
+
+
+# ---------------------------------------------------------------- v0.2 builders
+
+import json
+
+DATA = os.path.join(ASSETS, "data")
+
+# mob id -> (file prefix used in the pack, folder hint)
+MOB_SOURCES = {
+    "slime1": "Slime1", "slime2": "Slime2", "slime3": "Slime3",
+    "orc1": "orc1", "orc2": "orc2", "orc3": "orc3",
+    "vamp1": "Vampires1", "vamp2": "Vampires2", "vamp3": "Vampires3",
+    "plant1": "Plant1", "plant2": "Plant2", "plant3": "Plant3",
+}
+MOB_ANIMS = ["idle", "walk", "run", "attack", "hurt", "death"]
+
+
+def _find_ci(raw, prefix, anim):
+    want = f"{prefix}_{anim}_with_shadow.png".lower()
+    for h in glob.glob(os.path.join(raw, "**", "*.png"), recursive=True):
+        if "__MACOSX" in h or "Tiled" in h:
+            continue
+        if os.path.basename(h).lower() == want:
+            return h
+    sys.exit(f"missing mob sheet {want}")
+
+
+def build_mobs(raw):
+    os.makedirs(DATA, exist_ok=True)
+    info = {}
+    for mid, prefix in MOB_SOURCES.items():
+        d = os.path.join(ASSETS, "mobs", mid)
+        os.makedirs(d, exist_ok=True)
+        frames = {}
+        foot = 0
+        for a in MOB_ANIMS:
+            src = _find_ci(raw, prefix, a)
+            img = Image.open(src).convert("RGBA")
+            img.save(os.path.join(d, f"{a}.png"))
+            frames[a] = img.width // 64
+            if a == "idle":
+                bb = img.crop((0, 0, 64, 64)).getbbox()
+                foot = bb[3] if bb else 44
+        info[mid] = {"frames": frames, "foot": foot}
+    with open(os.path.join(DATA, "mob_sheets.json"), "w") as f:
+        json.dump(info, f, indent=1)
+
+
+# --- 12x12 hand-drawn icon shapes, recoloured per item -------------------------
+OUT = (20, 15, 30, 255)
+SHAPES = {
+    "potion": ["....####....", "....#ww#....", ".....##.....", "....#cc#....", "...#cccc#...", "..#ccllcc#..",
+               "..#cllccc#..", "..#cccccc#..", "..#dccccd#..", "...#dddd#...", "....####....", "............"],
+    "book": ["............", "..#########.", "..#cccccc##.", "..#cllccc#w#", "..#ccsscc#w#", "..#csccsc#w#",
+             "..#ccsscc#w#", "..#cccccc#w#", "..#dddddd#w#", "..#########.", "............", "............"],
+    "gel": ["............", "............", ".....###....", "...##ccl#...", "..#ccccll#..", "..#cccccc#..",
+            ".#cccccccd#.", ".#ccccccdd#.", "..##dddd##..", "....####....", "............", "............"],
+    "fang": ["............", "...######...", "..#wwwwww#..", "..#wwwwwl#..", "...#wwwl#...", "...#wwl#....",
+             "....#wl#....", "....#w#.....", ".....#......", "............", "............", "............"],
+    "leaf": ["........##..", ".......#cc#.", "......#cllc#", ".....#clcc#.", "....#clcc#..", "...#cccc#...",
+             "..#ccdd#....", "..#cdd#.....", ".#d##.......", "#d#.........", "............", "............"],
+    "cloth": ["............", "..########..", ".#cccccccc#.", ".#cllccccc#.", ".#cccccdcc#.", ".#ccccccdc#.",
+              ".#cdcccccc#.", "..#ccc#ccc#.", "...#c#.#c#..", "....#...#...", "............", "............"],
+    "orb": ["............", "............", "....####....", "...#llcc#...", "..#lccccd#..", "..#ccccdd#..",
+            "..#cccddd#..", "...#cddd#...", "....####....", "............", "............", "............"],
+    "seed": ["............", "............", "............", ".....##.....", "....#cl#....", "...#cccc#...",
+             "...#ccdd#...", "....#dd#....", ".....##.....", "............", "............", "............"],
+}
+
+
+def _shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c[:3]) + (255,)
+
+
+def _shape_icon(shape, color, extra=(235, 225, 200)):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    rows = SHAPES[shape]
+    col = {"#": OUT, "c": color + (255,), "l": _shade(color, 1.45), "d": _shade(color, 0.62),
+           "w": extra + (255,), "s": _shade(color, 1.8)}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x + 2, y + 2), col[ch])
+    return img
+
+
+def _crop_center(img, box):
+    c = img.crop(box)
+    out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    out.alpha_composite(c, ((16 - c.width) // 2, (16 - c.height) // 2))
+    return out
+
+
+ELEMENT_COLORS = {"fire": (226, 84, 46), "water": (64, 132, 224), "earth": (150, 112, 62),
+                  "wind": (120, 206, 150), "light": (240, 214, 110), "dark": (128, 72, 176)}
+
+
+def build_icons(raw):
+    crys = Image.open([h for h in glob.glob(os.path.join(raw, "**", "Assets_source.png"), recursive=True)
+                       if "crystals" in h][0]).convert("RGBA")
+    supp = Image.open(find(raw, "Supplies.png")).convert("RGBA")
+    objs = Image.open(find(raw, "Objects.png")).convert("RGBA")  # dungeon pack objects (key)
+    icons = {}
+
+    def add(name, img):
+        icons[name] = img
+
+    ore_boxes = {
+        "ore_iron": (194, 112, 204, 126), "ore_gold": (308, 112, 318, 126), "ore_mithril": (227, 114, 238, 126),
+        "ore_adamant": (161, 113, 174, 125), "ore_sulfur": (178, 112, 191, 126), "ore_frost": (242, 114, 254, 125),
+        "ore_amethyst": (259, 112, 269, 126), "ore_quartz": (274, 112, 286, 126), "ore_blood": (291, 113, 303, 126),
+        "ore_ember": (209, 113, 222, 127),
+    }
+    for k, b in ore_boxes.items():
+        add(k, _crop_center(crys, b))
+    food_boxes = {
+        "mushroom": (197, 195, 205, 204), "mushroom_brown": (147, 210, 158, 221), "chili": (192, 163, 208, 171),
+        "grape": (276, 211, 283, 220), "banana": (35, 178, 43, 189), "pumpkin": (64, 168, 80, 183),
+        "broccoli": (36, 197, 43, 204), "tomato": (196, 147, 205, 156), "lemon": (244, 132, 251, 139),
+    }
+    for k, b in food_boxes.items():
+        add(k, _crop_center(supp, b))
+    add("key", _crop_center(objs, (50, 0, 62, 8)))
+
+    add("gel_green", _shape_icon("gel", (92, 196, 140)))
+    add("gel_bone", _shape_icon("gel", (126, 120, 210)))
+    add("gel_lava", _shape_icon("gel", (226, 110, 46)))
+    add("fang", _shape_icon("fang", (230, 220, 200)))
+    add("fang_red", _shape_icon("fang", (230, 220, 200), (232, 196, 196)))
+    add("cloth_brown", _shape_icon("cloth", (126, 92, 62)))
+    add("cloth_red", _shape_icon("cloth", (160, 42, 52)))
+    add("leaf", _shape_icon("leaf", (84, 168, 72)))
+    add("seed", _shape_icon("seed", (150, 70, 170)))
+    add("bone", _shape_icon("fang", (220, 214, 190)))
+    add("potion_red", _shape_icon("potion", (214, 52, 70)))
+    add("potion_big", _shape_icon("potion", (240, 90, 120)))
+    add("potion_green", _shape_icon("potion", (80, 190, 90)))
+    for el, c in ELEMENT_COLORS.items():
+        add("book_" + el, _shape_icon("book", c))
+        add("core_" + el, _shape_icon("orb", c))
+
+    names = list(icons.keys())
+    cols = 16
+    sheet = Image.new("RGBA", (cols * 16, ((len(names) + cols - 1) // cols) * 16), (0, 0, 0, 0))
+    for i, n in enumerate(names):
+        sheet.paste(icons[n], ((i % cols) * 16, (i // cols) * 16))
+    sheet.save(os.path.join(ASSETS, "sprites", "icons.png"))
+    with open(os.path.join(DATA, "icons.json"), "w") as f:
+        json.dump({n: i for i, n in enumerate(names)}, f, indent=1)
+
+
+def _pack_strip(images, out_png):
+    """Packs images into one row; returns [x, y, w, h] rects."""
+    w = sum(i.width for i in images) + len(images)
+    h = max(i.height for i in images)
+    sheet = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    rects = []
+    x = 0
+    for im in images:
+        sheet.paste(im, (x, h - im.height))
+        rects.append([x, h - im.height, im.width, im.height])
+        x += im.width + 1
+    sheet.save(out_png)
+    return rects
+
+
+def _autocrop(path):
+    im = Image.open(path).convert("RGBA")
+    bb = im.getbbox()
+    return im.crop(bb) if bb else None
+
+
+DECOR = {
+    "crypt": ["*undead*/**/Objects_separately/Bones_shadow1_*.png", "*undead*/**/Objects_separately/Grave_shadow1_*.png",
+              "*undead*/**/Objects_separately/Rock_shadow1_*.png"],
+    "sewer": ["*cursed*/**/Objects_separetely/Meat_flower_shadow1_*.png", "*cursed*/**/Objects_separetely/Pustules_shadow1_*.png",
+              "*cursed*/**/Objects_separetely/Eye_plant_shadow1_*.png", "*cursed*/**/Objects_separetely/Veins_shadow1_*.png",
+              "*cursed*/**/Objects_separetely/Bones_shadow1_*.png"],
+    "frost": ["*undead*/**/Objects_separately/Bones_shadow2_*.png", "*undead*/**/Objects_separately/Crystal_shadow2_*.png",
+              "*undead*/**/Objects_separately/Grave_shadow2_*.png"],
+    "forge": ["*cursed*/**/Objects_separetely/Rock3_shadow1_*.png", "*cursed*/**/Objects_separetely/Rock_eyes_shadow1_*.png",
+              "*undead*/**/Objects_separately/Bones_shadow3_*.png"],
+    "void": ["*cursed*/**/Objects_separetely/Tentacle_plant_shadow2_*.png", "*cursed*/**/Objects_separetely/Many_eyes_plant_shadow2_*.png",
+             "*undead*/**/Objects_separately/Crystal_shadow3_*.png", "*undead*/**/Objects_separately/Grave_shadow3_*.png"],
+}
+
+# medium crystal boxes in the crystals sheet: gather nodes, keyed by the ore they give
+NODE_BOXES = {
+    "ore_adamant": (8, 73, 41, 103), "ore_sulfur": (52, 68, 92, 105), "ore_iron": (106, 69, 135, 107),
+    "ore_ember": (151, 69, 184, 108), "ore_mithril": (200, 72, 230, 103), "ore_frost": (244, 70, 283, 104),
+    "ore_amethyst": (293, 68, 331, 105), "ore_quartz": (341, 71, 379, 108), "ore_blood": (391, 69, 428, 104),
+    "ore_gold": (441, 67, 475, 106),
+}
+
+
+def build_nodes_and_decor(raw):
+    crys = Image.open([h for h in glob.glob(os.path.join(raw, "**", "Assets_source.png"), recursive=True)
+                       if "crystals" in h][0]).convert("RGBA")
+    names = list(NODE_BOXES.keys())
+    rects = _pack_strip([crys.crop(NODE_BOXES[n]) for n in names], os.path.join(ASSETS, "sprites", "nodes.png"))
+    out = {"nodes": {n: r for n, r in zip(names, rects)}, "decor": {}}
+    for theme, pats in DECOR.items():
+        imgs = []
+        for pat in pats:
+            for p in sorted(glob.glob(os.path.join(raw, pat), recursive=True)):
+                if "__MACOSX" in p:
+                    continue
+                im = _autocrop(p)
+                if im and im.width <= 34 and im.height <= 34:
+                    imgs.append(im)
+        imgs = imgs[:24]
+        out["decor"][theme] = _pack_strip(imgs, os.path.join(ASSETS, "sprites", f"decor_{theme}.png")) if imgs else []
+    with open(os.path.join(DATA, "atlas.json"), "w") as f:
+        json.dump(out, f, indent=1)
+
 
 
 if __name__ == "__main__":

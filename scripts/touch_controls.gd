@@ -4,12 +4,12 @@ extends Node2D
 ## ATTACK / OPEN / RUN buttons on the right. Drives the same input actions
 ## as the keyboard, so gameplay code does not care where input comes from.
 
-const VIEW := Vector2(480, 270)
+const VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 const BUTTONS := {
-	"attack": {"pos": Vector2(436, 222), "r": 22.0, "label": "ATK"},
-	"interact": {"pos": Vector2(388, 242), "r": 14.0, "label": "OPEN"},
-	"run": {"pos": Vector2(444, 172), "r": 13.0, "label": "RUN"},
+	"attack": {"pos": Vector2(436, 240), "r": 22.0, "label": "ATK"},
+	"interact": {"pos": Vector2(388, 260), "r": 14.0, "label": "OPEN"},
+	"run": {"pos": Vector2(444, 190), "r": 13.0, "label": "RUN"},
 }
 
 var stick_touch := -1
@@ -117,7 +117,7 @@ func _draw() -> void:
 		draw_arc(stick_base, STICK_R + 4, 0, TAU, 32, ring, 1.0)
 		draw_circle(stick_pos, 10, Color(1, 1, 1, 0.35))
 	else:
-		var hint := Vector2(70, 205)
+		var hint := Vector2(70, 222)
 		draw_arc(hint, STICK_R + 4, 0, TAU, 32, Color(1, 1, 1, 0.12), 1.0)
 		draw_circle(hint, 9, Color(1, 1, 1, 0.12))
 	for a in BUTTONS:

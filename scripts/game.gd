@@ -1,15 +1,31 @@
 extends Node
-## Global run state (autoload "Game"). Survives scene changes between floors.
+## Global run state (autoload "Game"): hero, level, bag, gold, floors, save file.
 
 const HEROES := ["male", "female"]
+const SAVE_PATH := "user://save.json"
+const VERSION := "0.2.0"
 
 var hero := "male"
 var floor_num := 1
+var checkpoint := 1          # floor you restart from after dying (1, 4, 7, ...)
+var deepest := 1
+var level := 1
+var xp := 0
+var hp := 30
 var gold := 0
-var max_hp := 6          # 2 HP per heart
-var hp := 6
 var kills := 0
+var bag := {}                # item id -> count (no limit)
 var run_seed := 0
+var max_hp: int:
+	get:
+		return 30 + 6 * (level - 1)
+var attack: int:
+	get:
+		return 4 + int((level - 1) * 1.5)
+
+# what was picked up on the current floor; lost on death
+var floor_loot := {}
+var floor_gold := 0
 
 
 func _ready() -> void:
@@ -19,8 +35,151 @@ func _ready() -> void:
 	_dev_args()
 
 
-## Dev helper: godot -- --floor=3 --seed=42 --shot=res://shot.png
-## jumps straight into a floor and saves a screenshot after a moment.
+func new_run() -> void:
+	floor_num = 1
+	checkpoint = 1
+	deepest = 1
+	level = 1
+	xp = 0
+	hp = max_hp
+	gold = 0
+	kills = 0
+	bag = {}
+	run_seed = randi()
+
+
+func exp_needed() -> int:
+	return int(round(20.0 * pow(level, 1.5)))
+
+
+## Returns how many levels were gained.
+func add_exp(amount: int) -> int:
+	xp += amount
+	var ups := 0
+	while xp >= exp_needed():
+		xp -= exp_needed()
+		level += 1
+		ups += 1
+	if ups > 0:
+		hp = max_hp
+	return ups
+
+
+func add_item(id: String, n := 1) -> void:
+	bag[id] = int(bag.get(id, 0)) + n
+	floor_loot[id] = int(floor_loot.get(id, 0)) + n
+
+
+func remove_item(id: String, n := 1) -> bool:
+	var have := int(bag.get(id, 0))
+	if have < n:
+		return false
+	if have == n:
+		bag.erase(id)
+	else:
+		bag[id] = have - n
+	return true
+
+
+func add_gold(n: int) -> void:
+	gold += n
+	floor_gold += n
+
+
+func has_item(id: String) -> bool:
+	return int(bag.get(id, 0)) > 0
+
+
+## Same seed + floor always builds the same floor layout.
+func floor_seed() -> int:
+	return hash("%d:%d" % [run_seed, floor_num])
+
+
+func begin_floor() -> void:
+	floor_loot.clear()
+	floor_gold = 0
+	deepest = maxi(deepest, floor_num)
+	save()
+
+
+func start_new_game() -> void:
+	new_run()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func continue_game() -> void:
+	if load_save():
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func next_floor() -> void:
+	if MobDB.is_boss_floor(floor_num):
+		checkpoint = floor_num + 1
+	floor_num += 1
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+## Death: lose this floor's loot and gold, wake up at the last checkpoint.
+func on_death() -> void:
+	for id in floor_loot:
+		remove_item(id, int(floor_loot[id]))
+	gold = maxi(0, gold - floor_gold)
+	floor_loot.clear()
+	floor_gold = 0
+	floor_num = checkpoint
+	hp = max_hp
+	run_seed = randi()
+	save()
+
+
+func to_title() -> void:
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
+# ---------------------------------------------------------------- save
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func save() -> void:
+	var data := {
+		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
+		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
+
+
+func load_save() -> bool:
+	if not has_save():
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return false
+	hero = d.get("hero", "male")
+	floor_num = int(d.get("floor", 1))
+	checkpoint = int(d.get("checkpoint", 1))
+	deepest = int(d.get("deepest", floor_num))
+	level = int(d.get("level", 1))
+	xp = int(d.get("exp", 0))
+	hp = clampi(int(d.get("hp", max_hp)), 1, max_hp)
+	gold = int(d.get("gold", 0))
+	kills = int(d.get("kills", 0))
+	run_seed = int(d.get("seed", randi()))
+	bag = {}
+	var b: Dictionary = d.get("bag", {})
+	for k in b:
+		if ItemDB.ITEMS.has(k):
+			bag[k] = int(b[k])
+	return true
+
+
+# ---------------------------------------------------------------- dev helpers
+
+## godot -- --floor=3 --seed=42 --shot=res://shot.png
 func _dev_args() -> void:
 	var args := {}
 	for a in OS.get_cmdline_user_args():
@@ -32,9 +191,14 @@ func _dev_args() -> void:
 		run_seed = int(args["seed"])
 	if args.has("hero"):
 		hero = args["hero"]
+	if args.has("level"):
+		level = int(args["level"])
+		hp = max_hp
 	if args.has("floor"):
 		floor_num = int(args["floor"])
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
+	if args.has("scene"):
+		get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % args["scene"])
 	if args.has("selftest"):
 		var t: Node = load("res://tools/selftest.gd").new()
 		add_child(t)
@@ -48,34 +212,6 @@ func _dev_args() -> void:
 		get_tree().quit()
 
 
-func new_run() -> void:
-	floor_num = 1
-	gold = 0
-	max_hp = 6
-	hp = max_hp
-	kills = 0
-	run_seed = randi()
-
-
-## Same seed + floor always builds the same floor, so a run can be replayed.
-func floor_seed() -> int:
-	return hash("%d:%d" % [run_seed, floor_num])
-
-
-func start_run() -> void:
-	new_run()
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
-
-
-func next_floor() -> void:
-	floor_num += 1
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
-
-
-func to_title() -> void:
-	get_tree().change_scene_to_file("res://scenes/title.tscn")
-
-
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT])
@@ -84,7 +220,9 @@ func _setup_input() -> void:
 	_bind("attack", [KEY_J, KEY_SPACE], [JOY_BUTTON_X])
 	_bind("interact", [KEY_E, KEY_K], [JOY_BUTTON_A])
 	_bind("run", [KEY_SHIFT], [JOY_BUTTON_RIGHT_SHOULDER])
-	_bind("confirm", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_START, JOY_BUTTON_A])
+	_bind("confirm", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_START])
+	_bind("bag", [KEY_I, KEY_TAB], [JOY_BUTTON_Y])
+	_bind("cancel", [KEY_ESCAPE, KEY_BACKSPACE], [JOY_BUTTON_B])
 	_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)

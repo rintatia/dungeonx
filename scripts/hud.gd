@@ -1,70 +1,127 @@
 extends Node2D
-## Pixel HUD: hearts, gold, floor number, toasts, death screen, screen fades.
+## Pixel HUD: status bar (level, HP, EXP), gold, floor and theme, boss bar,
+## bag button, announcements, toasts, death screen and fades.
 
-const VIEW := Vector2(480, 270)
+signal bag_pressed
+
+const VIEW := Vector2(480, 288)
+const BAG_RECT := Rect2(452, 26, 22, 20)
 
 var toast_text := ""
 var toast_time := 0.0
 var big_text := ""
+var big_sub := ""
 var big_time := 0.0
 var dead := false
+var death_info := {}
 var fade := 0.0
+var hurt_flash := 0.0
+var boss: Node2D
 var _gold_icon: AtlasTexture
+var _bag_icon: AtlasTexture
 var _blink := 0.0
 
 
 func _ready() -> void:
 	_gold_icon = SpriteLib.prop("gold_m")
+	_bag_icon = SpriteLib.prop("pot_brown_s")
 
 
 func _process(delta: float) -> void:
 	_blink += delta
-	if toast_time > 0.0:
-		toast_time -= delta
-	if big_time > 0.0:
-		big_time -= delta
+	toast_time = maxf(0.0, toast_time - delta)
+	big_time = maxf(0.0, big_time - delta)
+	hurt_flash = maxf(0.0, hurt_flash - delta * 3.0)
+	if boss and not is_instance_valid(boss):
+		boss = null
 	queue_redraw()
 
 
-func toast(text: String, time := 1.6) -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	if dead or not (event is InputEventMouseButton and event.pressed):
+		return
+	if BAG_RECT.grow(4).has_point(event.position):
+		bag_pressed.emit()
+		get_viewport().set_input_as_handled()
+
+
+func toast(text: String, time := 1.8) -> void:
 	toast_text = text
 	toast_time = time
 
 
-func announce(text: String, time := 2.2) -> void:
+func announce(text: String, sub := "", time := 2.4) -> void:
 	big_text = text
+	big_sub = sub
 	big_time = time
 
 
+func _bar(r: Rect2, k: float, fill: Color, back := Color("1c1828")) -> void:
+	draw_rect(r.grow(1), Color("0c0a12"))
+	draw_rect(r, back)
+	if k > 0.0:
+		var w := maxf(1.0, roundf(r.size.x * clampf(k, 0.0, 1.0)))
+		draw_rect(Rect2(r.position, Vector2(w, r.size.y)), fill)
+		draw_rect(Rect2(r.position, Vector2(w, 1)), fill.lightened(0.35))
+
+
 func _draw() -> void:
-	# hearts
-	var hearts := int(ceil(Game.max_hp / 2.0))
-	for i in hearts:
-		var fill := clampi(Game.hp - i * 2, 0, 2)
-		PixelFont.draw_heart(self, Vector2(6 + i * 10, 6), fill)
-	# gold
-	draw_texture(_gold_icon, Vector2(6, 17))
-	PixelFont.draw(self, str(Game.gold), Vector2(19, 18), 1, Color("ffd55a"))
-	# floor
+	# status panel
+	draw_rect(Rect2(3, 3, 122, 30), Color(0.04, 0.03, 0.07, 0.55))
+	PixelFont.draw(self, "LV", Vector2(7, 7), 1, Color("8f97b5"))
+	PixelFont.draw(self, str(Game.level), Vector2(7, 14), 2, Color("ffd55a"))
+	_bar(Rect2(28, 6, 92, 9), float(Game.hp) / Game.max_hp, Color("d8394c"))
+	PixelFont.draw(self, "HP %d/%d" % [Game.hp, Game.max_hp], Vector2(31, 8), 1, Color.WHITE)
+	_bar(Rect2(28, 19, 92, 4), float(Game.xp) / Game.exp_needed(), Color("5ac8f0"))
+	PixelFont.draw(self, "EXP %d/%d" % [Game.xp, Game.exp_needed()], Vector2(28, 26), 1, Color("9fd8f0"))
+	draw_texture(_gold_icon, Vector2(5, 37))
+	PixelFont.draw(self, str(Game.gold), Vector2(18, 38), 1, Color("ffd55a"))
+
+	# floor + theme, top right
 	var ft := "FLOOR %d" % Game.floor_num
-	PixelFont.draw(self, ft, Vector2(VIEW.x - 6 - PixelFont.width(ft), 6), 1, Color("c9d1e8"))
+	PixelFont.draw(self, ft, Vector2(VIEW.x - 6 - PixelFont.width(ft, 1), 6), 1, Color("e6eaf6"))
+	var th: String = MobDB.theme(Game.floor_num).name
+	PixelFont.draw(self, th, Vector2(VIEW.x - 6 - PixelFont.width(th), 14), 1, Color("8f97b5"))
+	# bag button
+	draw_rect(BAG_RECT, Color(0.06, 0.05, 0.1, 0.75))
+	draw_rect(BAG_RECT, Color(1, 1, 1, 0.25), false, 1.0)
+	draw_texture(_bag_icon, BAG_RECT.position + Vector2(5, 1))
+	PixelFont.draw(self, "TAS", Vector2(BAG_RECT.position.x + 5, BAG_RECT.end.y + 3), 1, Color("8f97b5"))
+
+	# boss bar
+	if boss and boss.is_alive():
+		var w := 220.0
+		var x := (VIEW.x - w) / 2.0
+		PixelFont.draw_centered(self, boss.display_name, VIEW.x / 2, 34, 1, Color("ff8a96"))
+		_bar(Rect2(x, 42, w, 6), float(boss.hp) / boss.max_hp, Color("c42a40"))
 
 	if toast_time > 0.0:
 		var a := clampf(toast_time / 0.4, 0.0, 1.0)
-		PixelFont.draw_centered(self, toast_text, VIEW.x / 2, VIEW.y - 34, 1, Color(1, 0.9, 0.6, a))
+		PixelFont.draw_centered(self, toast_text, VIEW.x / 2, VIEW.y - 56, 1, Color(1, 0.9, 0.6, a))
 
 	if big_time > 0.0:
 		var a := clampf(big_time / 0.6, 0.0, 1.0)
-		draw_rect(Rect2(0, 92, VIEW.x, 34), Color(0.03, 0.02, 0.06, 0.55 * a))
-		PixelFont.draw_centered(self, big_text, VIEW.x / 2, 100, 3, Color(1, 1, 1, a))
+		draw_rect(Rect2(0, 96, VIEW.x, 46), Color(0.03, 0.02, 0.06, 0.6 * a))
+		PixelFont.draw_centered(self, big_text, VIEW.x / 2, 102, 3, Color(1, 1, 1, a))
+		if big_sub != "":
+			PixelFont.draw_centered(self, big_sub, VIEW.x / 2, 126, 1, Color(0.8, 0.84, 0.95, a))
+
+	if hurt_flash > 0.0:
+		var c := Color(0.8, 0.05, 0.1, 0.35 * hurt_flash)
+		draw_rect(Rect2(0, 0, VIEW.x, 6), c)
+		draw_rect(Rect2(0, VIEW.y - 6, VIEW.x, 6), c)
+		draw_rect(Rect2(0, 0, 6, VIEW.y), c)
+		draw_rect(Rect2(VIEW.x - 6, 0, 6, VIEW.y), c)
 
 	if dead:
-		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.05, 0.0, 0.03, 0.6))
-		PixelFont.draw_centered(self, "YOU DIED", VIEW.x / 2, 86, 4, Color("e8475a"))
-		var stats := "FLOOR %d   GOLD %d   KILLS %d" % [Game.floor_num, Game.gold, Game.kills]
-		PixelFont.draw_centered(self, stats, VIEW.x / 2, 124, 1, Color("c9d1e8"))
+		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.05, 0.0, 0.03, 0.7))
+		PixelFont.draw_centered(self, "KAMU TEWAS", VIEW.x / 2, 82, 4, Color("e8475a"))
+		var info := "HILANG DARI FLOOR %d: %d ITEM DAN %dG" % [death_info.get("floor", 0), death_info.get("lost_items", 0), death_info.get("lost_gold", 0)]
+		PixelFont.draw_centered(self, info, VIEW.x / 2, 122, 1, Color("c9d1e8"))
+		PixelFont.draw_centered(self, "LEVEL DAN ISI TAS LAIN TETAP AMAN", VIEW.x / 2, 132, 1, Color("8f97b5"))
+		PixelFont.draw_centered(self, "BANGKIT DI FLOOR %d" % Game.floor_num, VIEW.x / 2, 148, 2, Color("ffd55a"))
 		if fmod(_blink, 1.0) < 0.65:
-			PixelFont.draw_centered(self, "TAP OR PRESS ENTER" if TouchControls.wanted() else "PRESS ENTER", VIEW.x / 2, 146, 1, Color.WHITE)
+			PixelFont.draw_centered(self, "TAP ATAU ENTER" if TouchControls.wanted() else "TEKAN ENTER", VIEW.x / 2, 172, 1, Color.WHITE)
 
 	if fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.03, 0.02, 0.05, fade))

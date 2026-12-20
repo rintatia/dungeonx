@@ -1,7 +1,9 @@
 extends Node2D
 ## Title screen: pick a hero, press Enter to enter the dungeon.
 
-const VIEW := Vector2(480, 270)
+const VIEW := Vector2(480, 288)
+const BTN_CONT := Rect2(150, 228, 180, 16)
+const BTN_NEW := Rect2(150, 250, 180, 16)
 
 var heroes: Array[AnimatedSprite2D] = []
 var choice := 0
@@ -10,6 +12,11 @@ var _t := 0.0
 
 func _ready() -> void:
 	choice = maxi(0, Game.HEROES.find(Game.hero))
+	if Game.has_save():
+		var f := FileAccess.open(Game.SAVE_PATH, FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text())
+		if typeof(d) == TYPE_DICTIONARY:
+			_save_line = "SIMPANAN: FLOOR %d   LV %d   %dG" % [int(d.get("floor", 1)), int(d.get("level", 1)), int(d.get("gold", 0))]
 	var cm := CanvasModulate.new()
 	cm.color = Color(0.35, 0.32, 0.48)
 	add_child(cm)
@@ -71,17 +78,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pos: Vector2 = event.position
 	for i in heroes.size():
 		if absf(pos.x - heroes[i].position.x) < 30 and pos.y > 110 and pos.y < 205:
-			if choice == i:
-				_start()
 			choice = i
 			return
-	if pos.y >= 205:
+	if Game.has_save() and BTN_CONT.grow(3).has_point(pos):
+		Game.continue_game()
+	elif BTN_NEW.grow(3).has_point(pos) or (not Game.has_save() and BTN_CONT.grow(3).has_point(pos)):
 		_start()
 
 
 func _start() -> void:
 	Game.hero = Game.HEROES[choice]
-	Game.start_run()
+	Game.start_new_game()
 
 
 func _process(delta: float) -> void:
@@ -98,6 +105,11 @@ func _process(delta: float) -> void:
 			heroes[i].play(want)
 	(get_meta("ui") as Node2D).queue_redraw()
 	if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack"):
+		if Game.has_save():
+			Game.continue_game()
+		else:
+			_start()
+	if Input.is_physical_key_pressed(KEY_N) and Game.has_save():
 		_start()
 
 
@@ -105,15 +117,28 @@ func _draw_ui(ui: Node2D) -> void:
 	var bob := roundf(sin(_t * 2.0) * 1.5)
 	PixelFont.draw_centered(ui, "DUNGEONX", VIEW.x / 2 + 2, 34 + bob + 2, 7, Color("2a1f3d"), false)
 	PixelFont.draw_centered(ui, "DUNGEONX", VIEW.x / 2, 34 + bob, 7, Color("f2a23a"), false)
-	PixelFont.draw_centered(ui, "HOW DEEP CAN YOU GO?", VIEW.x / 2, 80, 1, Color("c9d1e8"))
+	PixelFont.draw_centered(ui, "SEBERAPA DALAM KAMU BERANI TURUN?", VIEW.x / 2, 80, 1, Color("c9d1e8"))
 
 	var x := 205.0 + choice * 70.0
 	var ay := 141.0 + roundf(sin(_t * 5.0) * 2.0)
 	PixelFont.draw_centered(ui, "V", x, ay, 1, Color("ffd55a"))
-	PixelFont.draw_centered(ui, "CHOOSE YOUR HERO" if TouchControls.wanted() else "< CHOOSE YOUR HERO >", VIEW.x / 2, 222, 1, Color("8f97b5"))
+	PixelFont.draw_centered(ui, "PILIH HERO", VIEW.x / 2, 204, 1, Color("8f97b5"))
 	var touch := TouchControls.wanted()
-	if fmod(_t, 1.0) < 0.7:
-		PixelFont.draw_centered(ui, "TAP TO START" if touch else "PRESS ENTER", VIEW.x / 2, 236, 2, Color.WHITE)
-	var help := "TAP A HERO TO CHOOSE" if touch else "WASD MOVE   J ATTACK   SHIFT RUN   E OPEN"
-	PixelFont.draw_centered(ui, help, VIEW.x / 2, 258, 1, Color("6c7391"))
-	PixelFont.draw(ui, "V" + ProjectSettings.get_setting("application/config/version", "0"), Vector2(4, 260), 1, Color("4a4f68"), false)
+	var cont := Game.has_save()
+	var first := "LANJUTKAN" if cont else "MULAI"
+	_button(ui, BTN_CONT, first, fmod(_t, 1.0) < 0.7)
+	if cont:
+		_button(ui, BTN_NEW, "PERMAINAN BARU", false)
+		PixelFont.draw_centered(ui, _save_line, VIEW.x / 2, 216, 1, Color("8f97b5"))
+	var help := "TAP HERO UNTUK MEMILIH" if touch else ("ENTER LANJUT   N BARU   PANAH PILIH HERO" if cont else "PANAH PILIH HERO   ENTER MULAI")
+	PixelFont.draw_centered(ui, help, VIEW.x / 2, 276, 1, Color("6c7391"))
+	PixelFont.draw(ui, "V" + Game.VERSION, Vector2(4, 278), 1, Color("4a4f68"), false)
+
+
+func _button(ui: Node2D, r: Rect2, label: String, hot: bool) -> void:
+	ui.draw_rect(r, Color("2a2240") if not hot else Color("3a2f5a"))
+	ui.draw_rect(r, Color("8f6cff"), false, 1.0)
+	PixelFont.draw_centered(ui, label, r.position.x + r.size.x / 2, r.position.y + 5, 1, Color.WHITE)
+
+
+var _save_line := ""

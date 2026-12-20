@@ -1,24 +1,33 @@
 extends Node2D
-## Gold or heart lying on the floor. Pulled toward the player when close.
+## Gold, heart or an item lying on the floor. Pulled toward the player when close.
 
 var level: Node
-var kind := "gold"       # gold, heart
+var kind := "gold"       # gold, heart, item
 var value := 1
+var item_id := ""
 var spr: Sprite2D
 var _t := 0.0
-var _ready_time := 0.35
+var _ready_time := 0.4
 
 
-func setup(k: String, v: int, lvl: Node) -> void:
+func setup(k: String, v: int, lvl: Node, id := "") -> void:
 	kind = k
 	value = v
 	level = lvl
+	item_id = id
 	spr = Sprite2D.new()
-	if kind == "heart":
-		spr.texture = PixelFont.heart_texture()
-	else:
-		spr.texture = SpriteLib.prop("gold_l" if v >= 5 else ("gold_m" if v >= 3 else "gold_s"))
-	spr.offset = Vector2(0, -4)
+	match kind:
+		"heart":
+			spr.texture = PixelFont.heart_texture()
+		"item":
+			spr.texture = ItemDB.icon(id)
+			var rar: int = ItemDB.get_item(id).get("rarity", 0)
+			if rar >= 2:
+				var l := SpriteLib.make_light(ItemDB.RARITY_COLORS[rar], 22, 0.7)
+				add_child(l)
+		_:
+			spr.texture = SpriteLib.prop("gold_l" if v >= 8 else ("gold_m" if v >= 4 else "gold_s"))
+	spr.offset = Vector2(0, -5)
 	add_child(spr)
 	_t = randf() * TAU
 
@@ -32,17 +41,28 @@ func _process(delta: float) -> void:
 	var p: Node2D = level.player
 	if p == null or not p.is_alive():
 		return
-	var d := global_position.distance_to(p.global_position)
 	if kind == "heart" and Game.hp >= Game.max_hp:
 		return
-	if d < 34.0:
-		global_position = global_position.move_toward(p.global_position, (140.0 + (34.0 - d) * 6.0) * delta)
+	var d := global_position.distance_to(p.global_position)
+	if d < 36.0:
+		global_position = global_position.move_toward(p.global_position, (150.0 + (36.0 - d) * 6.0) * delta)
 	if d < 6.0:
-		if kind == "gold":
-			Game.gold += value
-			level.float_text(global_position + Vector2(0, -12), "+%d" % value, Color("ffd55a"))
-		else:
+		_collect(p)
+
+
+func _collect(p: Node2D) -> void:
+	match kind:
+		"gold":
+			Game.add_gold(value)
+			level.float_text(global_position + Vector2(0, -12), "+%dG" % value, Color("ffd55a"))
+		"heart":
 			p.heal(value)
-			level.float_text(global_position + Vector2(0, -12), "+HP", Color("ff8090"))
-		level.hud.queue_redraw()
-		queue_free()
+			level.float_text(global_position + Vector2(0, -12), "+%d HP" % value, Color("ff8090"))
+		"item":
+			Game.add_item(item_id, value)
+			var it := ItemDB.get_item(item_id)
+			level.float_text(global_position + Vector2(0, -12), it.name, ItemDB.RARITY_COLORS[it.rarity])
+			if it.cat == "key":
+				level.on_key_collected(item_id)
+	level.hud.queue_redraw()
+	queue_free()

@@ -41,6 +41,23 @@ static func region(path: String, rect: Rect2) -> AtlasTexture:
 	return at
 
 
+static func region_tex(t: Texture2D, rect: Rect2) -> AtlasTexture:
+	var at := AtlasTexture.new()
+	at.atlas = t
+	at.region = rect
+	return at
+
+
+static var _atlas_data := {}
+
+
+static func atlas_data() -> Dictionary:
+	if _atlas_data.is_empty():
+		var f := FileAccess.open("res://assets/data/atlas.json", FileAccess.READ)
+		_atlas_data = JSON.parse_string(f.get_as_text())
+	return _atlas_data
+
+
 static func prop(name: String) -> AtlasTexture:
 	return region(OBJECTS, PROP[name])
 
@@ -77,19 +94,16 @@ static func hero_frames(hero: String) -> SpriteFrames:
 	return f
 
 
-static func slime_frames(kind: int) -> SpriteFrames:
-	var key := "slime_%d" % kind
+static func mob_frames(id: String) -> SpriteFrames:
+	var key := "mob_" + id
 	if _cache.has(key):
 		return _cache[key]
 	var f := SpriteFrames.new()
 	f.remove_animation("default")
-	var base := "res://assets/enemies/slime%d/" % kind
-	_add_sheet(f, "idle", base + "idle.png", SLIME_DIRS, 8, true)
-	_add_sheet(f, "walk", base + "walk.png", SLIME_DIRS, 10, true)
-	_add_sheet(f, "run", base + "run.png", SLIME_DIRS, 12, true)
-	_add_sheet(f, "attack", base + "attack.png", SLIME_DIRS, 16, false)
-	_add_sheet(f, "hurt", base + "hurt.png", SLIME_DIRS, 14, false)
-	_add_sheet(f, "death", base + "death.png", SLIME_DIRS, 14, false)
+	var base := "res://assets/mobs/%s/" % id
+	var fps := {"idle": 8, "walk": 10, "run": 12, "attack": 14, "hurt": 14, "death": 12}
+	for a in fps:
+		_add_sheet(f, a, base + a + ".png", SLIME_DIRS, fps[a], a in ["idle", "walk", "run"])
 	_cache[key] = f
 	return f
 
@@ -130,21 +144,102 @@ static func chest_frames() -> SpriteFrames:
 
 static var _flash_shader: Shader
 
-## White hit-flash material. Set "flash" between 0 and 1.
-static func flash_material() -> ShaderMaterial:
+## Hit-flash + optional 1px outline (grade aura). Params: flash 0..1, outline colour.
+static func flash_material(outline := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	if _flash_shader == null:
 		_flash_shader = Shader.new()
 		_flash_shader.code = """
 shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 outline : source_color = vec4(0.0);
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
-	COLOR = vec4(mix(c.rgb, vec3(1.0), flash), c.a);
+	c.rgb = mix(c.rgb, vec3(1.0), flash);
+	if (outline.a > 0.0 && c.a < 0.5) {
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		float a = texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a
+			+ texture(TEXTURE, UV + vec2(0.0, px.y)).a + texture(TEXTURE, UV - vec2(0.0, px.y)).a;
+		if (a > 0.6) { c = vec4(outline.rgb, outline.a); }
+	}
+	COLOR = c;
 }
 """
 	var m := ShaderMaterial.new()
 	m.shader = _flash_shader
+	m.set_shader_parameter("outline", outline)
 	return m
+
+
+static var _circles := {}
+
+## Animated magic circle (ellipse seen in 3/4 view), drawn pixel by pixel so it
+## matches the art without needing a sprite sheet. 16 frames, 56x34 each.
+static func magic_circle(color: Color, locked := false) -> SpriteFrames:
+	var key := "%s_%s" % [color.to_html(), locked]
+	if _circles.has(key):
+		return _circles[key]
+	const W := 56
+	const H := 34
+	const N := 16
+	var f := SpriteFrames.new()
+	f.set_animation_speed("default", 10)
+	f.set_animation_loop("default", true)
+	var bright := color.lightened(0.45)
+	var dim := color.darkened(0.35)
+	var dark := Color(0.08, 0.06, 0.12, 1)
+	if locked:
+		bright = Color("ff8a8a")
+		color = Color("d23a4a")
+		dim = Color("6a1a24")
+	var c := Vector2(W / 2.0, H / 2.0)
+	for k in N:
+		var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		var rot := TAU * k / N
+		var plot := func(a: float, r: float, col: Color) -> void:
+			var x := int(round(c.x + cos(a) * r))
+			var y := int(round(c.y + sin(a) * r * 0.58))
+			if x >= 0 and y >= 0 and x < W and y < H:
+				img.set_pixel(x, y, col)
+		# outer double ring
+		for i in 220:
+			var a := TAU * i / 220.0
+			plot.call(a, 26.0, color)
+			plot.call(a, 23.0, dim)
+		# runes between the rings, turning
+		for i in 12:
+			var a := rot + TAU * i / 12.0
+			plot.call(a, 24.5, bright)
+			plot.call(a + 0.06, 24.5, bright if i % 2 == 0 else color)
+		# inner ring
+		for i in 140:
+			plot.call(TAU * i / 140.0, 15.0, color)
+		# hexagram, turning the other way
+		for t in 2:
+			for s in 3:
+				var a0 := -rot * 0.5 + TAU * s / 3.0 + t * PI / 3.0
+				var a1 := a0 + TAU / 3.0
+				var p0 := Vector2(cos(a0), sin(a0)) * 15.0
+				var p1 := Vector2(cos(a1), sin(a1)) * 15.0
+				for j in 24:
+					var p := p0.lerp(p1, j / 23.0)
+					var x := int(round(c.x + p.x))
+					var y := int(round(c.y + p.y * 0.58))
+					if x >= 0 and y >= 0 and x < W and y < H:
+						img.set_pixel(x, y, dim if not locked else color)
+		# glowing core
+		var pulse := 0.5 + 0.5 * sin(TAU * k / N)
+		for dy in range(-2, 3):
+			for dx in range(-3, 4):
+				if abs(dx) + abs(dy) <= 3:
+					img.set_pixel(int(c.x) + dx, int(c.y) + dy, bright.lerp(Color.WHITE, pulse * 0.5) if abs(dx) + abs(dy) <= 1 else color)
+		if locked:  # a bar across: sealed
+			for x in range(int(c.x) - 20, int(c.x) + 21):
+				img.set_pixel(x, int(c.y), dark)
+				img.set_pixel(x, int(c.y) + 1, bright if (x + k) % 6 < 3 else color)
+		f.add_frame("default", ImageTexture.create_from_image(img))
+	_circles[key] = f
+	return f
 
 
 static var _light_tex: Texture2D

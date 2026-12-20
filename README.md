@@ -2,14 +2,17 @@
 
 Game dungeon crawler pixel top-down, floor tanpa batas. Dibuat dengan **Godot 4.5** (renderer GL Compatibility).
 
-## Isi saat ini (Floor 1 dan seterusnya)
+## Isi saat ini (v0.2.0)
 
-- Dungeon procedural: ruangan + koridor, dibuat dari seed, makin besar tiap floor
-- Pilih hero (pria/wanita), gerak 8 arah, lari, serang pedang
-- Slime 3 jenis (hijau, tulang, lava), makin kuat di floor dalam
-- Peti harta, peti kayu/tong/guci yang bisa dihancurkan, koin emas, hati (heal)
-- Jebakan duri berirama, obor dan anglo dengan cahaya, tangga turun ke floor berikutnya
-- HUD pixel (hati, emas, floor), layar mati, kembali ke judul
+- Layar 15:9 (480x288), dungeon procedural tanpa batas, tema berganti tiap 3 floor (5 tema, lalu Tier berikutnya)
+- Lingkaran sihir beranimasi untuk masuk dan keluar; floor kelipatan 3 tersegel sampai bos kalah
+- Bos tiap 3 floor: pasti menjatuhkan kunci floor dan buku elemen
+- 12 jenis mob (slime, orc, vampir, tanaman pemangsa) dengan grade Normal, Elite, Champion, Bos
+- Status bar Level, HP, EXP; naik level memulihkan HP
+- Drop sesuai floor: material mob, bijih, bahan masak, potion, inti elemen
+- Tas tanpa batas dengan tab kategori, detail item, harga jual, dan tombol pakai untuk makanan dan potion
+- Titik tambang kristal, peti, jebakan duri, dekorasi per tema
+- Simpan otomatis tiap masuk floor; mati = kehilangan drop dan emas floor itu, bangkit di checkpoint
 
 ## Kontrol
 
@@ -19,7 +22,8 @@ Game dungeon crawler pixel top-down, floor tanpa batas. Dibuat dengan **Godot 4.
 | Serang | J / Spasi | X |
 | Buka peti | E / K | A |
 | Lari | Shift | RB |
-| Mulai | Enter | Start |
+| Tas | I / Tab | Y |
+| Mulai / lanjut | Enter | Start |
 
 ## Menjalankan
 
@@ -29,8 +33,9 @@ Game dungeon crawler pixel top-down, floor tanpa batas. Dibuat dengan **Godot 4.
    pip install pillow
    python3 tools/build_assets.py /path/ke/folder-pack
    ```
-   Pack yang dipakai: Free 2D Top-Down Pixel Dungeon Asset Pack, Free Slime Mobs Pixel Art Top-Down Sprite Pack,
-   Free Base 4 Direction Male Character Pixel Art, Free Base 4 Direction Female Character Pixel Art.
+   Pack yang dipakai: 2D Top-Down Pixel Dungeon, Slime Mobs, Base 4 Direction Male dan Female Character,
+   Top-Down Orc, Vampire 4 Direction, Predator Plant Mobs, Top-Down Crystals, Pixel Art Plants for Farm,
+   Cursed Land Tileset, Undead Tileset (semua versi gratis CraftPix).
 2. Buka folder ini di Godot 4.5+, tekan F5.
 
 ## Struktur
@@ -42,7 +47,9 @@ scripts/
   dungeon_gen.gd  generator layout floor
   level.gd        bangun tile, prop, musuh, cahaya; hook gameplay
   player.gd       hero
-  slime.gd        musuh slime
+  mob.gd          semua musuh (stat dari data/mob_db.gd)
+  data/           item_db.gd, mob_db.gd (item, mob, grade, tema)
+  bag_ui.gd, magic_circle.gd, gather_node.gd, telegraph.gd
   chest.gd, breakable.gd, pickup.gd, spike_trap.gd
   hud.gd, pixel_font.gd, sprite_lib.gd, title.gd
 tools/
@@ -50,7 +57,7 @@ tools/
   selftest.gd      tes otomatis: godot --headless -- --floor=1 --selftest
 ```
 
-Aturan visual: viewport 480x270, scale integer, filter nearest, grid 16 px, satu palet dari pack dungeon.
+Aturan visual: viewport 480x288, scale integer, filter nearest, grid 16 px, satu palet dari pack dungeon.
 
 ## Alat dev
 
@@ -75,4 +82,5 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.0 | 2 | Inti RPG: 15:9, status bar, grade mob, bos, lingkaran sihir, tema, drop, tas, save, ikon baru |
 | 0.1.0 | 1 | Floor 1+, kontrol sentuh, rilis uji pertama |

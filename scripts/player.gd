@@ -19,7 +19,6 @@ var state := "move"          # move, attack, hurt, dead
 var invuln := 0.0
 var knock := Vector2.ZERO
 var hit_done := false
-var damage := 1
 var spr: AnimatedSprite2D
 var camera: Camera2D
 var light: PointLight2D
@@ -79,7 +78,7 @@ func _physics_process(delta: float) -> void:
 			if not hit_done and spr.frame >= 3:
 				hit_done = true
 				var dir: Vector2 = DIR_VEC[facing]
-				level.player_attack(global_position + Vector2(0, -6) + dir * ATTACK_RANGE, ATTACK_RADIUS, damage, global_position)
+				level.player_attack(global_position + Vector2(0, -6) + dir * ATTACK_RANGE, ATTACK_RADIUS, Game.attack, global_position)
 		"move":
 			_move()
 	move_and_slide()
@@ -124,9 +123,10 @@ func _play(anim: String, restart := false) -> void:
 
 
 func take_damage(amount: int, from: Vector2) -> void:
-	if state == "dead" or invuln > 0.0:
+	if state == "dead" or invuln > 0.0 or get_tree().paused:
 		return
 	Game.hp = maxi(0, Game.hp - amount)
+	level.float_text(global_position + Vector2(0, -30), "-%d" % amount, Color("ff6070"))
 	shake(4.0)
 	level.on_player_hurt()
 	_flash()

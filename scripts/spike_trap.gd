@@ -40,4 +40,4 @@ func _process(delta: float) -> void:
 	if f >= 3 and level.player and level.player.is_alive():
 		var d: Vector2 = level.player.global_position - global_position
 		if absf(d.x) < 8.0 and absf(d.y) < 8.0:
-			level.player.take_damage(1, global_position + Vector2(0, -4))
+			level.player.take_damage(maxi(2, int(3 * MobDB.power(Game.floor_num))), global_position + Vector2(0, -4))

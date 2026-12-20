@@ -43,11 +43,15 @@ func open() -> void:
 	remove_from_group("chest")
 	remove_from_group("breakable")
 	spr.play("default")
-	var amount := randi_range(6, 12) + Game.floor_num * 2
+	var amount := int((randi_range(6, 12) + Game.floor_num * 2) * MobDB.power(Game.floor_num) ** 0.5)
 	level.spawn_gold(global_position + Vector2(0, 6), amount)
-	if randf() < 0.45:
-		level.spawn_heart(global_position + Vector2(0, 8))
-	level.toast("+%d GOLD" % amount)
+	var pool := ItemDB.floor_pool(Game.floor_num, ["ore", "food"])
+	for i in randi_range(1, 2):
+		if not pool.is_empty():
+			level.spawn_item(global_position + Vector2(0, 8), pool[randi() % pool.size()])
+	if randf() < 0.5:
+		level.spawn_item(global_position + Vector2(0, 8), "potion_big" if randf() < 0.2 else "potion_small")
+	level.toast("PETI TERBUKA  +%dG" % amount)
 	var t := create_tween()
 	t.tween_property(light, "energy", 1.4, 0.15)
 	t.tween_property(light, "energy", 0.0, 1.0)
