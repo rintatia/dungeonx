@@ -123,7 +123,7 @@ func _ready() -> void:
 	hud.announce("FLOOR %d" % Game.floor_num, theme.name + ("   TIER %d" % MobDB.tier(Game.floor_num) if MobDB.tier(Game.floor_num) > 1 else ""))
 	var dev := OS.get_cmdline_user_args()
 	if "--openbag" in dev:
-		for id in ["gel_green", "orc_fang", "ore_iron", "ore_gold", "mushroom", "potion_small", "book_earth", "core_dark", "key_crypt", "vamp_cloth"]:
+		for id in ["crypt_bone", "crypt_skull", "sewer_eye", "frost_hand", "forge_chain", "void_egg", "void_eye", "ore_iron", "ore_gold", "mushroom", "potion_small", "book_earth", "core_dark", "key_crypt", "fish_void"]:
 			Game.add_item(id, randi_range(1, 12))
 		bag.show_bag.call_deferred()
 	if "--nearfeature" in dev:
@@ -376,12 +376,7 @@ func _try_dais(r: Rect2i) -> void:
 			ch.position = cell_center(top) + Vector2(0, 6)
 			entities.add_child(ch)
 		else:
-			var pool: Array = []
-			for id in theme.nodes:
-				if ItemDB.floor_pool(Game.floor_num, ["ore"]).has(id):
-					pool.append(id)
-			if pool.is_empty():
-				pool = ["ore_iron"]
+			var pool: Array = theme.nodes
 			var n := NodeScript.new()
 			n.setup(pool[rng.randi() % pool.size()], self)
 			n.position = cell_center(top) + Vector2(0, 6)
@@ -625,12 +620,7 @@ var _mob_cells: Array[Vector2i] = []
 
 
 func _place_nodes() -> void:
-	var ids: Array = []
-	for id in theme.nodes:
-		if ItemDB.floor_pool(Game.floor_num, ["ore"]).has(id):
-			ids.append(id)
-	if ids.is_empty():
-		ids = ["ore_iron"]
+	var ids: Array = theme.nodes
 	var want := rng.randi_range(2, 4)
 	var rooms := gen.rooms.duplicate()
 	_shuffle(rooms)
@@ -882,11 +872,10 @@ func on_mob_killed(m: Node2D) -> void:
 		float_text(player.global_position + Vector2(0, -34), "LEVEL UP!", Color("ffd55a"))
 	var gr: Array = m.info.gold
 	spawn_gold(m.global_position, int(randi_range(gr[0], gr[1]) * g.exp * MobDB.power(Game.floor_num) ** 0.5))
+	var own: Array = theme.loot.get(m.type_id, [theme.loot.values()[0][0], 0.5])
 	for roll in g.rolls:
-		for d in m.info.drops:
-			if randf() < d[1]:
-				spawn_item(m.global_position, d[0])
-				break
+		if randf() < own[1]:
+			spawn_item(m.global_position, own[0])
 		if randf() < 0.18:
 			var pool := ItemDB.floor_pool(Game.floor_num, ["ore", "food"])
 			if not pool.is_empty():
@@ -897,6 +886,7 @@ func on_mob_killed(m: Node2D) -> void:
 		spawn_heart(m.global_position)
 	if m.is_boss():
 		spawn_item(m.global_position, theme.key)
+		spawn_item(m.global_position, theme.trophy)
 		spawn_item(m.global_position, MobDB.boss_book(Game.floor_num))
 		spawn_item(m.global_position, "potion_big")
 		hud.boss = null

@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.8 | 10 | Drop item per tema 3 floor (3 material mob + trofi bos + 2 ore + makanan + ikan + kunci), semua ikon item digambar ulang dan unik, save lama otomatis dikonversi |
 | 0.2.7 | 9 | Shortcut 5 slot, cari item di tas, ikon tas baru, label grade mob, mati tanpa kehilangan item dan bangkit satu floor di atas, floor makin kompleks, kolam dan memancing, platform bertangga |
 | 0.2.6 | 8 | Semua teks dalam game berbahasa Inggris |
 | 0.2.5 | 7 | Tas baru, font Departure Mono, judul blackletter Jacquard, label Pria/Wanita, splash DungeonX, layar loading |

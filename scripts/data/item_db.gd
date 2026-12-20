@@ -13,16 +13,27 @@ const CATEGORIES := {
 
 const ITEMS := {
 	# --- mob materials
-	"gel_green": {"name": "GREEN GEL", "cat": "material", "icon": "gel_green", "rarity": 0, "price": 3, "desc": "LEFT BY GREEN SLIMES. USED IN BREWING."},
-	"gel_bone": {"name": "BONE GEL", "cat": "material", "icon": "gel_bone", "rarity": 0, "price": 5, "desc": "PURPLE GEL FULL OF BONE CHIPS."},
-	"gel_lava": {"name": "LAVA GEL", "cat": "material", "icon": "gel_lava", "rarity": 1, "price": 12, "desc": "STILL WARM. USED FOR FIRE FORGING."},
-	"orc_fang": {"name": "ORC FANG", "cat": "material", "icon": "fang", "rarity": 0, "price": 6, "desc": "A ROUGH FANG FROM AN ORC."},
-	"orc_cloth": {"name": "ORC CLOTH", "cat": "material", "icon": "cloth_brown", "rarity": 0, "price": 4, "desc": "WORN CLOTH, STILL USABLE."},
-	"vamp_fang": {"name": "VAMPIRE FANG", "cat": "material", "icon": "fang_red", "rarity": 1, "price": 14, "desc": "SHARP AND COLD."},
-	"vamp_cloth": {"name": "TORN CLOAK", "cat": "material", "icon": "cloth_red", "rarity": 1, "price": 11, "desc": "A SCRAP OF A NIGHT NOBLE'S CLOAK."},
-	"plant_leaf": {"name": "MAW LEAF", "cat": "material", "icon": "leaf", "rarity": 0, "price": 5, "desc": "A THICK LEAF FROM A PREDATOR PLANT."},
-	"plant_seed": {"name": "VENOM SEED", "cat": "material", "icon": "seed", "rarity": 1, "price": 10, "desc": "DO NOT EAT. USED IN BREWING."},
-	"bone": {"name": "BONE", "cat": "material", "icon": "bone", "rarity": 0, "price": 2, "desc": "A BONE FROM THE DEPTHS OF THE TOMB."},
+	# --- mob materials, one set per theme (3 floors). Trophies drop from the theme boss.
+	"crypt_bone": {"name": "OLD BONE", "cat": "material", "icon": "crypt_bone", "rarity": 0, "price": 3, "desc": "A BONE FROM THE CRYPT FLOOR. USED IN DARK BREWING."},
+	"crypt_skull": {"name": "CRACKED SKULL", "cat": "material", "icon": "crypt_skull", "rarity": 0, "price": 5, "desc": "STILL GRINNING. GROUND INTO BONE DUST."},
+	"crypt_candle": {"name": "TOMB CANDLE", "cat": "material", "icon": "crypt_candle", "rarity": 0, "price": 6, "desc": "BURNS WITH A COLD FLAME THAT NEVER GOES OUT."},
+	"crypt_crown": {"name": "WARDEN'S CROWN", "cat": "material", "icon": "crypt_crown", "rarity": 3, "price": 90, "desc": "TROPHY OF THE TOMB WARDEN. SELLS WELL."},
+	"sewer_spawn": {"name": "TOAD SPAWN", "cat": "material", "icon": "sewer_spawn", "rarity": 0, "price": 7, "desc": "SLIMY EGGS FROM THE DROWNED SEWERS."},
+	"sewer_pod": {"name": "SPORE POD", "cat": "material", "icon": "sewer_pod", "rarity": 1, "price": 9, "desc": "BURSTS INTO SPORES WHEN SQUEEZED."},
+	"sewer_eye": {"name": "WATCHER EYE", "cat": "material", "icon": "sewer_eye", "rarity": 1, "price": 11, "desc": "IT KEEPS LOOKING AT YOU."},
+	"sewer_bloom": {"name": "BLOOM HEART", "cat": "material", "icon": "sewer_bloom", "rarity": 3, "price": 120, "desc": "TROPHY OF THE BLOOM QUEEN. STILL BEATING."},
+	"frost_hand": {"name": "FROZEN HAND", "cat": "material", "icon": "frost_hand", "rarity": 1, "price": 14, "desc": "A HAND FROZEN SOLID. IT TWITCHES."},
+	"frost_tusk": {"name": "ICE TUSK", "cat": "material", "icon": "frost_tusk", "rarity": 1, "price": 16, "desc": "AN ORC TUSK COVERED IN OLD ICE."},
+	"frost_shard": {"name": "RIME SHARD", "cat": "material", "icon": "frost_shard", "rarity": 1, "price": 13, "desc": "A SHARD OF ICE THAT NEVER MELTS."},
+	"frost_heart": {"name": "FROST HEART", "cat": "material", "icon": "frost_heart", "rarity": 3, "price": 150, "desc": "TROPHY OF THE FROST KING. COLD AS THE GRAVE."},
+	"forge_slag": {"name": "MOLTEN SLAG", "cat": "material", "icon": "forge_slag", "rarity": 1, "price": 18, "desc": "COOLED ROCK WITH A FIRE STILL INSIDE."},
+	"forge_horn": {"name": "BURNT HORN", "cat": "material", "icon": "forge_horn", "rarity": 2, "price": 22, "desc": "A HORN BLACKENED BY THE FORGE."},
+	"forge_chain": {"name": "BROKEN CHAIN", "cat": "material", "icon": "forge_chain", "rarity": 2, "price": 20, "desc": "SLAVE CHAIN FROM THE MOLTEN FORGE. GOOD IRON."},
+	"forge_ember": {"name": "KING'S EMBER", "cat": "material", "icon": "forge_ember", "rarity": 3, "price": 180, "desc": "TROPHY OF THE MAGMA KING. NEVER COOLS."},
+	"void_egg": {"name": "VOID EGG", "cat": "material", "icon": "void_egg", "rarity": 2, "price": 28, "desc": "SOMETHING MOVES INSIDE."},
+	"void_pod": {"name": "MANY-EYE POD", "cat": "material", "icon": "void_pod", "rarity": 2, "price": 26, "desc": "EVERY EYE BLINKS AT A DIFFERENT TIME."},
+	"void_thorn": {"name": "BLACK THORN", "cat": "material", "icon": "void_thorn", "rarity": 2, "price": 24, "desc": "A THORN THAT DRINKS LIGHT."},
+	"void_eye": {"name": "PRIEST'S EYE", "cat": "material", "icon": "void_eye", "rarity": 4, "price": 220, "desc": "TROPHY OF THE VOID PRIEST. IT STILL SEES."},
 	# --- element cores (rare, elite+)
 	"core_fire": {"name": "FIRE CORE", "cat": "core", "icon": "core_fire", "rarity": 2, "price": 40, "desc": "A FIRE ELEMENT CORE FOR ELEMENT FORGING."},
 	"core_water": {"name": "WATER CORE", "cat": "core", "icon": "core_water", "rarity": 2, "price": 40, "desc": "A WATER ELEMENT CORE FOR ELEMENT FORGING."},
@@ -63,11 +74,11 @@ const ITEMS := {
 	"potion_big": {"name": "LARGE POTION", "cat": "potion", "icon": "potion_big", "rarity": 1, "price": 30, "heal": 60, "desc": "RESTORES 60 HP."},
 	"antidote": {"name": "ANTIDOTE", "cat": "potion", "icon": "potion_green", "rarity": 0, "price": 8, "heal": 5, "desc": "CURES POISON. +5 HP."},
 	# --- boss keys (one per theme, opens the locked exit circle)
-	"key_crypt": {"name": "TOMB KEY", "cat": "key", "icon": "key", "rarity": 2, "price": 50, "desc": "BREAKS THE SEAL ON THE TOMB BOSS FLOOR."},
-	"key_sewer": {"name": "MOSS KEY", "cat": "key", "icon": "key", "rarity": 2, "price": 80, "desc": "BREAKS THE SEAL ON THE SEWER BOSS FLOOR."},
-	"key_frost": {"name": "FROST KEY", "cat": "key", "icon": "key", "rarity": 2, "price": 110, "desc": "BREAKS THE SEAL ON THE FROST BOSS FLOOR."},
-	"key_forge": {"name": "EMBER KEY", "cat": "key", "icon": "key", "rarity": 3, "price": 140, "desc": "BREAKS THE SEAL ON THE FORGE BOSS FLOOR."},
-	"key_void": {"name": "VOID KEY", "cat": "key", "icon": "key", "rarity": 3, "price": 170, "desc": "BREAKS THE SEAL ON THE VOID BOSS FLOOR."},
+	"key_crypt": {"name": "TOMB KEY", "cat": "key", "icon": "key_crypt", "rarity": 2, "price": 50, "desc": "BREAKS THE SEAL ON THE TOMB BOSS FLOOR."},
+	"key_sewer": {"name": "MOSS KEY", "cat": "key", "icon": "key_sewer", "rarity": 2, "price": 80, "desc": "BREAKS THE SEAL ON THE SEWER BOSS FLOOR."},
+	"key_frost": {"name": "FROST KEY", "cat": "key", "icon": "key_frost", "rarity": 2, "price": 110, "desc": "BREAKS THE SEAL ON THE FROST BOSS FLOOR."},
+	"key_forge": {"name": "EMBER KEY", "cat": "key", "icon": "key_forge", "rarity": 3, "price": 140, "desc": "BREAKS THE SEAL ON THE FORGE BOSS FLOOR."},
+	"key_void": {"name": "VOID KEY", "cat": "key", "icon": "key_void", "rarity": 3, "price": 170, "desc": "BREAKS THE SEAL ON THE VOID BOSS FLOOR."},
 	# --- element books (bosses, always)
 	"book_fire": {"name": "BOOK OF FIRE", "cat": "book", "icon": "book_fire", "rarity": 3, "price": 200, "desc": "FIRE ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
 	"book_water": {"name": "BOOK OF WATER", "cat": "book", "icon": "book_water", "rarity": 3, "price": 200, "desc": "WATER ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
@@ -103,14 +114,19 @@ static func sell_price(id: String) -> int:
 	return int(get_item(id).get("price", 1))
 
 
-## Floor loot that can drop anywhere on this floor (ores and ingredients).
+## Floor loot of this floor's theme (its ores and its foods).
 static func floor_pool(floor_num: int, cats: Array) -> Array[String]:
+	var t := MobDB.theme(floor_num)
 	var out: Array[String] = []
-	for id in ITEMS:
-		var it: Dictionary = ITEMS[id]
-		if not cats.has(it.cat) or not it.has("floor"):
-			continue
-		var fr: Array = it.floor
-		if floor_num >= fr[0] and (fr[1] == 0 or floor_num <= fr[1]):
+	for id in t.nodes + t.foods:
+		if ITEMS.has(id) and cats.has(ITEMS[id].cat):
 			out.append(id)
 	return out
+
+
+## Old saves held items that were replaced by per-theme ones.
+const RENAMED := {
+	"gel_green": "sewer_spawn", "gel_bone": "crypt_skull", "gel_lava": "forge_slag", "orc_fang": "frost_tusk",
+	"orc_cloth": "crypt_candle", "vamp_fang": "frost_hand", "vamp_cloth": "void_thorn", "plant_leaf": "sewer_eye",
+	"plant_seed": "sewer_pod", "bone": "crypt_bone",
+}

@@ -215,55 +215,11 @@ def build_mobs(raw):
         json.dump(info, f, indent=1)
 
 
-# --- 12x12 hand-drawn icon shapes, recoloured per item -------------------------
-OUT = (20, 15, 30, 255)
-SHAPES = {
-    "potion": ["....####....", "....#ww#....", ".....##.....", "....#cc#....", "...#cccc#...", "..#ccllcc#..",
-               "..#cllccc#..", "..#cccccc#..", "..#dccccd#..", "...#dddd#...", "....####....", "............"],
-    "book": ["............", "..#########.", "..#cccccc##.", "..#cllccc#w#", "..#ccsscc#w#", "..#csccsc#w#",
-             "..#ccsscc#w#", "..#cccccc#w#", "..#dddddd#w#", "..#########.", "............", "............"],
-    "gel": ["............", "............", ".....###....", "...##ccl#...", "..#ccccll#..", "..#cccccc#..",
-            ".#cccccccd#.", ".#ccccccdd#.", "..##dddd##..", "....####....", "............", "............"],
-    "fang": ["............", "...######...", "..#wwwwww#..", "..#wwwwwl#..", "...#wwwl#...", "...#wwl#....",
-             "....#wl#....", "....#w#.....", ".....#......", "............", "............", "............"],
-    "leaf": ["........##..", ".......#cc#.", "......#cllc#", ".....#clcc#.", "....#clcc#..", "...#cccc#...",
-             "..#ccdd#....", "..#cdd#.....", ".#d##.......", "#d#.........", "............", "............"],
-    "cloth": ["............", "..########..", ".#cccccccc#.", ".#cllccccc#.", ".#cccccdcc#.", ".#ccccccdc#.",
-              ".#cdcccccc#.", "..#ccc#ccc#.", "...#c#.#c#..", "....#...#...", "............", "............"],
-    "orb": ["............", "............", "....####....", "...#llcc#...", "..#lccccd#..", "..#ccccdd#..",
-            "..#cccddd#..", "...#cddd#...", "....####....", "............", "............", "............"],
-    "fish": ["............", "............", "...#####....", "..#llccc#.#.", ".#lc#cccc#c#", "#cccccccccc#",
-             ".#ccccddd#c#", "..#ddddd#.#.", "...#####....", "............", "............", "............"],
-    "seed": ["............", "............", "............", ".....##.....", "....#cl#....", "...#cccc#...",
-             "...#ccdd#...", "....#dd#....", ".....##.....", "............", "............", "............"],
-}
-
-
-def _shade(c, k):
-    return tuple(max(0, min(255, int(v * k))) for v in c[:3]) + (255,)
-
-
-def _shape_icon(shape, color, extra=(235, 225, 200)):
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    rows = SHAPES[shape]
-    col = {"#": OUT, "c": color + (255,), "l": _shade(color, 1.45), "d": _shade(color, 0.62),
-           "w": extra + (255,), "s": _shade(color, 1.8)}
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch != ".":
-                img.putpixel((x + 2, y + 2), col[ch])
-    return img
-
-
 def _crop_center(img, box):
     c = img.crop(box)
     out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     out.alpha_composite(c, ((16 - c.width) // 2, (16 - c.height) // 2))
     return out
-
-
-ELEMENT_COLORS = {"fire": (226, 84, 46), "water": (64, 132, 224), "earth": (150, 112, 62),
-                  "wind": (120, 206, 150), "light": (240, 214, 110), "dark": (128, 72, 176)}
 
 
 def build_icons(raw):
@@ -291,27 +247,14 @@ def build_icons(raw):
     }
     for k, b in food_boxes.items():
         add(k, _crop_center(supp, b))
-    add("key", _crop_center(objs, (50, 0, 62, 8)))
-
-    add("gel_green", _shape_icon("gel", (92, 196, 140)))
-    add("gel_bone", _shape_icon("gel", (126, 120, 210)))
-    add("gel_lava", _shape_icon("gel", (226, 110, 46)))
-    add("fang", _shape_icon("fang", (230, 220, 200)))
-    add("fang_red", _shape_icon("fang", (230, 220, 200), (232, 196, 196)))
-    add("cloth_brown", _shape_icon("cloth", (126, 92, 62)))
-    add("cloth_red", _shape_icon("cloth", (160, 42, 52)))
-    add("leaf", _shape_icon("leaf", (84, 168, 72)))
-    add("seed", _shape_icon("seed", (150, 70, 170)))
-    add("bone", _shape_icon("fang", (220, 214, 190)))
-    for fid, fc in (("fish_cave", (120, 140, 170)), ("fish_moss", (96, 160, 110)), ("fish_frost", (150, 210, 240)),
-                    ("fish_ember", (236, 120, 60)), ("fish_void", (150, 90, 200)), ("fish_gold", (246, 200, 70))):
-        add(fid, _shape_icon("fish", fc))
-    add("potion_red", _shape_icon("potion", (214, 52, 70)))
-    add("potion_big", _shape_icon("potion", (240, 90, 120)))
-    add("potion_green", _shape_icon("potion", (80, 190, 90)))
-    for el, c in ELEMENT_COLORS.items():
-        add("book_" + el, _shape_icon("book", c))
-        add("core_" + el, _shape_icon("orb", c))
+    add("key_crypt", _crop_center(objs, (50, 0, 62, 8)))
+    undead = Image.open(os.path.join(raw, "free-undead-tileset-top-down-pixel-art", "PNG", "Objects.png")).convert("RGBA")
+    add("crypt_skull", _crop_center(undead, (288, 689, 303, 702)))
+    # Everything else is hand-drawn in the same style, one design per item.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import item_art
+    for k, im in item_art.draw_all().items():
+        add(k, im)
 
     names = list(icons.keys())
     cols = 16

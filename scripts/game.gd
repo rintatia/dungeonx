@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.7"
+const VERSION := "0.2.8"
 
 var hero := "male"
 var floor_num := 1
@@ -306,8 +306,9 @@ func load_save() -> bool:
 	bag = {}
 	var b: Dictionary = d.get("bag", {})
 	for k in b:
-		if ItemDB.ITEMS.has(k):
-			bag[k] = int(b[k])
+		var id: String = ItemDB.RENAMED.get(k, k)
+		if ItemDB.ITEMS.has(id):
+			bag[id] = bag.get(id, 0) + int(b[k])
 	return true
 
 

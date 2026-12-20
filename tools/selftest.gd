@@ -248,6 +248,32 @@ func run(tree: SceneTree) -> void:
 	_check("some floor has a pool", found_pond)
 	_check("some floor has a raised platform", found_dais)
 
+	# every theme has its own drops, and every item its own icon
+	var seen := {}
+	var unique := true
+	for t in MobDB.THEMES:
+		var ids: Array = [t.trophy] + t.nodes + t.foods
+		for k in t.loot:
+			if not ids.has(t.loot[k][0]):
+				ids.append(t.loot[k][0])
+		for id in ids:
+			if seen.has(id) or not ItemDB.ITEMS.has(id):
+				unique = false
+			seen[id] = true
+		_check("theme %s mobs all have loot" % t.id, t.mobs.all(func(m): return t.loot.has(m)))
+	_check("theme drops never repeat", unique)
+	var icons := {}
+	for id in ItemDB.ITEMS:
+		var ic: String = ItemDB.ITEMS[id].icon
+		if icons.has(ic):
+			unique = false
+		icons[ic] = true
+	_check("every item has its own icon", unique)
+	Game.bag = {"gel_green": 2}
+	Game.save()
+	Game.load_save()
+	_check("old items migrate", Game.bag.get("sewer_spawn", 0) == 2)
+
 	# save code round trip (survives uninstall)
 	Game.save()
 	var code := Game.export_code()
