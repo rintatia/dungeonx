@@ -1,0 +1,128 @@
+class_name TouchControls
+extends Node2D
+## On-screen controls for phones: floating joystick on the left half,
+## ATTACK / OPEN / RUN buttons on the right. Drives the same input actions
+## as the keyboard, so gameplay code does not care where input comes from.
+
+const VIEW := Vector2(480, 270)
+const STICK_R := 26.0
+const BUTTONS := {
+	"attack": {"pos": Vector2(436, 222), "r": 22.0, "label": "ATK"},
+	"interact": {"pos": Vector2(388, 242), "r": 14.0, "label": "OPEN"},
+	"run": {"pos": Vector2(444, 172), "r": 13.0, "label": "RUN"},
+}
+
+var stick_touch := -1
+var stick_base := Vector2.ZERO
+var stick_pos := Vector2.ZERO
+var button_touch := {}        # touch index -> action
+var run_on := false
+
+
+static func wanted() -> bool:
+	return OS.has_feature("mobile") or DisplayServer.is_touchscreen_available() or "--touch" in OS.get_cmdline_user_args()
+
+
+func _ready() -> void:
+	z_index = 100
+	visible = wanted()
+	set_process_input(visible)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var pos := _to_view(event.position)
+		if event.pressed:
+			var hit := _button_at(pos)
+			if hit != "":
+				button_touch[event.index] = hit
+				if hit == "run":
+					run_on = not run_on
+					if run_on:
+						Input.action_press("run")
+					else:
+						Input.action_release("run")
+				else:
+					Input.action_press(hit)
+			elif pos.x < VIEW.x * 0.55 and stick_touch == -1:
+				stick_touch = event.index
+				stick_base = pos
+				stick_pos = pos
+		else:
+			if event.index == stick_touch:
+				stick_touch = -1
+				_apply_stick(Vector2.ZERO)
+			if button_touch.has(event.index):
+				var a: String = button_touch[event.index]
+				if a != "run":
+					Input.action_release(a)
+				button_touch.erase(event.index)
+		queue_redraw()
+	elif event is InputEventScreenDrag and event.index == stick_touch:
+		stick_pos = _to_view(event.position)
+		var d := stick_pos - stick_base
+		if d.length() > STICK_R:
+			stick_base = stick_pos - d.normalized() * STICK_R   # base follows the thumb
+		_apply_stick((stick_pos - stick_base) / STICK_R)
+		queue_redraw()
+
+
+func _to_view(p: Vector2) -> Vector2:
+	return p
+
+
+func _button_at(p: Vector2) -> String:
+	for a in BUTTONS:
+		var b: Dictionary = BUTTONS[a]
+		if p.distance_to(b.pos) <= b.r + 6.0:
+			return a
+	return ""
+
+
+func _apply_stick(v: Vector2) -> void:
+	if v.length() < 0.2:
+		v = Vector2.ZERO
+	v = v.limit_length(1.0)
+	_set_axis("move_right", maxf(v.x, 0.0))
+	_set_axis("move_left", maxf(-v.x, 0.0))
+	_set_axis("move_down", maxf(v.y, 0.0))
+	_set_axis("move_up", maxf(-v.y, 0.0))
+
+
+func _set_axis(action: String, s: float) -> void:
+	if s > 0.0:
+		Input.action_press(action, s)
+	else:
+		Input.action_release(action)
+
+
+func release_all() -> void:
+	_apply_stick(Vector2.ZERO)
+	for a in ["attack", "interact", "run"]:
+		Input.action_release(a)
+	stick_touch = -1
+	button_touch.clear()
+	run_on = false
+
+
+func _exit_tree() -> void:
+	release_all()
+
+
+func _draw() -> void:
+	var ring := Color(1, 1, 1, 0.22)
+	var fill := Color(0.08, 0.07, 0.12, 0.35)
+	if stick_touch != -1:
+		draw_circle(stick_base, STICK_R + 4, fill)
+		draw_arc(stick_base, STICK_R + 4, 0, TAU, 32, ring, 1.0)
+		draw_circle(stick_pos, 10, Color(1, 1, 1, 0.35))
+	else:
+		var hint := Vector2(70, 205)
+		draw_arc(hint, STICK_R + 4, 0, TAU, 32, Color(1, 1, 1, 0.12), 1.0)
+		draw_circle(hint, 9, Color(1, 1, 1, 0.12))
+	for a in BUTTONS:
+		var b: Dictionary = BUTTONS[a]
+		var down: bool = a in button_touch.values() or (a == "run" and run_on)
+		draw_circle(b.pos, b.r, Color(0.95, 0.63, 0.23, 0.55) if down else fill)
+		draw_arc(b.pos, b.r, 0, TAU, 32, Color(1, 0.85, 0.5, 0.5) if down else ring, 1.0)
+		PixelFont.draw_centered(self, b.label, b.pos.x, b.pos.y - 2, 1, Color(1, 1, 1, 0.85))

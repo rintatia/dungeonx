@@ -64,7 +64,7 @@ func _draw() -> void:
 		var stats := "FLOOR %d   GOLD %d   KILLS %d" % [Game.floor_num, Game.gold, Game.kills]
 		PixelFont.draw_centered(self, stats, VIEW.x / 2, 124, 1, Color("c9d1e8"))
 		if fmod(_blink, 1.0) < 0.65:
-			PixelFont.draw_centered(self, "PRESS ENTER", VIEW.x / 2, 146, 1, Color.WHITE)
+			PixelFont.draw_centered(self, "TAP OR PRESS ENTER" if TouchControls.wanted() else "PRESS ENTER", VIEW.x / 2, 146, 1, Color.WHITE)
 
 	if fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.03, 0.02, 0.05, fade))

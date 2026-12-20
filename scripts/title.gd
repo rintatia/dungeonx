@@ -65,6 +65,25 @@ func _ready() -> void:
 	set_meta("ui", ui)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	var pos: Vector2 = event.position
+	for i in heroes.size():
+		if absf(pos.x - heroes[i].position.x) < 30 and pos.y > 110 and pos.y < 205:
+			if choice == i:
+				_start()
+			choice = i
+			return
+	if pos.y >= 205:
+		_start()
+
+
+func _start() -> void:
+	Game.hero = Game.HEROES[choice]
+	Game.start_run()
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if Input.is_action_just_pressed("move_left"):
@@ -79,8 +98,7 @@ func _process(delta: float) -> void:
 			heroes[i].play(want)
 	(get_meta("ui") as Node2D).queue_redraw()
 	if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack"):
-		Game.hero = Game.HEROES[choice]
-		Game.start_run()
+		_start()
 
 
 func _draw_ui(ui: Node2D) -> void:
@@ -92,7 +110,10 @@ func _draw_ui(ui: Node2D) -> void:
 	var x := 205.0 + choice * 70.0
 	var ay := 141.0 + roundf(sin(_t * 5.0) * 2.0)
 	PixelFont.draw_centered(ui, "V", x, ay, 1, Color("ffd55a"))
-	PixelFont.draw_centered(ui, "< CHOOSE YOUR HERO >", VIEW.x / 2, 222, 1, Color("8f97b5"))
+	PixelFont.draw_centered(ui, "CHOOSE YOUR HERO" if TouchControls.wanted() else "< CHOOSE YOUR HERO >", VIEW.x / 2, 222, 1, Color("8f97b5"))
+	var touch := TouchControls.wanted()
 	if fmod(_t, 1.0) < 0.7:
-		PixelFont.draw_centered(ui, "PRESS ENTER", VIEW.x / 2, 236, 2, Color.WHITE)
-	PixelFont.draw_centered(ui, "WASD MOVE   J ATTACK   SHIFT RUN   E OPEN", VIEW.x / 2, 258, 1, Color("6c7391"))
+		PixelFont.draw_centered(ui, "TAP TO START" if touch else "PRESS ENTER", VIEW.x / 2, 236, 2, Color.WHITE)
+	var help := "TAP A HERO TO CHOOSE" if touch else "WASD MOVE   J ATTACK   SHIFT RUN   E OPEN"
+	PixelFont.draw_centered(ui, help, VIEW.x / 2, 258, 1, Color("6c7391"))
+	PixelFont.draw(ui, "V" + ProjectSettings.get_setting("application/config/version", "0"), Vector2(4, 260), 1, Color("4a4f68"), false)

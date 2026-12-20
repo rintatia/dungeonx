@@ -17,6 +17,7 @@ const TrapScript := preload("res://scripts/spike_trap.gd")
 const FlickerScript := preload("res://scripts/flicker_light.gd")
 const FloatTextScript := preload("res://scripts/float_text.gd")
 const HudScript := preload("res://scripts/hud.gd")
+const TouchScript := preload("res://scripts/touch_controls.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -32,6 +33,12 @@ var _solid := {}               # Vector2i -> true where something blocks walking
 var wall_decor: Node2D
 var _leaving := false
 var _hitstop := 0.0
+var _tapped := false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if hud and hud.dead and event is InputEventMouseButton and event.pressed:
+		_tapped = true
 
 
 func _ready() -> void:
@@ -63,6 +70,8 @@ func _ready() -> void:
 	add_child(layer)
 	hud = HudScript.new()
 	layer.add_child(hud)
+	var touch := TouchScript.new()
+	layer.add_child(touch)
 
 	_spawn_player()
 	_place_exit()
@@ -436,7 +445,7 @@ func _process(delta: float) -> void:
 		return
 	if player.is_alive() and player.global_position.distance_to(exit_pos + Vector2(0, 2)) < 9.0:
 		_descend()
-	if hud.dead and Input.is_action_just_pressed("confirm"):
+	if hud.dead and (Input.is_action_just_pressed("confirm") or _tapped):
 		Engine.time_scale = 1.0
 		Game.to_title()
 

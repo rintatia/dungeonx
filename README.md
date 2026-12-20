@@ -57,3 +57,22 @@ Aturan visual: viewport 480x270, scale integer, filter nearest, grid 16 px, satu
 - `godot -- --floor=3 --seed=42` langsung masuk floor 3
 - `godot -- --floor=1 --overview --shot=peta.png` screenshot seluruh peta
 - `godot --headless -- --floor=1 --selftest` tes serang, peti, emas, jebakan, tangga, mati
+
+## Build APK release (Android)
+
+Versi ada di dua tempat dan harus diubah bersamaan setiap rilis:
+`project.godot` → `config/version`, dan `export_presets.cfg` → `version/name` + `version/code` (naikkan +1 tiap build).
+Nama file: `build/DungeonX-v<versi>-build<code>-release.apk`.
+
+Keystore release tidak disimpan di repo. Isi lewat environment variable lalu ekspor:
+```
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/dungeonx-release.keystore
+export GODOT_ANDROID_KEYSTORE_RELEASE_USER=dungeonx
+export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=...
+godot --headless --export-release "Android" build/DungeonX-v0.1.0-build1-release.apk
+```
+Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update.
+
+| Versi | Build | Isi |
+|---|---|---|
+| 0.1.0 | 1 | Floor 1+, kontrol sentuh, rilis uji pertama |

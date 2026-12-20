@@ -12,6 +12,7 @@ config_version=5
 
 config/name="DungeonX"
 config/description="Endless top-down pixel dungeon crawler."
+config/version="0.1.0"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -28,6 +29,7 @@ window/size/window_width_override=1440
 window/size/window_height_override=810
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+window/handheld/orientation=4
 
 [rendering]
 
@@ -36,4 +38,5 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.0784, 0.0706, 0.1137, 1)
