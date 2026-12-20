@@ -3,7 +3,7 @@ extends Node
 
 const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
-const VERSION := "0.2.1"
+const VERSION := "0.2.2"
 
 var hero := "male"
 var floor_num := 1
@@ -22,6 +22,10 @@ var max_hp: int:
 var attack: int:
 	get:
 		return 4 + int((level - 1) * 1.5)
+
+var arrive_from := "above"   # "above" = came down (start at entry circle), "below" = came back up
+var visited := {}            # floor -> true, chests stay empty on a revisit
+var cleared := {}            # boss floor -> true, boss gone and seal open on a revisit
 
 # what was picked up on the current floor; lost on death
 var floor_loot := {}
@@ -45,6 +49,9 @@ func new_run() -> void:
 	gold = 0
 	kills = 0
 	bag = {}
+	visited = {}
+	cleared = {}
+	arrive_from = "above"
 	run_seed = randi()
 
 
@@ -113,10 +120,28 @@ func continue_game() -> void:
 
 
 func next_floor() -> void:
+	visited[floor_num] = true
 	if MobDB.is_boss_floor(floor_num):
-		checkpoint = floor_num + 1
+		cleared[floor_num] = true
+		checkpoint = maxi(checkpoint, floor_num + 1)
 	floor_num += 1
+	arrive_from = "above"
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+## Back up through the circle you arrived by; you come out at that floor's exit circle.
+func prev_floor() -> void:
+	if floor_num <= 1:
+		return
+	visited[floor_num] = true
+	floor_num -= 1
+	arrive_from = "below"
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+## Restart point for this floor: the first floor of its 3-floor block (1, 4, 7, ...).
+static func block_start(f: int) -> int:
+	return f - (f - 1) % 3
 
 
 ## Death: lose this floor's loot and gold, wake up at the last checkpoint.
@@ -126,9 +151,9 @@ func on_death() -> void:
 	gold = maxi(0, gold - floor_gold)
 	floor_loot.clear()
 	floor_gold = 0
-	floor_num = checkpoint
+	floor_num = block_start(floor_num)
+	arrive_from = "above"
 	hp = max_hp
-	run_seed = randi()
 	save()
 
 
@@ -146,6 +171,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
+		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -198,6 +224,13 @@ func load_save() -> bool:
 	gold = int(d.get("gold", 0))
 	kills = int(d.get("kills", 0))
 	run_seed = int(d.get("seed", randi()))
+	visited = {}
+	for v in d.get("visited", []):
+		visited[int(v)] = true
+	cleared = {}
+	for v in d.get("cleared", []):
+		cleared[int(v)] = true
+	arrive_from = d.get("arrive", "above")
 	bag = {}
 	var b: Dictionary = d.get("bag", {})
 	for k in b:

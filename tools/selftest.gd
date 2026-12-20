@@ -15,6 +15,20 @@ func run(tree: SceneTree) -> void:
 
 	var mobs = tree.get_nodes_in_group("enemy")
 	_check("mobs spawned", mobs.size() > 0)
+	var bad := 0
+	for e in mobs:
+		var c: Vector2i = lvl.to_cell(e.global_position)
+		if not lvl.gen.is_floor_v(c):
+			bad += 1
+			_check("all mobs stand on open floor", bad == 0)
+	bad = 0
+	for n in tree.get_nodes_in_group("breakable"):
+		if n.get_script() == preload("res://scripts/gather_node.gd"):
+			var c: Vector2i = lvl.to_cell(n.global_position - Vector2(0, 6))
+			if not (lvl.gen.is_floor(c.x, c.y - 1) and lvl.gen.is_floor(c.x, c.y - 2)):
+				bad += 1
+	_check("crystals clear of walls", bad == 0)
+	_check("floor has detail stamps", lvl.floor_detail.get_child_count() > 3)
 	var m = mobs[0]
 	m.set_physics_process(false)
 	p.global_position = m.global_position + Vector2(-14, 0)
@@ -92,11 +106,37 @@ func run(tree: SceneTree) -> void:
 	_check("circle leads to floor 2", Game.floor_num == 2 and tree.current_scene != lvl)
 	_check("save written", Game.has_save())
 
+	# back up through the arrival circle
+	await tree.create_timer(0.8).timeout
+	var l2 = tree.current_scene
+	l2.player.invuln = 99.0
+	l2.player.global_position = l2.entry_pos + Vector2(0, 40)
+	await tree.create_timer(0.3).timeout
+	l2.player.global_position = l2.entry_pos + Vector2(0, 2)
+	await tree.create_timer(0.75).timeout
+	var l1 = tree.current_scene
+	_check("arrival circle leads back to floor 1", Game.floor_num == 1 and l1 != l2)
+	while not l1.is_node_ready() or l1.player == null:
+		await tree.process_frame
+		l1 = tree.current_scene
+	_check("came out at the exit circle", l1.player.global_position.distance_to(l1.exit_pos) < 12.0)
+	for e in tree.get_nodes_in_group("enemy"):
+		e.set_physics_process(false)
+	var open_chests := tree.get_nodes_in_group("chest").size()
+	_check("chests empty on revisit", open_chests == 0)
+	l1.player.invuln = 99.0
+	await tree.create_timer(0.4).timeout
+	_check("no bounce back while standing on circle", Game.floor_num == 1)
+
 	# boss floor
 	Game.floor_num = 3
+	Game.arrive_from = "above"
 	tree.change_scene_to_file("res://scenes/main.tscn")
 	await tree.create_timer(0.8).timeout
 	var b = tree.current_scene
+	for e in tree.get_nodes_in_group("enemy"):
+		if not e.is_boss():
+			e.set_physics_process(false)
 	_check("boss floor sealed", b.exit_circle.locked)
 	_check("boss spawned", b.boss != null and b.boss.is_boss())
 	b.player.invuln = 99.0
@@ -109,6 +149,8 @@ func run(tree: SceneTree) -> void:
 	await tree.create_timer(1.5).timeout
 	_check("boss book dropped", Game.has_item("book_earth"))
 	_check("key opens the seal", not b.exit_circle.locked)
+	b.player.global_position = b.cell_center(DungeonGen.center(b.gen.rooms[1]))
+	await tree.create_timer(0.2).timeout
 	b.player.global_position = b.exit_pos + Vector2(0, 2)
 	await tree.create_timer(1.2).timeout
 	_check("checkpoint after boss", Game.floor_num == 4 and Game.checkpoint == 4)
@@ -116,15 +158,16 @@ func run(tree: SceneTree) -> void:
 	# death on floor 4 -> back to floor 4 checkpoint, floor loot lost
 	await tree.create_timer(0.6).timeout
 	var d = tree.current_scene
+	var gold_before := int(Game.bag.get("ore_gold", 0))
 	Game.add_item("ore_gold", 3)
 	var keep := int(Game.bag.get("book_earth", 0))
 	d.player.invuln = 0.0
 	d.player.take_damage(9999, d.player.global_position + Vector2(5, 0))
 	await tree.create_timer(1.6).timeout
 	_check("death screen", d.hud.dead)
-	_check("floor loot lost", not Game.has_item("ore_gold"))
+	_check("floor loot lost", int(Game.bag.get("ore_gold", 0)) <= gold_before)
 	_check("older items kept", int(Game.bag.get("book_earth", 0)) == keep)
-	_check("respawn at checkpoint", Game.floor_num == 4)
+	_check("respawn at block start", Game.floor_num == 4)
 	# save code round trip (survives uninstall)
 	var code := Game.export_code()
 	var lv := Game.level

@@ -31,6 +31,7 @@ var lunge := Vector2.ZERO
 var hit_done := false
 var engaged := false
 var spr: AnimatedSprite2D
+var last_good := Vector2.ZERO
 var _scale := 1
 var _attack_frames := 8
 
@@ -112,6 +113,19 @@ func _physics_process(delta: float) -> void:
 		_:
 			_think(delta)
 	move_and_slide()
+	_stay_on_floor()
+
+
+## Safety net: crowding or knockback can squeeze a body into a wall tile;
+## if that happens, put it back where it last stood on open floor.
+func _stay_on_floor() -> void:
+	if level.gen.is_floor_v(level.to_cell(global_position)):
+		last_good = global_position
+	elif last_good != Vector2.ZERO:
+		global_position = last_good
+		velocity = Vector2.ZERO
+		knock = Vector2.ZERO
+		lunge = Vector2.ZERO
 
 
 func _think(delta: float) -> void:

@@ -32,6 +32,11 @@ var player: CharacterBody2D
 var hud: Node2D
 var exit_pos := Vector2.ZERO
 var exit_circle: Node2D
+var entry_circle: Node2D
+var entry_pos := Vector2.ZERO
+var _exit_armed := true
+var _entry_armed := true
+var floor_detail: Node2D
 var theme: Dictionary
 var boss: Node2D
 var bag: Node2D
@@ -62,6 +67,9 @@ func _ready() -> void:
 	floor_layer.tile_set = ts
 	floor_layer.modulate = theme.floor_tint
 	add_child(floor_layer)
+	floor_detail = Node2D.new()
+	floor_detail.modulate = theme.floor_tint
+	add_child(floor_detail)
 	floor_decor = Node2D.new()
 	add_child(floor_decor)
 	wall_layer = TileMapLayer.new()
@@ -90,6 +98,7 @@ func _ready() -> void:
 	_spawn_player()
 	_place_exit()
 	_place_wall_decor()
+	_place_floor_detail()
 	_place_traps()
 	_place_props()
 	_place_nodes()
@@ -153,7 +162,7 @@ func _paint_tiles() -> void:
 			var c := Vector2i(x, y)
 			var fv := 0
 			var r := rng.randf()
-			if r < 0.08:
+			if r < 0.2:
 				fv = rng.randi_range(1, 4)
 			floor_layer.set_cell(c, 0, Vector2i(fv, 0))
 			if gen.is_floor(x, y):
@@ -205,9 +214,17 @@ func has_los(a: Vector2, b: Vector2) -> bool:
 # ---------------------------------------------------------------- placement
 
 func _spawn_player() -> void:
+	var ec := DungeonGen.center(gen.exit_room)
+	exit_pos = Vector2(ec.x * T + T, ec.y * T + T)
+	entry_pos = cell_center(DungeonGen.center(gen.start_room)) + Vector2(0, 4)
 	player = PlayerScript.new()
 	player.setup(Game.hero, self)
-	player.position = cell_center(DungeonGen.center(gen.start_room)) + Vector2(0, 6)
+	if Game.arrive_from == "below":
+		player.position = exit_pos + Vector2(0, 2)
+		_exit_armed = false
+	else:
+		player.position = entry_pos + Vector2(0, 2)
+		_entry_armed = false
 	entities.add_child(player)
 	player.camera.limit_left = 0
 	player.camera.limit_top = 0
@@ -215,7 +232,6 @@ func _spawn_player() -> void:
 	player.camera.limit_bottom = gen.h * T
 	player.camera.reset_smoothing()
 	player.died.connect(_on_player_died)
-	# keep the start area clear
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			used[DungeonGen.center(gen.start_room) + Vector2i(dx, dy)] = true
@@ -223,8 +239,7 @@ func _spawn_player() -> void:
 
 func _place_exit() -> void:
 	var c := DungeonGen.center(gen.exit_room)
-	exit_pos = Vector2(c.x * T + T, c.y * T + T)
-	var locked := MobDB.is_boss_floor(Game.floor_num)
+	var locked := MobDB.is_boss_floor(Game.floor_num) and not Game.cleared.has(Game.floor_num)
 	exit_circle = CircleScript.new()
 	exit_circle.setup(theme.circle, locked, true)
 	exit_circle.position = exit_pos
@@ -232,11 +247,62 @@ func _place_exit() -> void:
 	for dy in range(-1, 3):
 		for dx in range(-1, 3):
 			used[c + Vector2i(dx, dy)] = true
-	# the circle you arrived through
-	var entry := CircleScript.new()
-	entry.setup(theme.circle, false, false)
-	entry.position = player.position + Vector2(0, -2)
-	floor_decor.add_child(entry)
+	# the circle you arrived through; it leads back up (not on floor 1)
+	entry_circle = CircleScript.new()
+	entry_circle.setup(theme.circle.darkened(0.25), false, Game.floor_num > 1)
+	entry_circle.position = entry_pos
+	floor_decor.add_child(entry_circle)
+
+
+## Worn patches, cracks and framed slabs so the floor is not one flat colour.
+func _place_floor_detail() -> void:
+	var stamps: Dictionary = SpriteLib.atlas_data().get("stamps", {})
+	if stamps.is_empty():
+		return
+	var tex := SpriteLib.tex("res://assets/sprites/floor_stamps.png")
+	var taken := {}
+	var groups := {
+		"slab": ["slab_a", "slab_b", "slab_c", "slab_d"],
+		"patch": ["patch_a", "patch_b", "patch_c"],
+		"spot": ["spot_a", "spot_b", "spot_c", "spot_d"],
+	}
+	for r in gen.rooms:
+		var plan := []
+		for i in (2 if r.size.x * r.size.y >= 48 else 1):
+			if rng.randf() < 0.85:
+				plan.append("slab")
+		for i in rng.randi_range(0, 1):
+			plan.append("patch")
+		for i in rng.randi_range(2, 4):
+			plan.append("spot")
+		for g in plan:
+			var names: Array = groups[g]
+			var n: String = names[rng.randi() % names.size()]
+			var st: Dictionary = stamps[n]
+			var w: int = st.w
+			var h: int = st.h
+			if w > r.size.x - 2 or h > r.size.y - 2:
+				continue
+			for attempt in 8:
+				var o := Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 1 - w), rng.randi_range(r.position.y + 1, r.end.y - 1 - h))
+				var ok := true
+				for yy in h:
+					for xx in w:
+						var cc := o + Vector2i(xx, yy)
+						if taken.has(cc) or used.has(cc) or not gen.is_floor_v(cc):
+							ok = false
+				if not ok:
+					continue
+				for yy in h:
+					for xx in w:
+						taken[o + Vector2i(xx, yy)] = true
+				var rc: Array = st.rect
+				var s := Sprite2D.new()
+				s.centered = false
+				s.texture = SpriteLib.region_tex(tex, Rect2(rc[0], rc[1], rc[2], rc[3]))
+				s.position = Vector2(o.x * T, o.y * T)
+				floor_detail.add_child(s)
+				break
 
 
 func _place_wall_decor() -> void:
@@ -347,6 +413,8 @@ func _place_props() -> void:
 			if not chest_done and c.y == r.position.y:
 				var ch := ChestScript.new()
 				ch.setup(self)
+				if Game.visited.has(Game.floor_num):
+					ch.set_empty()
 				ch.position = cell_center(c) + Vector2(0, 6)
 				entities.add_child(ch)
 				chest_done = true
@@ -389,17 +457,36 @@ func _spawn_enemies() -> void:
 			elif rng.randf() < elite_p:
 				grade = "elite"
 			_spawn_mob(pool[rng.randi() % pool.size()], grade, cell_center(c) + Vector2(0, 4))
-	if boss_floor:
-		boss = _spawn_mob(theme.boss, "boss", exit_pos + Vector2(0, -36))
+	if boss_floor and not Game.cleared.has(f):
+		var r := gen.exit_room
+		var bc := DungeonGen.center(r)
+		var best := -1.0
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var c := Vector2i(x, y)
+				var d := cell_center(c).distance_to(exit_pos)
+				if d > best and not used.has(c) and _open_cell(c, 3):
+					best = d
+					bc = c
+		boss = _spawn_mob(theme.boss, "boss", cell_center(bc) + Vector2(0, 4), 3)
 		boss.display_name = theme.boss_name
+	for c in _mob_cells:
+		_solid.erase(c)
 
 
-func _spawn_mob(id: String, grade: String, pos: Vector2) -> Node2D:
+func _spawn_mob(id: String, grade: String, pos: Vector2, clear_up := 1) -> Node2D:
 	var m := MobScript.new()
 	m.setup(id, grade, Game.floor_num, self, player)
-	m.position = pos
+	var c := _safe_cell(to_cell(pos), clear_up)
+	_solid[c] = true          # one monster per cell at spawn
+	_mob_cells.append(c)
+	m.position = cell_center(c) + Vector2(0, 4)
+	m.last_good = m.position
 	entities.add_child(m)
 	return m
+
+
+var _mob_cells: Array[Vector2i] = []
 
 
 func _place_nodes() -> void:
@@ -417,8 +504,8 @@ func _place_nodes() -> void:
 			break
 		if r == gen.start_room:
 			continue
-		var c := Vector2i(rng.randi_range(r.position.x, r.end.x - 1), r.position.y)
-		if not _wall_backed(c) or not _try_block(c):
+		var c := Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), rng.randi_range(r.position.y + 2, r.end.y - 2))
+		if used.has(c) or not _open_cell(c, 2) or not _try_block(c):
 			continue
 		var n := NodeScript.new()
 		n.setup(ids[rng.randi() % ids.size()], self)
@@ -445,6 +532,34 @@ func _place_decor() -> void:
 		s.modulate = Color(0.85, 0.85, 0.9)
 		floor_decor.add_child(s)
 		used[c] = true
+
+
+## Nearest open floor cell to c (BFS) with `clear_up` floor cells above it,
+## so tall sprites never stand inside a wall or on a prop.
+func _safe_cell(c: Vector2i, clear_up := 1) -> Vector2i:
+	var q: Array[Vector2i] = [c]
+	var seen := {c: true}
+	var i := 0
+	while i < q.size() and i < 4000:
+		var cur := q[i]
+		i += 1
+		if _open_cell(cur, clear_up):
+			return cur
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = cur + d
+			if not seen.has(n) and gen.is_floor_v(n):
+				seen[n] = true
+				q.append(n)
+	return c
+
+
+func _open_cell(c: Vector2i, clear_up: int) -> bool:
+	if _solid.has(c) or not gen.is_floor_v(c):
+		return false
+	for k in range(1, clear_up + 1):
+		if not gen.is_floor(c.x, c.y - k):
+			return false
+	return gen.is_floor(c.x - 1, c.y) and gen.is_floor(c.x + 1, c.y)
 
 
 func _wall_backed(c: Vector2i) -> bool:
@@ -517,7 +632,15 @@ func _process(delta: float) -> void:
 		return
 	if Input.is_action_just_pressed("bag") and not hud.dead:
 		bag.toggle()
-	if player.is_alive() and player.global_position.distance_to(exit_pos + Vector2(0, 2)) < 10.0:
+	var pp := player.global_position
+	if not _exit_armed and pp.distance_to(exit_pos) > 26.0:
+		_exit_armed = true
+	if not _entry_armed and pp.distance_to(entry_pos) > 26.0:
+		_entry_armed = true
+	if _entry_armed and Game.floor_num > 1 and player.is_alive() and pp.distance_to(entry_pos + Vector2(0, 2)) < 10.0:
+		_ascend()
+		return
+	if _exit_armed and player.is_alive() and pp.distance_to(exit_pos + Vector2(0, 2)) < 10.0:
 		if exit_circle.locked:
 			if not _warned:
 				_warned = true
@@ -644,6 +767,7 @@ func on_key_collected(id: String) -> void:
 	if id == theme.key and exit_circle.locked:
 		Game.remove_item(id)
 		exit_circle.unlock()
+		_exit_armed = player.global_position.distance_to(exit_pos) > 26.0  # step off and back on to go down
 		hud.announce("SEGEL TERBUKA", "LINGKARAN SIHIR MENUJU FLOOR %d" % (Game.floor_num + 1))
 
 
@@ -686,6 +810,14 @@ func float_text(p: Vector2, text: String, color: Color) -> void:
 
 func toast(text: String) -> void:
 	hud.toast(text)
+
+
+func _ascend() -> void:
+	_leaving = true
+	player.set_physics_process(false)
+	var t := create_tween()
+	t.tween_property(hud, "fade", 1.0, 0.45)
+	t.tween_callback(Game.prev_floor)
 
 
 func _descend() -> void:

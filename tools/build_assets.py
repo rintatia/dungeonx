@@ -370,6 +370,27 @@ def build_nodes_and_decor(raw):
                     imgs.append(im)
         imgs = imgs[:24]
         out["decor"][theme] = _pack_strip(imgs, os.path.join(ASSETS, "sprites", f"decor_{theme}.png")) if imgs else []
+    # floor stamps: worn patches, cracks and framed slabs, laid over the plain floor
+    dcf = Image.open(find(raw, "decorative_cracks_floor.png")).convert("RGBA")
+    stamp_tiles = {  # name: (col, row, width, height) in 16 px tiles
+        "patch_a": (0, 8, 3, 3), "patch_b": (3, 8, 2, 3), "patch_c": (5, 8, 3, 3),
+        "spot_a": (0, 12, 2, 2), "spot_b": (2, 12, 2, 2), "spot_c": (4, 12, 2, 2), "spot_d": (6, 12, 2, 2),
+        "slab_a": (3, 3, 2, 4), "slab_b": (0, 3, 1, 4), "slab_c": (1, 3, 1, 4), "slab_d": (5, 3, 3, 4),
+    }
+    names = list(stamp_tiles.keys())
+    imgs = []
+    for n in names:
+        c, r, w, h = stamp_tiles[n]
+        im = dcf.crop((c * T, r * T, (c + w) * T, (r + h) * T))
+        if n.startswith("spot"):  # keep only the crack lines, drop the dark floor fill
+            px = im.load()
+            for y in range(im.height):
+                for x in range(im.width):
+                    if px[x, y][:3] == (92, 105, 127):
+                        px[x, y] = (0, 0, 0, 0)
+        imgs.append(im)
+    rects = _pack_strip(imgs, os.path.join(ASSETS, "sprites", "floor_stamps.png"))
+    out["stamps"] = {n: {"rect": rc, "w": stamp_tiles[n][2], "h": stamp_tiles[n][3]} for n, rc in zip(names, rects)}
     with open(os.path.join(DATA, "atlas.json"), "w") as f:
         json.dump(out, f, indent=1)
 

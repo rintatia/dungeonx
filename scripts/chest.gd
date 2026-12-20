@@ -32,6 +32,16 @@ func setup(lvl: Node) -> void:
 	t.tween_property(light, "energy", 0.5, 0.9)
 
 
+## Already looted on an earlier visit.
+func set_empty() -> void:
+	opened = true
+	remove_from_group("chest")
+	remove_from_group("breakable")
+	spr.frame = 4
+	light.energy = 0.0
+	light.visible = false
+
+
 func take_hit(_amount: int, _from: Vector2) -> void:
 	open()
 

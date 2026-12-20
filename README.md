@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.2 | 4 | Corak lantai, kristal dan mob tidak lagi di dinding, kembali ke floor sebelumnya lewat lingkaran kedatangan |
 | 0.2.1 | 3 | Backup otomatis Android dan kode save (salin dan pakai) agar progres aman saat uninstall |
 | 0.2.0 | 2 | Inti RPG: 15:9, status bar, grade mob, bos, lingkaran sihir, tema, drop, tas, save, ikon baru |
 | 0.1.0 | 1 | Floor 1+, kontrol sentuh, rilis uji pertama |
