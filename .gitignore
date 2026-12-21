@@ -8,3 +8,4 @@ __MACOSX/
 # CraftPix art: its license forbids publishing the raw files, and this repo is
 # public. Rebuild locally with: python3 tools/build_assets.py <unzipped packs>
 /assets/
+__pycache__/
