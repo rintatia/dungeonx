@@ -90,6 +90,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 | 0.6.0 | 24 | Rombak: 10 hero pilihan (carousel geser), rambut bervolume + syal/circlet, dodge roll, combo 3 tebasan, jurus monster (lompat, seruduk, teleport, ludah racun), kill chain sampai x2, tantangan tiap floor, makam saat mati, cooldown potion 4 dtk, hadiah offline, HUD ringkas, kota senja |
 | 0.6.1 | 25 | 24 hero orisinal (14 baru): twin tail, rambut sangat panjang, bob, kuncir samping, ahoge; topi penyihir, pita, telinga kucing dan kelinci, tanduk, mahkota, baret, goggles, jepit; warna mata sendiri; senjata beragam: tombak, tongkat sihir, tulang, palu, wajan, wortel, tongkat cakar kucing |
 | 0.7.0 | 26 | 14 jenis monster baru beranimasi (gaya sama dengan mob dasar) tersebar di 20 tema; 12 bahan forage baru + 9 ikon makanan digambar ulang; 6 masakan baru; CONTINUE dan lemari bisa ganti ke hero mana pun tanpa kehilangan progres |
+| 0.7.1 | 27 | Lingkaran peringatan merah hilang saat mob mati; kulit karakter lebih cerah; cahaya pemain lebih terang dan netral |
 | 0.2.16 | 18 | Tombol batu rune (pilihan B) rapat di sekitar ATK dengan tempat 3 skill, terrain: petak tanah kedua (autotile sudut, 3 varian), jalan setapak masuk-keluar, detail menumpuk di kaki dinding |
 | 0.2.15 | 17 | Tombol RUN/ATK/OPEN: ikon berwarna tanpa lingkaran, dengan bayangan lembut |
 | 0.2.14 | 16 | Keseimbangan ulang 60 floor (tools/balance.py): skala mob linear, bos tidak lagi one-shot, level naik wajar |

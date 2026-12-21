@@ -58,7 +58,7 @@ func setup(hero: String, lvl: Node) -> void:
 	col.position = Vector2(0, -3)
 	add_child(col)
 
-	light = SpriteLib.make_light(Color(1.0, 0.95, 0.88), 110, 0.55)
+	light = SpriteLib.make_light(Color(1.0, 0.98, 0.95), 115, 0.7)
 	light.position = Vector2(0, -10)
 	add_child(light)
 

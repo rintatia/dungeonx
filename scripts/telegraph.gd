@@ -1,13 +1,21 @@
 extends Node2D
-## Red warning ring under a boss attack.
+## Red warning ring under a monster attack. It always cleans itself up:
+## when its owner dies or leaves, or a moment after the warning ends.
 
 var radius := 40.0
 var time := 0.8
+var owner_mob: Node = null
 var _t := 0.0
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _t > time + 0.6:
+		queue_free()
+		return
+	if owner_mob != null and (not is_instance_valid(owner_mob) or str(owner_mob.get("state")) == "dead"):
+		queue_free()
+		return
 	queue_redraw()
 
 

@@ -217,7 +217,7 @@ func _start_slam() -> void:
 	state = "slam"
 	slam_timer = randf_range(5.0, 7.0)
 	_play("idle")
-	var ring: Node2D = level.telegraph(global_position, SLAM_RADIUS, 0.8)
+	var ring: Node2D = level.telegraph(global_position, SLAM_RADIUS, 0.8, self)
 	await get_tree().create_timer(0.8).timeout
 	if state == "dead" or not is_instance_valid(self):
 		return
@@ -269,7 +269,7 @@ func _hop() -> void:
 	state = "special"
 	var target: Vector2 = player.global_position
 	_play("idle")
-	var ring: Node2D = level.telegraph(target, 20.0 * _scale, 0.7)
+	var ring: Node2D = level.telegraph(target, 20.0 * _scale, 0.7, self)
 	var t := create_tween()
 	t.tween_property(spr, "scale", Vector2(1.25, 0.75) * _scale, 0.3)
 	t.tween_property(spr, "scale", Vector2(0.8, 1.25) * _scale, 0.1)
@@ -295,7 +295,7 @@ func _charge(to_p: Vector2) -> void:
 	state = "special"
 	_play("idle")
 	var dir := to_p.normalized()
-	var line: Node2D = level.telegraph(global_position + dir * 50.0, 10.0, 0.55)
+	var line: Node2D = level.telegraph(global_position + dir * 50.0, 10.0, 0.55, self)
 	for k in 3:
 		_flash(0.8)
 		await get_tree().create_timer(0.09).timeout

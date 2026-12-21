@@ -2067,8 +2067,9 @@ func on_key_collected(id: String) -> void:
 		hud.announce("SEAL BROKEN", "THE CIRCLE NOW LEADS TO FLOOR %d" % (Game.floor_num + 1))
 
 
-func telegraph(p: Vector2, radius: float, time: float) -> Node2D:
+func telegraph(p: Vector2, radius: float, time: float, by: Node = null) -> Node2D:
 	var t := TelegraphScript.new()
+	t.owner_mob = by
 	t.radius = radius
 	t.time = time
 	t.position = p
