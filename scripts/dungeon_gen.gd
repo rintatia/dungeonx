@@ -29,6 +29,9 @@ func generate(floor_num: int, seed_value: int, layout_id := "rooms", pools := fa
 	if layout == "home":
 		_gen_home()
 		return
+	if layout == "town":
+		_gen_town()
+		return
 	var growth := mini(floor_num - 1, 16)
 	w = 52 + growth * 3
 	h = 42 + growth * 2
@@ -72,6 +75,35 @@ const HOME_PORTAL := Rect2i(17, 2, 10, 7)
 const HOME_BED := Rect2i(4, 13, 8, 8)
 const HOME_KITCHEN := Rect2i(32, 8, 9, 8)
 const HOME_FORGE := Rect2i(32, 19, 9, 8)
+
+
+## The town: one big clearing ringed by forest. Buildings are props on top.
+## paths = cells painted as dirt road.
+var paths := {}
+
+
+func _gen_town() -> void:
+	w = 58
+	h = 42
+	grid.resize(w * h)
+	grid.fill(WALL)
+	rooms.clear()
+	pillars.clear()
+	bridges.clear()
+	paths.clear()
+	var town := Rect2i(3, 3, 52, 36)
+	_carve_rect(town)
+	rooms.append(Rect2i(12, 15, 2, 2))     # in front of your house door
+	rooms.append(town)
+	# roads: the main street, a lane to every door, the plaza, the lane south
+	for r in [Rect2i(4, 16, 50, 2), Rect2i(12, 14, 2, 3), Rect2i(30, 14, 2, 3), Rect2i(48, 14, 2, 3),
+			Rect2i(26, 20, 8, 7), Rect2i(29, 17, 2, 4), Rect2i(19, 26, 2, 7), Rect2i(19, 26, 21, 2), Rect2i(38, 26, 2, 6)]:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				paths[Vector2i(x, y)] = true
+	start_room = rooms[0]
+	exit_room = rooms[0]
+	_compute_dist(center(start_room))
 
 
 func _gen_home() -> void:

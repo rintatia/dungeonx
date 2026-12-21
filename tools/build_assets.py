@@ -168,10 +168,19 @@ def main():
         for a in ["Idle", "Walk", "Run", "Attack", "Hurt", "Death"]:
             shutil.copy(find(raw, f"Slime{i}_{a}_with_shadow.png"), os.path.join(d, f"{a.lower()}.png"))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    for hero, pack in (("male", "*male-character*"), ("female", "*female-character*")):
+        os.makedirs(os.path.join(ASSETS, "characters", f"{hero}_unarmed"), exist_ok=True)
+        for a in ("Idle", "Walk"):
+            src = [p for p in glob.glob(os.path.join(raw, pack, "PNG", "Unarmed", "With_shadow", f"Unarmed_{a}_with_shadow.png"))
+                   if "__MACOSX" not in p and (hero == "female" or "female" not in p)]
+            _lighter_skin(src[0], os.path.join(ASSETS, "characters", f"{hero}_unarmed", f"{a.lower()}.png"), hero)
     import costume
     costume.build(os.path.join(ASSETS, "characters"))
+    costume.build_npcs(os.path.join(ASSETS, "characters"))
     import home_art
     home_art.build(raw, ASSETS)
+    import town_art
+    town_art.build(raw, ASSETS)
     build_mobs(raw)
     build_icons(raw)
     build_nodes_and_decor(raw)

@@ -142,12 +142,20 @@ const HOME := {"id": "home", "name": "HOME", "style": "manor", "layout": "home",
 	"mobs": [], "names": {}, "tints": {}, "boss": "", "boss_name": "", "key": "", "book": "", "nodes": [], "foods": [], "trophy": "", "loot": {}}
 
 
+## Floor -1 is the town.
+const TOWN := {"id": "town", "name": "ASHFORD", "style": "forest", "layout": "town", "liquid": "", "pools": false, "decor": "", "big": "", "music": "town",
+	"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("b4aaa0"), "torch": Color("ffcf88"), "circle": Color("8f6cff"), "fish": "",
+	"mobs": [], "names": {}, "tints": {}, "boss": "", "boss_name": "", "key": "", "book": "", "nodes": [], "foods": [], "trophy": "", "loot": {}}
+
+
 static func theme_index(floor_num: int) -> int:
 	return int((floor_num - 1) / 3) % THEMES.size()
 
 
 static func theme(floor_num: int) -> Dictionary:
-	if floor_num <= 0:
+	if floor_num < 0:
+		return TOWN
+	if floor_num == 0:
 		return HOME
 	return THEMES[theme_index(floor_num)]
 

@@ -178,6 +178,15 @@ func _draw() -> void:
 		bx += 24
 	if Game.poison > 0.0:
 		UIArt.tiny(self, "POISON %d" % ceili(Game.poison), Vector2(bx + 2, 60), Color("8fe060"))
+	# quest tracker: up to two quests, under the buffs
+	var qy := 84.0 if (not Game.buffs.is_empty() or not Game.meal.is_empty()) else 58.0
+	for i in mini(2, Game.quests.size()):
+		var q: Dictionary = Game.quests[i]
+		var p := QuestDB.progress(q)
+		var done: bool = p[0] >= p[1]
+		var line := "%s %d/%d" % [q.title, p[0], p[1]] if not done else "%s  DONE" % q.title
+		UIArt.tiny(self, ("> " if not done else "* ") + line, Vector2(M, qy), Color("ffd55a") if done else Color("c9b0ff"))
+		qy += 9
 
 	# floor + theme, top right (margin M)
 	var ft := "FLOOR %d" % Game.floor_num
@@ -185,6 +194,9 @@ func _draw() -> void:
 	if Game.floor_num == 0:
 		ft = "HOME"
 		th = "DEEPEST FLOOR %d" % Game.deepest
+	elif Game.floor_num < 0:
+		ft = "ASHFORD"
+		th = "DAY %d" % Game.day
 	var fc := Color("e6eaf6")
 	if Game.special != "":
 		ft = Game.SPECIAL[Game.special].name

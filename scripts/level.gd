@@ -42,6 +42,8 @@ const BookScript := preload("res://scripts/book_ui.gd")
 const StationScript := preload("res://scripts/station.gd")
 const CraftScript := preload("res://scripts/craft_ui.gd")
 const FloorUIScript := preload("res://scripts/floor_ui.gd")
+const TownUIScript := preload("res://scripts/town_ui.gd")
+const NpcScript := preload("res://scripts/npc.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -74,6 +76,8 @@ var _solid := {}               # Vector2i -> true where something blocks walking
 var wall_decor: Node2D
 var _leaving := false
 var home := false             # floor 0: the house
+var town := false             # floor -1: the town
+var town_ui: Node2D
 var craft_ui: Node2D
 var floor_ui: Node2D
 var status_ui: Node2D
@@ -87,6 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	home = Game.floor_num == 0 and Game.special == ""
+	town = Game.floor_num < 0 and Game.special == ""
 	Game.begin_floor()
 	theme = MobDB.theme(Game.floor_num)
 	Audio.music(theme.get("music", theme.id) if Game.special == "" else ("hive" if Game.special == "red" else "abyss"))
@@ -193,6 +198,9 @@ func _ready() -> void:
 	layer.add_child(status_ui)
 	craft_ui = CraftScript.new()
 	layer.add_child(craft_ui)
+	town_ui = TownUIScript.new()
+	town_ui.level = self
+	layer.add_child(town_ui)
 	floor_ui = FloorUIScript.new()
 	layer.add_child(floor_ui)
 	floor_ui.chosen.connect(func(f: int):
@@ -220,6 +228,8 @@ func _ready() -> void:
 	_place_wall_decor()
 	if home:
 		_build_home()
+	elif town:
+		_build_town()
 	else:
 		_place_floor_detail()
 		_place_features()
@@ -242,7 +252,15 @@ func _ready() -> void:
 		player.camera.top_level = true
 		player.camera.global_position = Vector2(gen.w * T, gen.h * T) / 2.0
 		cm.color = Color(0.9, 0.9, 0.95)
-	if home:
+	if town:
+		hud.announce("ASHFORD", "GUILD, GROCER, TAVERN AND TRADER")
+		var td := OS.get_cmdline_user_args()
+		for m in ["guild", "shop", "tavern"]:
+			if ("--ui_" + m) in td:
+				town_ui.open_mode.call_deferred(m)
+		if "--talk" in td:
+			town_ui.talk.call_deferred("elder")
+	elif home:
 		hud.announce("HOME", "REST, COOK, BREW AND FORGE")
 		if Game.deepest <= 1 and Game.level <= 1:
 			hud.toast("WALK ONTO THE MAGIC CIRCLE UP NORTH TO ENTER THE DUNGEON", 4.0)
@@ -389,6 +407,13 @@ func _paint_terrain() -> void:
 	# the worn path: walk from the exit back to the start down the distance field
 	var cur := DungeonGen.center(gen.exit_room)
 	var guard := 0
+	if gen.layout == "town":
+		vert.fill(0)
+		for c in gen.paths:
+			for dx in [0, 1]:
+				for dy in [0, 1]:
+					vert[(c.y + dy) * W + c.x + dx] = 1
+		guard = 99999
 	while gen.dist.get(cur, 0) > 0 and guard < 2000:
 		guard += 1
 		for dx in [0, 1]:
@@ -471,7 +496,10 @@ func _spawn_player() -> void:
 	entry_pos = cell_center(DungeonGen.center(gen.start_room)) + Vector2(0, 4)
 	player = PlayerScript.new()
 	player.setup(Game.hero, self)
-	if Game.arrive_from == "below":
+	if home and Game.arrive_from == "town":
+		player.position = Vector2(360, 350)
+		_entry_armed = false
+	elif Game.arrive_from == "below":
 		player.position = exit_pos + Vector2(0, 2)
 		_exit_armed = false
 	else:
@@ -490,6 +518,10 @@ func _spawn_player() -> void:
 
 
 func _place_exit() -> void:
+	if town:
+		exit_pos = Vector2(-9999, -9999)
+		entry_pos = Vector2(-9999, -9999)
+		return
 	var c := DungeonGen.center(gen.exit_room)
 	var locked := _boss_floor() and not Game.cleared.has(Game.floor_num)
 	exit_circle = CircleScript.new()
@@ -1390,6 +1422,12 @@ func _build_home() -> void:
 	_furn("vase", Vector2(282, 324))
 	_furn("plant", Vector2(250, 366), Vector2(10, 6))
 	_furn("plant2", Vector2(452, 366), Vector2(10, 6))
+	_furn("rug_runner", Vector2(360, 372))
+	var door := StationScript.new()
+	door.level = self
+	door.setup("town", "OUT TO TOWN", null, 1, 16, Vector2.ZERO)
+	door.position = Vector2(360, 366)
+	entities.add_child(door)
 	# dungeon circle room: braziers each side
 	_add_brazier(Vector2i(18, 3))
 	_add_brazier(Vector2i(25, 3))
@@ -1418,6 +1456,103 @@ func _build_home() -> void:
 	_furn("rack", Vector2(530, 336), Vector2(22, 8))
 
 
+# ---------------------------------------------------------------- town
+
+const TOWN_DIR := "res://assets/town/"
+
+
+func _tprop(n: String, pos: Vector2, foot := Vector2.ZERO, flip := false) -> Node2D:
+	var tex := SpriteLib.tex(TOWN_DIR + n + ".png")
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = pos
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.flip_h = flip
+	spr.offset = Vector2(0, -tex.get_height() / 2.0)
+	body.add_child(spr)
+	if foot != Vector2.ZERO:
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = foot
+		cs.shape = sh
+		cs.position = Vector2(0, -foot.y / 2.0)
+		body.add_child(cs)
+	entities.add_child(body)
+	return body
+
+
+func _door(kind: String, label: String, pos: Vector2) -> void:
+	var st := StationScript.new()
+	st.level = self
+	st.setup(kind, label, null, 1, 16, Vector2.ZERO)
+	st.position = pos
+	entities.add_child(st)
+
+
+func _npc(id: String, pos: Vector2, stroll := 0.0) -> void:
+	var n := NpcScript.new()
+	n.setup(id, self, stroll)
+	n.position = pos
+	entities.add_child(n)
+
+
+## Ashford. Doors sit 30 px right of each building's centre, on its bottom edge.
+func _build_town() -> void:
+	var houses := [["home", Vector2(196, 236), "YOUR HOUSE", "home_door"], ["guild", Vector2(484, 236), "ADVENTURERS GUILD", "guild"],
+		["shop", Vector2(772, 236), "GROCER", "shop"], ["tavern", Vector2(330, 548), "THE RUSTY MUG", "tavern"]]
+	for h in houses:
+		_tprop("house_" + h[0], h[1], Vector2(126, 44))
+		_door(h[3], h[2], h[1] + Vector2(29, 6))
+	var b := _tprop("board", Vector2(572, 250), Vector2(26, 6))
+	_door("board", "GUILD JOBS", Vector2(572, 254))
+	_tprop("stall", Vector2(640, 512), Vector2(50, 14))
+	# plaza: the well, lamps around it
+	_tprop("well", Vector2(480, 392), Vector2(30, 14))
+	for lp in [Vector2(410, 330), Vector2(554, 330), Vector2(410, 440), Vector2(554, 440), Vector2(150, 300), Vector2(860, 300), Vector2(300, 440), Vector2(660, 440)]:
+		var l := _tprop("lamp", lp, Vector2(6, 4))
+		var gl := SpriteLib.make_light(Color(1.0, 0.82, 0.5), 80, 0.6)
+		gl.position = Vector2(0, -30)
+		l.add_child(gl)
+	# garden by your house
+	_tprop("scarecrow", Vector2(96, 360), Vector2(10, 6))
+	for fx in [60, 92, 124]:
+		_tprop("fence", Vector2(fx, 420), Vector2(30, 6))
+	_tprop("tree_apple", Vector2(150, 420), Vector2(14, 8))
+	# tavern yard
+	_tprop("crates", Vector2(420, 560), Vector2(22, 10))
+	_tprop("log", Vector2(232, 560), Vector2(14, 8))
+	_tprop("crate", Vector2(446, 556), Vector2(12, 8))
+	# trees and rocks round the edge, flowers in the grass
+	var trees := ["tree_big", "tree_round", "tree_tall", "tree_small", "tree_young", "tree_apple"]
+	var spots := [Vector2(84, 120), Vector2(340, 100), Vector2(620, 96), Vector2(860, 110), Vector2(70, 560), Vector2(140, 600),
+		Vector2(520, 610), Vector2(760, 600), Vector2(860, 520), Vector2(880, 410), Vector2(700, 380), Vector2(250, 384)]
+	for i in spots.size():
+		_tprop(trees[i % trees.size()], spots[i], Vector2(14, 8), i % 2 == 1)
+	for rp in [[Vector2(820, 430), "rock_big"], [Vector2(600, 600), "rock"], [Vector2(70, 250), "stones"], [Vector2(890, 200), "stump"]]:
+		_tprop(rp[1], rp[0], Vector2(20, 8))
+	for i in 26:
+		var c := Vector2i(rng.randi_range(4, 53), rng.randi_range(4, 37))
+		if gen.paths.has(c):
+			continue
+		var f := Sprite2D.new()
+		f.texture = SpriteLib.tex(TOWN_DIR + ["flowers", "flowers2", "flower", "grass"][i % 4] + ".png")
+		f.position = cell_center(c)
+		floor_decor.add_child(f)
+	for bp in [[Vector2(110, 470), "bush"], [Vector2(900, 330), "bush_flower"], [Vector2(380, 150), "bush_round"], [Vector2(690, 150), "bush_pine"], [Vector2(250, 610), "bush2"]]:
+		_tprop(bp[1], bp[0], Vector2(18, 8))
+	# people
+	_npc("elder", Vector2(450, 410))
+	_npc("guild", Vector2(540, 262))
+	_npc("shop", Vector2(830, 262))
+	_npc("tavern", Vector2(390, 574))
+	_npc("merchant", Vector2(640, 532))
+	_npc("mira", Vector2(700, 300), 30.0)
+	_npc("brann", Vector2(260, 300), 30.0)
+	_npc("lio", Vector2(560, 470), 24.0)
+
+
 func use_station(kind: String) -> void:
 	touch_release()
 	bag.close()
@@ -1425,14 +1560,30 @@ func use_station(kind: String) -> void:
 		"cook", "brew", "smith":
 			craft_ui.show_station(kind)
 		"bed":
+			Game.new_day()
 			Game.hp = Game.max_hp
 			Game.poison = 0.0
 			Game.save()
 			Audio.play("sleep", 0.0)
-			hud.toast("YOU SLEEP WELL. HP FULL, GAME SAVED")
+			hud.toast("A NEW DAY. HP FULL, GAME SAVED. NEW JOBS AND TRADES IN TOWN")
 			hud.queue_redraw()
 		"wardrobe":
 			status_ui.show_status()
+		"town":
+			_leaving = true
+			player.set_physics_process(false)
+			Game.go_town()
+		"home_door":
+			_leaving = true
+			player.set_physics_process(false)
+			Game.go_home_door()
+		"guild", "shop", "tavern":
+			town_ui.open_mode(kind)
+		"board":
+			town_ui.open_mode("guild")
+		_:
+			if kind.begins_with("npc:"):
+				town_ui.talk(kind.trim_prefix("npc:"))
 
 
 func touch_release() -> void:
@@ -1513,6 +1664,7 @@ func _spawn_pickup(kind: String, v: int, p: Vector2, scatter: bool, id := "") ->
 ## elite and above, and for a boss the floor key plus an element book.
 func on_mob_killed(m: Node2D) -> void:
 	Game.kills += 1
+	Game.on_kill(m)
 	var g: Dictionary = m.gdata
 	var gain := int(round(m.info.exp * g.exp * (1.0 + 0.04 * (Game.floor_num - 1))))
 	float_text(m.global_position + Vector2(0, -30), "+%d EXP" % gain, Color("9fe0ff"))

@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.4.0"
+const VERSION := "0.5.0"
 
 var hero := "male"
 var floor_num := 1
@@ -130,7 +130,21 @@ var floor_gold := 0
 ## Myth items possible. Leaving (either circle) or dying returns to special_from.
 const STAT_NAMES := {"str": "STR", "agi": "AGI", "vit": "VIT", "int": "INT", "dex": "DEX", "luk": "LUK", "hp": "MAX HP"}
 ## Worn costume ("" = the bare base body). Painted over every animation by tools/costume.py.
-const COSTUMES := {"adventurer": "ADVENTURER"}
+const COSTUMES := {"adventurer": "ADVENTURER", "ranger": "RANGER", "noble": "NOBLE", "champion": "CHAMPION"}
+var costumes_owned: Array = ["adventurer"]
+## ---- town: quests, guild, day
+var story := 0                 # next Elder Maren quest
+var quests: Array = []         # accepted quests (see QuestDB)
+var requests_done := {}        # tavern request key -> true
+var guild_points := 0
+var guild_rank := 0            # highest rank whose reward was paid
+var day := 1                   # a new day when you sleep: new guild jobs and trades
+var guild_board: Array = []
+var board_day := 0
+var barter: Array = []
+var barter_day := 0
+var bosses := {}               # boss floor -> true once its boss fell
+var recipes: Array = QuestDB.BASE_RECIPES.duplicate()
 var costume := "adventurer"
 ## Element skills learned from books, and the three equipped slots.
 var skills_known: Array = []
@@ -210,6 +224,19 @@ func new_run() -> void:
 	meal = {}
 	weapon = {"tier": 0, "plus": 0, "element": ""}
 	crafted = {}
+	costumes_owned = ["adventurer"]
+	story = 0
+	quests = []
+	requests_done = {}
+	guild_points = 0
+	guild_rank = 0
+	day = 1
+	guild_board = []
+	board_day = 0
+	barter = []
+	barter_day = 0
+	bosses = {}
+	recipes = QuestDB.BASE_RECIPES.duplicate()
 	skills_known = []
 	skill_slots = ["", "", ""]
 	poison = 0.0
@@ -299,6 +326,8 @@ func leave_special() -> void:
 
 
 func begin_floor() -> void:
+	if floor_num < 0:
+		ensure_board()
 	floor_loot.clear()
 	floor_gold = 0
 	if special != "":
@@ -308,7 +337,27 @@ func begin_floor() -> void:
 
 
 func goto_floor() -> void:
-	curtain.go("res://scenes/main.tscn", ("ENTERING FLOOR %d" % floor_num) if floor_num > 0 else "HOME")
+	var t := "ENTERING FLOOR %d" % floor_num
+	if floor_num == 0:
+		t = "HOME"
+	elif floor_num < 0:
+		t = "THE TOWN OF ASHFORD"
+	curtain.go("res://scenes/main.tscn", t)
+
+
+## Out of the front door, into town.
+func go_town() -> void:
+	floor_num = -1
+	arrive_from = "home"
+	ensure_board()
+	goto_floor()
+
+
+## From town back through your own door.
+func go_home_door() -> void:
+	floor_num = 0
+	arrive_from = "town"
+	goto_floor()
 
 
 ## From anywhere in the dungeon (not a special one): back to the house.
@@ -493,7 +542,10 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
-		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "meal": meal, "weapon": weapon, "crafted": crafted, "stats": stats, "points": points,
+		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "meal": meal, "weapon": weapon, "crafted": crafted,
+		"costumes": costumes_owned, "story": story, "quests": quests, "requests_done": requests_done.keys(), "guild_points": guild_points,
+		"guild_rank": guild_rank, "day": day, "board": guild_board, "board_day": board_day, "barter": barter, "barter_day": barter_day,
+		"bosses": bosses.keys(), "recipes": recipes, "stats": stats, "points": points,
 		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -575,8 +627,39 @@ func load_save() -> bool:
 	var cd: Dictionary = d.get("crafted", {})
 	for k in cd:
 		crafted[str(k)] = int(cd[k])
+	costumes_owned = ["adventurer"]
+	for c in d.get("costumes", []):
+		if COSTUMES.has(c) and not costumes_owned.has(c):
+			costumes_owned.append(c)
+	story = int(d.get("story", 0))
+	quests = []
+	for q in d.get("quests", []):
+		if q is Dictionary and q.has("type"):
+			quests.append(q)
+	requests_done = {}
+	for k in d.get("requests_done", []):
+		requests_done[str(k)] = true
+	guild_points = int(d.get("guild_points", 0))
+	guild_rank = int(d.get("guild_rank", 0))
+	day = int(d.get("day", 1))
+	guild_board = d.get("board", [])
+	board_day = int(d.get("board_day", 0))
+	barter = d.get("barter", [])
+	barter_day = int(d.get("barter_day", 0))
+	bosses = {}
+	for v in d.get("bosses", []):
+		bosses[int(v)] = true
+	if d.has("recipes"):
+		recipes = []
+		for r in d.recipes:
+			if not CraftDB.recipe_for(str(r)).is_empty() and not recipes.has(r):
+				recipes.append(str(r))
+	else:
+		recipes = []
+		for r in CraftDB.RECIPES:     # saves from before quests knew every recipe
+			recipes.append(r.out)
 	costume = str(d.get("costume", "adventurer"))
-	if costume != "" and not COSTUMES.has(costume):
+	if costume != "" and not costumes_owned.has(costume):
 		costume = "adventurer"
 	bonus = {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
 	buffs = {}
@@ -692,3 +775,153 @@ func _axis(action: String, axis: JoyAxis, value: float) -> void:
 	ev.axis = axis
 	ev.axis_value = value
 	InputMap.action_add_event(action, ev)
+
+
+# ---------------------------------------------------------------- town and quests
+
+func new_day() -> void:
+	day += 1
+
+
+func ensure_board() -> void:
+	if board_day != day:
+		guild_board = QuestDB.make_board(day)
+		board_day = day
+	if barter_day != day:
+		barter = QuestDB.make_barter(day)
+		barter_day = day
+
+
+func guild_count() -> int:
+	var n := 0
+	for q in quests:
+		if q.src == "guild":
+			n += 1
+	return n
+
+
+## Takes a quest. Returns "" or why not.
+func accept_quest(q: Dictionary) -> String:
+	if quests.size() >= QuestDB.MAX_ACTIVE:
+		return "YOU CARRY %d QUESTS ALREADY" % QuestDB.MAX_ACTIVE
+	if q.src == "guild" and guild_count() >= QuestDB.MAX_GUILD:
+		return "THE GUILD GIVES %d JOBS AT A TIME" % QuestDB.MAX_GUILD
+	for o in quests:
+		if o.key == q.key:
+			return "ALREADY TAKEN"
+	var nq: Dictionary = q.duplicate(true)
+	nq.got = 0
+	quests.append(nq)
+	if q.src == "guild":
+		for i in guild_board.size():
+			if guild_board[i].key == q.key:
+				guild_board.remove_at(i)
+				break
+	Audio.play("ui_click", 0.0)
+	save()
+	return ""
+
+
+func abandon_quest(key: String) -> void:
+	for i in quests.size():
+		if quests[i].key == key:
+			quests.remove_at(i)
+			save()
+			return
+
+
+## Hands a finished quest in. Returns the message.
+func turn_in(key: String) -> String:
+	for i in quests.size():
+		var q: Dictionary = quests[i]
+		if q.key != key:
+			continue
+		if not QuestDB.is_done(q):
+			return "NOT DONE YET"
+		if q.type == "bring":
+			remove_item(q.target, int(q.n))
+		quests.remove_at(i)
+		match str(q.src):
+			"story":
+				story += 1
+			"req":
+				requests_done[q.key] = true
+		var msg := grant(q.reward)
+		Audio.play("level_up", 0.0)
+		save()
+		return "%s DONE. %s" % [q.title, msg]
+	return "NO SUCH QUEST"
+
+
+## Pays a reward. Guild points can raise your rank, which pays its own reward.
+func grant(r: Dictionary) -> String:
+	gold += int(r.get("gold", 0))
+	var items: Dictionary = r.get("items", {})
+	for k in items:
+		bag[k] = int(bag.get(k, 0)) + int(items[k])
+	for k in r.get("recipes", []):
+		if not recipes.has(k):
+			recipes.append(k)
+	var c := str(r.get("costume", ""))
+	if c != "" and not costumes_owned.has(c):
+		costumes_owned.append(c)
+	var msg := QuestDB.reward_text(r)
+	guild_points += int(r.get("points", 0))
+	var ri := QuestDB.rank_index(guild_points)
+	while guild_rank < ri:
+		guild_rank += 1
+		var rr: Dictionary = QuestDB.RANKS[guild_rank]
+		grant(rr.reward)
+		msg += ". GUILD RANK %s!" % rr.name
+	return msg
+
+
+func on_kill(m: Node) -> void:
+	if m.grade == "boss" and special == "":
+		bosses[floor_num] = true
+	var th := MobDB.theme(floor_num)
+	for q in quests:
+		match str(q.type):
+			"kill":
+				if floor_num >= int(q.get("min_floor", 1)):
+					q.got = int(q.got) + 1
+			"cull":
+				if q.target.theme == th.id and q.target.mob == m.type_id:
+					q.got = int(q.got) + 1
+
+
+func buy(id: String, n := 1) -> String:
+	var price := QuestDB.shop_price(id) * n
+	if gold < price:
+		return "NOT ENOUGH GOLD"
+	gold -= price
+	bag[id] = int(bag.get(id, 0)) + n
+	Audio.play("coin", 0.0)
+	return "BOUGHT %d %s" % [n, ItemDB.get_item(id).name]
+
+
+func sell(id: String, n := 1) -> int:
+	n = mini(n, int(bag.get(id, 0)))
+	if n <= 0:
+		return 0
+	remove_item(id, n)
+	var g := ItemDB.sell_price(id) * n
+	gold += g
+	return g
+
+
+func do_barter(i: int) -> String:
+	if i < 0 or i >= barter.size() or barter[i].done:
+		return "THAT DEAL IS GONE"
+	var b: Dictionary = barter[i]
+	for k in b.give:
+		if int(bag.get(k, 0)) < int(b.give[k]):
+			return "YOU DO NOT HAVE ENOUGH"
+	for k in b.give:
+		remove_item(k, int(b.give[k]))
+	for k in b.get:
+		bag[k] = int(bag.get(k, 0)) + int(b.get[k])
+	b.done = true
+	Audio.play("coin", 0.0)
+	save()
+	return "TRADED"

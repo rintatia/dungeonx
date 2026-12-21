@@ -242,6 +242,9 @@ func _draw_list() -> void:
 			var n := CraftDB.max_batches(row)
 			ready = n > 0
 			note = "x%d" % n if n > 0 else ""
+			if not CraftDB.known(row):
+				ready = false
+				note = "LOCKED"
 		if i == sel:
 			draw_rect(r, Color(0.9, 0.7, 0.3, 0.14))
 			draw_rect(Rect2(r.position, Vector2(2, r.size.y)), C_GOLD)
@@ -281,6 +284,17 @@ func _draw_recipe(d: Rect2) -> void:
 		return
 	var r: Dictionary = rows[sel]
 	var it := ItemDB.get_item(r.out)
+	if not CraftDB.known(r):
+		var lb := Rect2(d.position, Vector2(36, 36))
+		UIArt.socket(self, lb, Color("110e18"))
+		draw_texture_rect(ItemDB.icon(r.out), Rect2(lb.position + Vector2(2, 2), Vector2(32, 32)), false, Color(0.25, 0.25, 0.32))
+		PixelFont.draw(self, it.name, d.position + Vector2(44, 3), 1, C_MUTED)
+		PixelFont.draw(self, "RECIPE NOT LEARNED", d.position + Vector2(44, 16), 1, C_BAD)
+		var yy := d.position.y + 48
+		for ln in PixelFont.wrap("LEARN IT FROM: " + QuestDB.recipe_source(r.out), d.size.x):
+			PixelFont.draw(self, ln, Vector2(d.position.x, yy), 1, Color("b8a070"))
+			yy += 12
+		return
 	var ib := Rect2(d.position, Vector2(36, 36))
 	UIArt.socket(self, ib, Color("110e18"))
 	draw_texture_rect(ItemDB.icon(r.out), Rect2(ib.position + Vector2(2, 2), Vector2(32, 32)), false)

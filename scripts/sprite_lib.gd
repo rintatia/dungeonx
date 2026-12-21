@@ -98,6 +98,20 @@ static func hero_frames(hero: String, costume := "?") -> SpriteFrames:
 	return f
 
 
+## Town people: idle and walk only (unarmed bodies, see tools/costume.py).
+static func npc_frames(look: String) -> SpriteFrames:
+	var key := "npc_" + look
+	if _cache.has(key):
+		return _cache[key]
+	var f := SpriteFrames.new()
+	f.remove_animation("default")
+	var base := "res://assets/characters/npc_%s/" % look
+	_add_sheet(f, "idle", base + "idle.png", HERO_DIRS, 8, true)
+	_add_sheet(f, "walk", base + "walk.png", HERO_DIRS, 9, true)
+	_cache[key] = f
+	return f
+
+
 static func mob_frames(id: String) -> SpriteFrames:
 	var key := "mob_" + id
 	if _cache.has(key):

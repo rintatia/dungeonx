@@ -556,7 +556,7 @@ func run(tree: SceneTree) -> void:
 	var sp0 := int(Game.bag.get("potion_small", 0))
 	CraftDB.make(CraftDB.recipe_for("potion_small"))
 	_check("brewing makes 2+ small potions", int(Game.bag.get("potion_small", 0)) >= sp0 + 2)
-	_check("cannot brew without ingredients", CraftDB.make(CraftDB.recipe_for("potion_might")) == "NOT ENOUGH INGREDIENTS")
+	_check("cannot brew without ingredients", CraftDB.make(CraftDB.recipe_for("potion_big")) == "NOT ENOUGH INGREDIENTS")
 	# smith: forge, refine, element
 	Game.weapon = {"tier": 0, "plus": 0, "element": ""}
 	var atk0 := Game.attack
@@ -607,6 +607,112 @@ func run(tree: SceneTree) -> void:
 			break
 	await tree.create_timer(0.4).timeout
 	_check("floor 1 arrival circle leads home", Game.floor_num == 0 and tree.current_scene.home)
+
+	# ---- phase 5: town, quests, guild, shop, tavern
+	_check("floor -1 is the town", MobDB.theme(-1).id == "town" and not MobDB.is_boss_floor(-1))
+	for _w in 60:
+		if not Game.curtain.busy:
+			break
+		await tree.create_timer(0.1).timeout
+	await tree.create_timer(0.3).timeout
+	var hm2 = tree.current_scene
+	hm2.use_station("town")
+	for _w in 50:
+		await tree.create_timer(0.1).timeout
+		if tree.current_scene != hm2 and tree.current_scene != null and tree.current_scene.get("town") == true and tree.current_scene.player != null:
+			break
+	await tree.create_timer(0.4).timeout
+	var tw = tree.current_scene
+	_check("front door leads to town", Game.floor_num == -1 and tw.town)
+	_check("eight people in town", tree.get_nodes_in_group("npc").size() == 8)
+	var tk := {}
+	for st in tree.get_nodes_in_group("station"):
+		tk[st.kind] = true
+	_check("town doors: guild, grocer, tavern, home, board", tk.has("guild") and tk.has("shop") and tk.has("tavern") and tk.has("home_door") and tk.has("board"))
+	_check("no monsters in town", tree.get_nodes_in_group("enemy").is_empty())
+	# story
+	Game.quests = []
+	Game.story = 0
+	var so := QuestDB.story_offer()
+	_check("elder offers the first story quest", so.get("title", "") == "FIRST STEPS")
+	_check("accept story quest", Game.accept_quest(so) == "" and QuestDB.story_offer().is_empty())
+	Game.deepest = maxi(Game.deepest, 2)
+	var g0 := Game.gold
+	_check("story quest done and paid", QuestDB.is_done(Game.quests[0]) and Game.turn_in(so.key).ends_with("SMALL POTION") and Game.gold == g0 + 50 and Game.story == 1)
+	# shop and selling
+	Game.gold = 100
+	var ps := int(Game.bag.get("potion_small", 0))
+	Game.buy("potion_small")
+	_check("grocer sells potions", Game.gold == 80 and int(Game.bag.get("potion_small", 0)) == ps + 1)
+	_check("cannot buy without gold", Game.buy("pumpkin", 99) == "NOT ENOUGH GOLD")
+	Game.bag.erase("crypt_bone")
+	Game.add_item("crypt_bone", 5)
+	_check("guild buys items", Game.sell("crypt_bone", 5) == 15 and Game.gold == 95 and not Game.has_item("crypt_bone"))
+	# guild jobs and rank
+	Game.board_day = 0
+	Game.ensure_board()
+	_check("guild board has jobs", Game.guild_board.size() >= 2)
+	var kq := {"key": "test_kill", "src": "guild", "giver": "guild", "title": "TEST", "type": "kill", "n": 2, "min_floor": 1, "got": 0, "reward": {"gold": 10, "points": 70}}
+	Game.accept_quest(kq)
+	var fake = MobScript.new()
+	var keep_fl5 := Game.floor_num
+	Game.floor_num = 4
+	Game.on_kill(fake)
+	Game.on_kill(fake)
+	Game.floor_num = keep_fl5
+	fake.free()
+	var gq := Game.gold
+	var rank0 := Game.guild_rank
+	_check("kills count for guild jobs", QuestDB.is_done(Game.quests[Game.quests.size() - 1]))
+	Game.turn_in("test_kill")
+	_check("guild points raise rank and pay the rank reward", Game.guild_points >= 70 and Game.guild_rank == rank0 + 1 and Game.gold == gq + 10 + 200)
+	# locked recipe, learned from a tavern request
+	var skewer := CraftDB.recipe_for("dish_chili_skewer")
+	Game.recipes.erase("dish_chili_skewer")
+	Game.add_item("fish_moss", 1)
+	Game.add_item("chili", 6)
+	_check("locked recipe cannot be cooked", CraftDB.make(skewer).begins_with("YOU DO NOT KNOW"))
+	var req := {}
+	for r in QuestDB.REQUESTS:
+		if r.key == "r_chili":
+			req = r.duplicate(true)
+	req.src = "req"
+	Game.accept_quest(req)
+	_check("tavern request learned the recipe", Game.turn_in("r_chili").find("RECIPE") >= 0 and Game.recipes.has("dish_chili_skewer") and Game.requests_done.has("r_chili"))
+	_check("now it cooks", CraftDB.make(skewer).begins_with("CHILI FISH SKEWER"))
+	# the trader
+	Game.barter_day = 0
+	Game.ensure_board()
+	var bo: Dictionary = Game.barter[0]
+	var give_id: String = bo.give.keys()[0]
+	var get_id: String = bo.get.keys()[0]
+	Game.add_item(give_id, int(bo.give[give_id]))
+	var had := int(Game.bag.get(get_id, 0))
+	_check("trader deal", Game.do_barter(0) == "TRADED" and int(Game.bag.get(get_id, 0)) == had + 1 and Game.barter[0].done)
+	var d0 := Game.day
+	Game.new_day()
+	Game.ensure_board()
+	_check("sleeping brings a new day and new deals", Game.day == d0 + 1 and Game.board_day == Game.day and not Game.barter[0].done)
+	# save keeps it all
+	Game.save()
+	var qs := Game.quests.size()
+	var pts := Game.guild_points
+	Game.quests = []
+	Game.guild_points = 0
+	Game.load_save()
+	_check("save keeps quests, points, recipes", Game.quests.size() == qs and Game.guild_points == pts and Game.recipes.has("dish_chili_skewer"))
+	# back home through your own door
+	for _w in 60:
+		if not Game.curtain.busy:
+			break
+		await tree.create_timer(0.1).timeout
+	tw.use_station("home_door")
+	for _w in 50:
+		await tree.create_timer(0.1).timeout
+		if tree.current_scene != tw and tree.current_scene != null and tree.current_scene.get("home") == true and tree.current_scene.player != null:
+			break
+	await tree.create_timer(0.4).timeout
+	_check("your door leads home", Game.floor_num == 0 and tree.current_scene.home)
 
 	# save code round trip (survives uninstall)
 	Game.save()

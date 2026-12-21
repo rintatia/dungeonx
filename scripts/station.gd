@@ -22,18 +22,20 @@ func setup(p_kind: String, p_label: String, tex: Texture2D, frames: int, fw: int
 	collision_layer = 1
 	collision_mask = 0
 	add_to_group("station")
-	_spr = Sprite2D.new()
-	_spr.texture = tex
-	_spr.hframes = frames
-	_spr.centered = true
-	_spr.offset = Vector2(0, -tex.get_height() / 2.0 + 2)
-	add_child(_spr)
-	var cs := CollisionShape2D.new()
-	var sh := RectangleShape2D.new()
-	sh.size = foot
-	cs.shape = sh
-	cs.position = Vector2(0, -foot.y / 2.0)
-	add_child(cs)
+	if tex:
+		_spr = Sprite2D.new()
+		_spr.texture = tex
+		_spr.hframes = frames
+		_spr.centered = true
+		_spr.offset = Vector2(0, -tex.get_height() / 2.0 + 2)
+		add_child(_spr)
+	if foot != Vector2.ZERO:
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = foot
+		cs.shape = sh
+		cs.position = Vector2(0, -foot.y / 2.0)
+		add_child(cs)
 	_tag = Node2D.new()
 	_tag.z_index = 60
 	_tag.draw.connect(_draw_tag)
@@ -41,7 +43,7 @@ func setup(p_kind: String, p_label: String, tex: Texture2D, frames: int, fw: int
 
 
 func _process(delta: float) -> void:
-	if _frames > 1:
+	if _frames > 1 and _spr:
 		_t += delta
 		_spr.frame = int(_t * 7.0) % _frames
 	var p = level.player if level else null
@@ -54,7 +56,7 @@ func _process(delta: float) -> void:
 func _draw_tag() -> void:
 	if not _near:
 		return
-	var top := -(_spr.texture.get_height() + 8.0)
+	var top := -(_spr.texture.get_height() + 8.0) if _spr else -44.0
 	var w := PixelFont.width(label) + 22.0
 	var r := Rect2(-w / 2.0, top - 4, w, 12)
 	_tag.draw_rect(r, Color(0.07, 0.05, 0.1, 0.85))

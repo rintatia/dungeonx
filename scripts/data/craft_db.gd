@@ -100,7 +100,13 @@ static func bonus_chance() -> float:
 
 
 ## Cooks or brews one batch. Returns the message to show.
+static func known(r: Dictionary) -> bool:
+	return Game.recipes.has(r.out)
+
+
 static func make(r: Dictionary) -> String:
+	if not known(r):
+		return "YOU DO NOT KNOW THIS RECIPE YET"
 	if not can_make(r):
 		return "NOT ENOUGH INGREDIENTS"
 	for k in r.need:
