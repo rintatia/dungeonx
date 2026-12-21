@@ -19,6 +19,7 @@ const BUTTONS := {
 ## Button look: "frame" (pixel plates like the HUD), "rune" (carved stones), "hex".
 static var STYLE := "rune"
 static var SHOW_SKILLS := false
+static var caster: Node = null
 
 static var blocked: Array = []   # rects where a touch must not start the joystick (shortcut bar)
 var stick_touch := -1
@@ -52,7 +53,7 @@ func _process(_delta: float) -> void:
 	var v := get_viewport_rect().size
 	if v != VIEW:
 		VIEW = v
-		queue_redraw()
+	queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -155,7 +156,7 @@ func _draw() -> void:
 		draw_circle(hint, 10, Color(1, 1, 1, 0.14))
 	for a in BUTTONS:
 		var b: Dictionary = BUTTONS[a]
-		if b.get("skill", false) and not SHOW_SKILLS:
+		if b.get("skill", false) and not (SHOW_SKILLS or not Game.skills_known.is_empty()):
 			continue
 		var down: bool = a in button_touch.values() or (a == "run" and run_on)
 		var bp := _bpos(b)
@@ -178,8 +179,22 @@ func _draw() -> void:
 				ip = (bp - sz / 2.0 + Vector2(0, (1 if down else 0) - 2)).round()
 			draw_texture_rect(tex, Rect2(ip, sz), false, Color(1.2, 1.15, 1.05) if down else Color.WHITE)
 		elif b.get("skill", false):
-			UIArt.tiny_centered(self, "+", bp.x, bp.y - 5, Color(1, 1, 1, 0.3), false)
-			UIArt.tiny_centered(self, "SKILL", bp.x, bp.y + 2, Color(1, 1, 1, 0.3), false)
+			var si := int(a.substr(5)) - 1
+			var sid: String = Game.skill_slots[si]
+			if sid == "":
+				UIArt.tiny_centered(self, "+", bp.x, bp.y - 5, Color(1, 1, 1, 0.3), false)
+				UIArt.tiny_centered(self, "SKILL", bp.x, bp.y + 2, Color(1, 1, 1, 0.3), false)
+			else:
+				var stex := ItemDB.icon_named("skill_" + sid)
+				draw_texture_rect(stex, Rect2((bp - Vector2(16, 16) + Vector2(0, 1 if down else 0)).round(), Vector2(32, 32)), false)
+				var frac: float = caster.cooldown_frac(si) if caster else 0.0
+				if frac > 0.0:
+					var pts := PackedVector2Array([bp])
+					for k in 25:
+						var ang := -PI / 2.0 + TAU * frac * k / 24.0
+						pts.append(bp + Vector2(cos(ang), sin(ang)) * (b.r - 3))
+					draw_colored_polygon(pts, Color(0.02, 0.01, 0.05, 0.65))
+					UIArt.tiny_centered(self, str(ceili(caster.cooldown_left(si))), bp.x, bp.y - 2, Color.WHITE)
 		if b.label != "":
 			UIArt.tiny_centered(self, b.label, bp.x, bp.y + 4 + (1 if down else 0), Color(1, 1, 1, 0.8))
 

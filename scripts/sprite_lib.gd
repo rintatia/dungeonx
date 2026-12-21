@@ -77,7 +77,11 @@ static func _add_sheet(frames: SpriteFrames, anim: String, path: String, dirs: A
 			frames.add_frame(name, at)
 
 
-static func hero_frames(hero: String) -> SpriteFrames:
+static func hero_frames(hero: String, costume := "?") -> SpriteFrames:
+	if costume == "?":
+		costume = Game.costume
+	if costume != "":
+		hero = "%s_%s" % [hero, costume]
 	var key := "hero_" + hero
 	if _cache.has(key):
 		return _cache[key]

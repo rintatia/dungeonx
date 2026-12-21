@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.2.17"
+const VERSION := "0.3.0"
 
 var hero := "male"
 var floor_num := 1
@@ -114,6 +114,12 @@ var floor_gold := 0
 ## Red / black dungeon: a one-off floor opened with a special key. Drops x2 / x3,
 ## Myth items possible. Leaving (either circle) or dying returns to special_from.
 const STAT_NAMES := {"str": "STR", "agi": "AGI", "vit": "VIT", "int": "INT", "dex": "DEX", "luk": "LUK", "hp": "MAX HP"}
+## Worn costume ("" = the bare base body). Painted over every animation by tools/costume.py.
+const COSTUMES := {"adventurer": "ADVENTURER"}
+var costume := "adventurer"
+## Element skills learned from books, and the three equipped slots.
+var skills_known: Array = []
+var skill_slots := ["", "", ""]
 var poison := 0.0             # seconds of poison left: loses HP over time, never kills
 var special := ""
 var special_from := 0
@@ -186,6 +192,8 @@ func new_run() -> void:
 	stats = {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}
 	points = STAT_POINTS
 	buffs = {}
+	skills_known = []
+	skill_slots = ["", "", ""]
 	poison = 0.0
 	hp = max_hp
 	gold = 0
@@ -363,6 +371,8 @@ func use_item(id: String) -> String:
 			hp += int(it.amount)
 		Audio.play("potion", 0.0)
 		return "%s x%d  +%d %s FOR %d MIN" % [it.name, cur.stacks, buff(it.buff), STAT_NAMES[it.buff], ceili(cur.time / 60.0)]
+	if it.cat == "book":
+		return learn_from_book(id)
 	if it.has("stat"):
 		remove_item(id)
 		bonus[it.stat] = int(bonus.get(it.stat, 0)) + int(it.amount)
@@ -387,6 +397,34 @@ func use_item(id: String) -> String:
 
 
 ## Puts an item in slot i; the same item in the same slot clears it.
+## Reading a book teaches the next skill of its element and uses the book up.
+func learn_from_book(book_id: String) -> String:
+	var el := book_id.trim_prefix("book_")
+	for s in SkillDB.of_element(el):
+		if not skills_known.has(s):
+			remove_item(book_id)
+			skills_known.append(s)
+			for i in 3:
+				if skill_slots[i] == "":
+					skill_slots[i] = s
+					break
+			Audio.play("level_up", 0.0)
+			save()
+			return "LEARNED %s" % SkillDB.SKILLS[s].name
+	return "YOU KNOW EVERY %s SKILL. SELL THIS BOOK" % SkillDB.ELEMENT_NAMES.get(el, "")
+
+
+## Puts a known skill in slot i; it leaves any other slot. Same skill again clears.
+func set_skill_slot(i: int, s: String) -> void:
+	if skill_slots[i] == s:
+		skill_slots[i] = ""
+		return
+	for k in 3:
+		if skill_slots[k] == s:
+			skill_slots[k] = ""
+	skill_slots[i] = s
+
+
 func set_shortcut(i: int, id: String) -> void:
 	if shortcuts[i] == id:
 		shortcuts[i] = ""
@@ -411,7 +449,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
-		"shortcuts": shortcuts, "bonus": bonus, "buffs": buffs, "stats": stats, "points": points,
+		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "stats": stats, "points": points,
 		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -472,6 +510,18 @@ func load_save() -> bool:
 	for v in d.get("cleared", []):
 		cleared[int(v)] = true
 	arrive_from = d.get("arrive", "above")
+	skills_known = []
+	for s in d.get("skills", []):
+		if SkillDB.SKILLS.has(s):
+			skills_known.append(s)
+	skill_slots = ["", "", ""]
+	var ss: Array = d.get("skill_slots", [])
+	for i in mini(ss.size(), 3):
+		if skills_known.has(ss[i]):
+			skill_slots[i] = ss[i]
+	costume = str(d.get("costume", "adventurer"))
+	if costume != "" and not COSTUMES.has(costume):
+		costume = "adventurer"
 	bonus = {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
 	buffs = {}
 	var bf: Dictionary = d.get("buffs", {})
@@ -559,6 +609,9 @@ func _setup_input() -> void:
 	_bind("confirm", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_START])
 	_bind("bag", [KEY_I, KEY_TAB], [JOY_BUTTON_Y])
 	_bind("cancel", [KEY_ESCAPE, KEY_BACKSPACE], [JOY_BUTTON_B])
+	_bind("skill1", [KEY_U, KEY_7], [JOY_BUTTON_LEFT_SHOULDER])
+	_bind("skill2", [KEY_O, KEY_8], [JOY_BUTTON_LEFT_STICK])
+	_bind("skill3", [KEY_L, KEY_9], [JOY_BUTTON_RIGHT_STICK])
 	_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)

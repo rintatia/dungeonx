@@ -38,6 +38,7 @@ const TouchScript := preload("res://scripts/touch_controls.gd")
 const SettingsScript := preload("res://scripts/settings_ui.gd")
 const PauseScript := preload("res://scripts/pause_ui.gd")
 const StatusScript := preload("res://scripts/status_ui.gd")
+const BookScript := preload("res://scripts/book_ui.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -64,6 +65,7 @@ var boss: Node2D
 var bag: Node2D
 var used := {}                 # Vector2i -> true where a prop, trap or exit sits
 var settings_ui: Node2D
+var skills: SkillCaster
 var pause_ui: Node2D
 var _solid := {}               # Vector2i -> true where something blocks walking
 var wall_decor: Node2D
@@ -140,12 +142,45 @@ func _ready() -> void:
 		bag.close()
 		touch.release_all()
 		settings_ui.show_menu())
+	skills = SkillCaster.new()
+	skills.setup(self)
+	add_child(skills)
+	TouchControls.caster = skills
 	pause_ui = PauseScript.new()
 	layer.add_child(pause_ui)
 	hud.pause_pressed.connect(func():
 		touch.release_all()
 		pause_ui.pause())
 	pause_ui.settings_wanted.connect(func(): hud.settings_pressed.emit())
+	var book_ui := BookScript.new()
+	layer.add_child(book_ui)
+	hud.book_pressed.connect(func():
+		bag.close()
+		touch.release_all()
+		book_ui.show_book())
+	if "--book" in OS.get_cmdline_user_args():
+		Game.skills_known = ["fireball", "frost_nova", "gale_blade", "soul_drain"]
+		Game.skill_slots = ["fireball", "frost_nova", "gale_blade"]
+		book_ui.show_book.call_deferred()
+	for ua in OS.get_cmdline_user_args():
+		if ua.begins_with("--cast="):
+			var cs := ua.trim_prefix("--cast=")
+			Game.skills_known = SkillDB.SKILLS.keys()
+			Game.skill_slots = [cs, "frost_nova", "gale_blade"] if cs != "frost_nova" else [cs, "fireball", "gale_blade"]
+			var cast_at := 1.0
+			for ub in OS.get_cmdline_user_args():
+				if ub.begins_with("--castat="):
+					cast_at = float(ub.trim_prefix("--castat="))
+			get_tree().create_timer(cast_at).timeout.connect(func():
+				var near = skills.nearest(player.global_position, 400.0)
+				if near:
+					player.global_position = near.global_position + Vector2(-34, 0)
+					player.facing = "right"
+					near.set_physics_process(false)
+				skills.cast(0))
+	if "--skills" in OS.get_cmdline_user_args():
+		Game.skills_known = ["fireball", "frost_nova", "gale_blade", "holy_light"]
+		Game.skill_slots = ["fireball", "frost_nova", "gale_blade"]
 	var status_ui := StatusScript.new()
 	layer.add_child(status_ui)
 	hud.status_pressed.connect(func():

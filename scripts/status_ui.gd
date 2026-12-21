@@ -17,6 +17,7 @@ var portrait: AnimatedSprite2D
 var sel := 0
 var _plus: Array[Rect2] = []
 var _rows: Array[Rect2] = []
+var _costume_btn := Rect2()
 const INFO := {
 	"str": "STR: ATTACK. LATER: BETTER SMITHING.",
 	"agi": "AGI: FASTER SWINGS AND A CHANCE TO DODGE.",
@@ -39,6 +40,7 @@ func _ready() -> void:
 
 
 func show_status() -> void:
+	portrait.sprite_frames = SpriteLib.hero_frames(Game.hero)
 	open = true
 	visible = true
 	portrait.play("idle_down")
@@ -93,6 +95,15 @@ func _input(event: InputEvent) -> void:
 				sel = i
 				_spend(i)
 				return
+		if _costume_btn.grow(2).has_point(event.position):
+			var keys: Array = [""] + Game.COSTUMES.keys()
+			Game.costume = keys[(keys.find(Game.costume) + 1) % keys.size()]
+			portrait.sprite_frames = SpriteLib.hero_frames(Game.hero)
+			portrait.play("idle_down")
+			get_tree().call_group("player", "refresh_look")
+			Game.save()
+			Audio.play("ui_click", 0.0)
+			return
 		for i in _rows.size():
 			if _rows[i].has_point(event.position):
 				sel = i
@@ -134,6 +145,9 @@ func _draw() -> void:
 	var pc := Rect2(panel.position + Vector2(12, 28), Vector2(84, 104))
 	UIArt.socket(self, pc, Color("110e18"))
 	draw_circle(pc.get_center() + Vector2(0, 28), 22, Color(0.9, 0.7, 0.4, 0.06))
+	_costume_btn = Rect2(pc.position.x + 4, pc.position.y + 4, pc.size.x - 8, 12)
+	UIArt.plate(self, _costume_btn, Color("231c38"))
+	UIArt.tiny_centered(self, "< %s >" % Game.COSTUMES.get(Game.costume, "NO COSTUME"), _costume_btn.get_center().x, _costume_btn.position.y + 4, Color("c9b8ff"), false)
 	PixelFont.draw_centered(self, "LV %d" % Game.level, pc.get_center().x, pc.end.y + 6, 1, Color("ffd55a"))
 	var xk := float(Game.xp) / Game.exp_needed()
 	UIArt.bar(self, Rect2(pc.position.x + 4, pc.end.y + 17, pc.size.x - 8, 3), xk, Color("5ac8f0"))

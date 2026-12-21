@@ -15,6 +15,9 @@ const DIR_VEC := {
 
 var level: Node
 var facing := "down"
+var dash_t := 0.0          # wind dash: fly along dash_v, untouchable
+var dash_v := Vector2.ZERO
+var shield_t := 0.0        # earth shield: half damage while > 0
 var state := "move"          # move, attack, hurt, dead
 var invuln := 0.0
 var knock := Vector2.ZERO
@@ -67,6 +70,7 @@ var _poison_tick := 1.0
 
 func _physics_process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
+	shield_t = maxf(0.0, shield_t - delta)
 	if Game.poison > 0.0 and state != "dead":
 		Game.poison = maxf(0.0, Game.poison - delta)
 		_poison_tick -= delta
@@ -83,6 +87,12 @@ func _physics_process(delta: float) -> void:
 	if state != "dead":
 		spr.modulate.a = 0.35 if (invuln > 0.0 and fmod(invuln, 0.14) < 0.07) else 1.0
 
+	if dash_t > 0.0 and state != "dead":
+		dash_t -= delta
+		invuln = maxf(invuln, 0.1)
+		velocity = dash_v
+		move_and_slide()
+		return
 	match state:
 		"dead", "fishing":
 			velocity = Vector2.ZERO
@@ -140,6 +150,13 @@ func _play(anim: String, restart := false) -> void:
 		spr.play(name)
 
 
+## Re-reads the hero's sheets (after a costume change), keeping the current pose.
+func refresh_look() -> void:
+	var anim := spr.animation
+	spr.sprite_frames = SpriteLib.hero_frames(Game.hero)
+	spr.play(anim)
+
+
 func start_fishing() -> void:
 	state = "fishing"
 	_play("idle")
@@ -155,6 +172,8 @@ func take_damage(amount: int, from: Vector2) -> void:
 		return
 	if state == "fishing":
 		state = "move"
+	if shield_t > 0.0:
+		amount = maxi(1, amount / 2)
 	if randf() < Game.flee:
 		level.float_text(global_position + Vector2(0, -30), "MISS", Color("9fe0ff"))
 		invuln = 0.3

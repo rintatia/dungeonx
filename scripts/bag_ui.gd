@@ -248,7 +248,7 @@ func _use_selected() -> void:
 	if items.is_empty():
 		return
 	var id := items[sel]
-	if ItemDB.get_item(id).has("stat") or ItemDB.get_item(id).has("buff"):
+	if ItemDB.get_item(id).has("stat") or ItemDB.get_item(id).has("buff") or ItemDB.get_item(id).cat == "book":
 		level.toast(Game.use_item(id))
 		_refresh()
 		return
@@ -417,6 +417,16 @@ func _draw_detail() -> void:
 		var can_go := Game.special == ""
 		_frame(_use, Color("7a1e2c") if it.special == "red" else Color("3a2058"))
 		PixelFont.draw_centered(self, "ENTER %s" % Game.SPECIAL[it.special].name if can_go else "ALREADY INSIDE", _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if can_go else C_MUTED)
+	elif it.cat == "book":
+		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
+		var el: String = id.trim_prefix("book_")
+		var next := ""
+		for s in SkillDB.of_element(el):
+			if not Game.skills_known.has(s):
+				next = s
+				break
+		_frame(_use, Color("4a2f6a") if next != "" else Color("2a2f2c"))
+		PixelFont.draw_centered(self, ("READ: LEARN %s" % SkillDB.SKILLS[next].name) if next != "" else "ALL LEARNED. SELL IT", _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if next != "" else C_MUTED)
 	elif it.has("buff"):
 		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
 		var st: int = int(Game.buffs.get(it.buff, {}).get("stacks", 0))

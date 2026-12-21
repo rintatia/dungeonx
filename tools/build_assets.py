@@ -167,6 +167,9 @@ def main():
         os.makedirs(d, exist_ok=True)
         for a in ["Idle", "Walk", "Run", "Attack", "Hurt", "Death"]:
             shutil.copy(find(raw, f"Slime{i}_{a}_with_shadow.png"), os.path.join(d, f"{a.lower()}.png"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import costume
+    costume.build(os.path.join(ASSETS, "characters"))
     build_mobs(raw)
     build_icons(raw)
     build_nodes_and_decor(raw)

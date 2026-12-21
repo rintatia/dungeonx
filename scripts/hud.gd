@@ -6,12 +6,14 @@ signal bag_pressed
 signal settings_pressed
 signal pause_pressed
 signal status_pressed
+signal book_pressed
 
 var VIEW := Vector2(480, 288)
 var BAG_RECT := Rect2(452, 26, 22, 20)
 var GEAR_RECT := Rect2(426, 26, 22, 20)
 var PAUSE_RECT := Rect2(400, 26, 22, 20)
 var HERO_RECT := Rect2(374, 26, 22, 20)
+var BOOK_RECT := Rect2(348, 26, 22, 20)
 const M := 6            # one margin for every screen edge
 
 var toast_text := ""
@@ -43,7 +45,8 @@ func _process(delta: float) -> void:
 	GEAR_RECT = Rect2(BAG_RECT.position.x - 26, 28, 22, 22)
 	PAUSE_RECT = Rect2(GEAR_RECT.position.x - 26, 28, 22, 22)
 	HERO_RECT = Rect2(PAUSE_RECT.position.x - 26, 28, 22, 22)
-	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3), PAUSE_RECT.grow(3), HERO_RECT.grow(3)]
+	BOOK_RECT = Rect2(HERO_RECT.position.x - 26, 28, 22, 22)
+	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3), PAUSE_RECT.grow(3), HERO_RECT.grow(3), BOOK_RECT.grow(3)]
 	_blink += delta
 	toast_time = maxf(0.0, toast_time - delta)
 	for i in 5:
@@ -90,6 +93,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if BAG_RECT.grow(3).has_point(event.position):
 		bag_pressed.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if BOOK_RECT.grow(3).has_point(event.position):
+		book_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
 	if HERO_RECT.grow(3).has_point(event.position):
@@ -177,7 +184,7 @@ func _draw() -> void:
 	PixelFont.draw(self, ft, Vector2(VIEW.x - M - PixelFont.width(ft, 1), M + 2), 1, fc)
 	UIArt.tiny(self, th, Vector2(VIEW.x - M - UIArt.tiny_width(th), M + 13), Color("8f97b5"))
 	# bag and settings buttons
-	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"], [PAUSE_RECT, UIArt.icon("pause"), "PAUSE"], [HERO_RECT, UIArt.icon("hero"), "HERO"]]:
+	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"], [PAUSE_RECT, UIArt.icon("pause"), "PAUSE"], [HERO_RECT, UIArt.icon("hero"), "HERO"], [BOOK_RECT, ItemDB.icon("book_fire"), "BOOK"]]:
 		var r: Rect2 = b[0]
 		UIArt.plate(self, r)
 		draw_texture(b[1], r.position + Vector2(3, 3))

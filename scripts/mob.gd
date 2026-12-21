@@ -32,6 +32,7 @@ var hit_done := false
 var engaged := false
 var spr: AnimatedSprite2D
 var last_good := Vector2.ZERO
+var slow_t := 0.0            # frost: half speed while > 0
 var _scale := 1
 var _attack_frames := 8
 
@@ -129,6 +130,12 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 		_:
 			_think(delta)
+	if slow_t > 0.0:
+		slow_t -= delta
+		velocity *= 0.5
+		spr.modulate = Color(0.7, 0.85, 1.2)
+	elif spr.modulate != Color.WHITE:
+		spr.modulate = Color.WHITE
 	move_and_slide()
 	_stay_on_floor()
 

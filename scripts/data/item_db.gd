@@ -177,12 +177,12 @@ const ITEMS := {
 	"key_red": {"name": "RED KEY", "cat": "key", "icon": "key_red", "rarity": 4, "price": 400, "special": "red", "desc": "OPENS A RED DUNGEON: DOUBLE DROPS, MYTH ITEMS POSSIBLE. USE IT FROM THE BAG."},
 	"key_black": {"name": "BLACK KEY", "cat": "key", "icon": "key_black", "rarity": 5, "price": 900, "special": "black", "desc": "OPENS A BLACK DUNGEON: TRIPLE DROPS, MORE MYTH ITEMS. USE IT FROM THE BAG."},
 	# --- element books (bosses, always)
-	"book_fire": {"name": "BOOK OF FIRE", "cat": "book", "icon": "book_fire", "rarity": 3, "price": 200, "desc": "FIRE ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
-	"book_water": {"name": "BOOK OF WATER", "cat": "book", "icon": "book_water", "rarity": 3, "price": 200, "desc": "WATER ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
-	"book_earth": {"name": "BOOK OF EARTH", "cat": "book", "icon": "book_earth", "rarity": 3, "price": 200, "desc": "EARTH ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
-	"book_wind": {"name": "BOOK OF WIND", "cat": "book", "icon": "book_wind", "rarity": 3, "price": 200, "desc": "WIND ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
-	"book_light": {"name": "BOOK OF LIGHT", "cat": "book", "icon": "book_light", "rarity": 4, "price": 300, "desc": "LIGHT ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
-	"book_dark": {"name": "BOOK OF DARKNESS", "cat": "book", "icon": "book_dark", "rarity": 4, "price": 300, "desc": "DARK ELEMENT SKILL BOOK. ACTIVE IN V0.3."},
+	"book_fire": {"name": "BOOK OF FIRE", "cat": "book", "icon": "book_fire", "rarity": 3, "price": 200, "desc": "READ IT TO LEARN A FIRE SKILL. A SECOND COPY TEACHES THE NEXT ONE."},
+	"book_water": {"name": "BOOK OF WATER", "cat": "book", "icon": "book_water", "rarity": 3, "price": 200, "desc": "READ IT TO LEARN A WATER SKILL. A SECOND COPY TEACHES THE NEXT ONE."},
+	"book_earth": {"name": "BOOK OF EARTH", "cat": "book", "icon": "book_earth", "rarity": 3, "price": 200, "desc": "READ IT TO LEARN A EARTH SKILL. A SECOND COPY TEACHES THE NEXT ONE."},
+	"book_wind": {"name": "BOOK OF WIND", "cat": "book", "icon": "book_wind", "rarity": 3, "price": 200, "desc": "READ IT TO LEARN A WIND SKILL. A SECOND COPY TEACHES THE NEXT ONE."},
+	"book_light": {"name": "BOOK OF LIGHT", "cat": "book", "icon": "book_light", "rarity": 4, "price": 300, "desc": "READ IT TO LEARN A LIGHT SKILL. A SECOND COPY TEACHES THE NEXT ONE."},
+	"book_dark": {"name": "BOOK OF DARKNESS", "cat": "book", "icon": "book_dark", "rarity": 4, "price": 300, "desc": "READ IT TO LEARN A DARK SKILL. A SECOND COPY TEACHES THE NEXT ONE."},
 }
 
 static var _icons := {}
@@ -200,6 +200,17 @@ static func icon(id: String) -> AtlasTexture:
 		_icon_tex = load("res://assets/sprites/icons.png")
 	var item := get_item(id)
 	var idx := int(_icons.get(item.get("icon", ""), 0))
+	var at := AtlasTexture.new()
+	at.atlas = _icon_tex
+	at.region = Rect2((idx % 16) * 16, (idx / 16) * 16, 16, 16)
+	return at
+
+
+## An icon by its name in icons.json (skill icons have no item).
+static func icon_named(name: String) -> AtlasTexture:
+	if _icons.is_empty():
+		icon("")
+	var idx := int(_icons.get(name, 0))
 	var at := AtlasTexture.new()
 	at.atlas = _icon_tex
 	at.region = Rect2((idx % 16) * 16, (idx / 16) * 16, 16, 16)

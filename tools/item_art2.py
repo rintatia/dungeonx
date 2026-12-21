@@ -886,3 +886,101 @@ def elixir_wind():
 
 for _n in ("elixir_str", "elixir_mind", "elixir_focus", "elixir_luck", "elixir_life", "elixir_wind"):
     DRAWN[_n] = globals()[_n]
+
+
+# ------------------------------------------------------------- skill icons
+
+def _skill_bg(c, col):
+    c.disc(8, 8, 7.4, "$")
+
+
+def skill_fireball():
+    c = C()
+    c.curve((2, 14), (5, 10), (8, 8), 1.0, 3.0, "@")
+    c.disc(10, 6, 4.4, "#")
+    c.disc(9, 5, 2.2, "d")
+    c.put(8, 4, "w")
+    return render(c, (230, 90, 30), (255, 170, 60))
+
+
+def skill_flame_pillar():
+    c = C()
+    c.ell(8, 13.5, 6.5, 1.8, "@")
+    for x, h in ((4, 6), (8, 1), (12, 5)):
+        c.poly([(x - 2.4, 13.5), (x + 2.4, 13.5), (x, h)], "#")
+        c.poly([(x - 1.0, 13.5), (x + 1.0, 13.5), (x, h + 4)], "d")
+    return render(c, (230, 80, 30), (255, 200, 80))
+
+
+def skill_frost_nova():
+    c = C()
+    c.ring(8, 8, 7, 7, 1.5, "@")
+    for a in range(8):
+        t = a * math.pi / 4
+        c.poly([(8 + math.cos(t) * 7.5, 8 + math.sin(t) * 7.5), (8 + math.cos(t + 0.3) * 4, 8 + math.sin(t + 0.3) * 4), (8 + math.cos(t - 0.3) * 4, 8 + math.sin(t - 0.3) * 4)], "#")
+    c.disc(8, 8, 1.6, "w")
+    return render(c, (150, 210, 250), (90, 150, 230))
+
+
+def skill_healing_rain():
+    c = C()
+    for x, y, r in ((5, 5, 3.2), (9, 4, 3.6), (12, 6, 2.8)):
+        c.disc(x, y, r, "$")
+    for x, y in ((4, 10), (8, 12), (12, 10), (6, 14), (10, 15)):
+        c.line(x, y, x, y + 1.6, 1.0, "@")
+    return render(c, (0, 0, 0), (110, 200, 255), (200, 214, 230))
+
+
+def skill_stone_spikes():
+    c = C()
+    for x, h in ((3, 8), (8, 2), (13, 6)):
+        c.poly([(x - 3, 14.5), (x + 3, 14.5), (x, h)], "#")
+    c.rect(0, 14, 15, 15, "@")
+    return render(c, (160, 130, 96), (110, 86, 64))
+
+
+def skill_earth_shield():
+    c = C()
+    c.poly([(2, 3), (14, 3), (13, 10), (8, 15), (3, 10)], "#")
+    c.poly([(5, 5), (11, 5), (10.4, 9.6), (8, 12), (5.6, 9.6)], "@")
+    c.pts([(4, 4), (5, 4)], "w")
+    return render(c, (150, 120, 80), (110, 160, 90))
+
+
+def skill_gale_blade():
+    c = C()
+    c.curve((3, 14), (13, 13), (13, 2), 2.4, 0.5, "#", 50)
+    c.curve((2, 9), (8, 8), (9, 3), 1.2, 0.4, "@", 30)
+    return render(c, (150, 240, 180), (230, 255, 240))
+
+
+def skill_wind_dash():
+    c = C()
+    c.poly([(9, 2), (13, 2), (13, 10), (15, 12), (15, 14), (8, 14)], "#")
+    for y in (5, 9, 13):
+        c.line(1, y, 6, y, 1.0, "@")
+    return render(c, (110, 200, 150), (220, 255, 230))
+
+
+def skill_holy_light():
+    c = C()
+    c.rect(6, 0, 9, 13, "@")
+    c.ell(8, 13, 6.5, 2.2, "#")
+    for x in (2, 14):
+        c.line(x, 3, x, 7, 1.0, "@")
+    c.pts([(7, 2), (7, 5), (7, 8)], "w")
+    return render(c, (250, 220, 110), (255, 245, 190))
+
+
+def skill_soul_drain():
+    c = C()
+    c.disc(5, 6, 3.6, "#")
+    c.pts([(4, 6), (6, 6)], "k")
+    c.curve((8, 8), (12, 4), (14, 12), 1.4, 0.8, "@", 30)
+    c.disc(13.5, 12.5, 1.8, "@")
+    return render(c, (200, 190, 230), (170, 90, 240))
+
+
+for _n in ("skill_fireball", "skill_flame_pillar", "skill_frost_nova", "skill_healing_rain", "skill_stone_spikes",
+           "skill_earth_shield", "skill_gale_blade", "skill_wind_dash", "skill_holy_light", "skill_soul_drain"):
+    DRAWN[_n] = globals()[_n]

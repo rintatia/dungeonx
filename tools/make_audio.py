@@ -155,6 +155,21 @@ def sfx():
     S["fire"] = lp(osc("noise", 0, d), 0.3) * env(int(SR * d), 0.04, 0.55) + sweep(120, 60, d, "saw") * 0.3 * env(int(SR * d), 0.02, 0.5)
     d = 0.2
     S["poison"] = sweep(500, 260, d, "sin") * env(int(SR * d), 0.005, 0.18) * (0.6 + 0.4 * osc("sq", 30, d))
+    d = 0.45
+    S["skill_fire"] = (lp(osc("noise", 0, d), 0.35) + sweep(200, 500, d, "saw") * 0.3) * env(int(SR * d), 0.02, 0.4)
+    d = 0.5
+    S["skill_boom"] = (lp(osc("noise", 0, d), 0.2) * 1.2 + sweep(120, 40, d, "sin")) * env(int(SR * d), 0.001, 0.45)
+    S["skill_frost"] = reverb(np.concatenate([osc("sin", hz(n_), 0.09) * env(int(SR * 0.09), 0.001, 0.09) for n_ in (96, 91, 100, 103)]), 0.5)
+    S["skill_heal"] = reverb(np.concatenate([osc("tri", hz(n_), 0.14) * env(int(SR * 0.14), 0.01, 0.14, 0.5) for n_ in (72, 76, 79, 84)]), 0.6)
+    d = 0.35
+    S["skill_rock"] = (lp(osc("noise", 0, d), 0.5) + sweep(150, 60, d, "sq", 0.3) * 0.5) * env(int(SR * d), 0.001, 0.3)
+    d = 0.6
+    S["skill_shield"] = (osc("tri", hz(48), d) + osc("tri", hz(55), d) * 0.6) * env(int(SR * d), 0.05, 0.55) * (0.7 + 0.3 * osc("sin", 8, d))
+    d = 0.35
+    S["skill_wind"] = lp(osc("noise", 0, d), 0.7) * env(int(SR * d), 0.05, 0.3) * (0.4 + 0.6 * np.sin(np.linspace(0, np.pi, int(SR * d))))
+    S["skill_holy"] = reverb(np.concatenate([osc("sin", hz(n_), 0.25) * env(int(SR * 0.25), 0.005, 0.25, 0.4) for n_ in (84, 88, 91)]), 0.7)
+    d = 0.6
+    S["skill_dark"] = (sweep(220, 90, d, "saw") * 0.6 + lp(osc("noise", 0, d), 0.25) * 0.5) * env(int(SR * d), 0.05, 0.55) * (0.6 + 0.4 * osc("sin", 18, d))
     for k, x in S.items():
         save_wav(os.path.join(ROOT, "sfx", k + ".wav"), x)
     return list(S)

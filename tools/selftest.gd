@@ -417,12 +417,85 @@ func run(tree: SceneTree) -> void:
 	_check("elixir wears off", Game.max_hp == hp_base and Game.hp <= Game.max_hp)
 	_check("defence cuts damage", Game.reduce_damage(100) < 100)
 
+	# skills: books teach in order, slots fill, every skill does its job
+	var sk = tree.current_scene
+	Game.skills_known = []
+	Game.skill_slots = ["", "", ""]
+	Game.add_item("book_fire", 3)
+	Game.use_item("book_fire")
+	_check("first fire book teaches FIREBALL into slot 1", Game.skills_known == ["fireball"] and Game.skill_slots[0] == "fireball")
+	Game.use_item("book_fire")
+	_check("second copy teaches FLAME PILLAR", Game.skills_known.has("flame_pillar") and Game.skill_slots[1] == "flame_pillar")
+	_check("third copy: nothing left to learn", Game.use_item("book_fire").begins_with("YOU KNOW") and Game.bag.get("book_fire", 0) == 1)
+	_check("weak element hits harder", SkillDB.element_mult("fire", "wind") == 1.5 and SkillDB.element_mult("water", "fire") == 1.5 and SkillDB.element_mult("fire", "water") == 0.75 and SkillDB.element_mult("light", "dark") == 1.5)
+	Game.skills_known = SkillDB.SKILLS.keys()
+	var spl = sk.player
+	var spl_home: Vector2 = spl.global_position
+	var sk_order: Array = SkillDB.SKILLS.keys()
+	sk_order.erase("wind_dash")
+	sk_order.append("wind_dash")
+	for sid in sk_order:
+		Game.skill_slots = [sid, "", ""]
+		sk.skills.cd.clear()
+		for e in tree.get_nodes_in_group("enemy"):
+			e.queue_free()
+		await tree.process_frame
+		spl.facing = "right"
+		spl.global_position = spl_home
+		spl.state = "move"
+		Game.hp = Game.max_hp / 2
+		Game.poison = 0.0
+		spl.invuln = 5.0
+		var tm = MobScript.new()
+		tm.setup("slime1", "elite", Game.floor_num, sk, spl)
+		tm.position = spl.global_position + Vector2(26, 0)
+		tm.set_physics_process(false)
+		sk.entities.add_child(tm)
+		await tree.process_frame
+		var hp_m: int = tm.hp
+		var hp_p := Game.hp
+		var pos_p: Vector2 = spl.global_position
+		var ok_cast: bool = sk.skills.cast(0)
+		await tree.create_timer(0.9).timeout
+		var did := false
+		var mob_hurt: bool = not is_instance_valid(tm) or tm.hp < hp_m
+		match sid:
+			"healing_rain":
+				did = Game.hp > hp_p
+			"earth_shield":
+				did = spl.shield_t > 0.0
+			"wind_dash":
+				did = spl.global_position.distance_to(pos_p) > 30.0
+			"holy_light", "soul_drain":
+				did = mob_hurt and Game.hp > hp_p
+			"frost_nova":
+				did = mob_hurt and (not is_instance_valid(tm) or tm.slow_t > 0.0)
+			_:
+				did = mob_hurt
+		_check("skill %s works" % sid, ok_cast and did and sk.skills.cd.has(sid))
+		if is_instance_valid(tm):
+			tm.queue_free()
+	Game.skill_slots = ["", "", ""]
+	spl.invuln = 0.0
+	spl.global_position = spl_home
+	await tree.create_timer(0.3).timeout
+
 	# red dungeon: the key opens it, mobs are tougher, the guardian drops a Myth item,
 	# leaving returns to the floor the key was used on
+	for _w in 60:
+		if not Game.curtain.busy:
+			break
+		await tree.create_timer(0.1).timeout
+	await tree.create_timer(0.5).timeout
 	var from_floor := Game.floor_num
 	Game.add_item("key_red")
+	var old_scene = tree.current_scene
 	_check("red key enters", Game.enter_special("key_red") == "")
-	await tree.create_timer(1.6).timeout
+	for _w in 40:
+		await tree.create_timer(0.1).timeout
+		if tree.current_scene != old_scene and tree.current_scene != null and tree.get_nodes_in_group("enemy").size() > 0:
+			break
+	await tree.create_timer(0.3).timeout
 	var sp = tree.current_scene
 	_check("inside the red dungeon", Game.special == "red" and not Game.has_item("key_red"))
 	var guardian = null
