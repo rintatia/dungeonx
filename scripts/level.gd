@@ -37,6 +37,7 @@ const FishingScript := preload("res://scripts/fishing.gd")
 const TouchScript := preload("res://scripts/touch_controls.gd")
 const SettingsScript := preload("res://scripts/settings_ui.gd")
 const PauseScript := preload("res://scripts/pause_ui.gd")
+const StatusScript := preload("res://scripts/status_ui.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -140,12 +141,24 @@ func _ready() -> void:
 		touch.release_all()
 		pause_ui.pause())
 	pause_ui.settings_wanted.connect(func(): hud.settings_pressed.emit())
+	var status_ui := StatusScript.new()
+	layer.add_child(status_ui)
+	hud.status_pressed.connect(func():
+		bag.close()
+		touch.release_all()
+		status_ui.show_status())
+	if "--status" in OS.get_cmdline_user_args():
+		Game.bonus.atk = 3
+		Game.bonus.luk = 2
+		Game.buffs = {"hp": {"stacks": 2, "amount": 10, "time": 512.0, "item": "elixir_life"}, "atk": {"stacks": 1, "amount": 5, "time": 200.0, "item": "elixir_str"}}
+		status_ui.show_status.call_deferred()
 
 	_spawn_player()
 	_place_exit()
 	_place_wall_decor()
 	_place_floor_detail()
 	_place_features()
+	_place_details()
 	_place_big_decor()
 	_place_traps()
 	_place_props()
@@ -846,6 +859,84 @@ func _place_nodes() -> void:
 		want -= 1
 
 
+## Small painted details on the floor (pebbles, cracks, moss, leaves, snow,
+## embers, veins, rugs...), chosen by the map style, plus cobwebs in room
+## corners and lights over glowing liquids.
+func _place_details() -> void:
+	var data := SpriteLib.atlas_data()
+	var fam: String = data.get("decal_sets", {}).get(style, "stone")
+	var rects: Array = data.get("decals", {}).get(fam, [])
+	if not rects.is_empty():
+		var tex := SpriteLib.tex("res://assets/sprites/decals_%s.png" % fam)
+		var cells: Array = gen.dist.keys()
+		var want := cells.size() / 14
+		for i in want:
+			var c: Vector2i = cells[rng.randi() % cells.size()]
+			if gen.bridges.has(c):
+				continue
+			var k := rng.randi() % rects.size()
+			var rc: Array = rects[k]
+			if rc[2] > 16:           # big decal (rug): only in roomy spots, once per room at most
+				continue
+			var s := Sprite2D.new()
+			s.texture = SpriteLib.region_tex(tex, Rect2(rc[0], rc[1], rc[2], rc[3]))
+			s.position = cell_center(c) + Vector2(rng.randi_range(-3, 3), rng.randi_range(-3, 3))
+			s.flip_h = rng.randf() < 0.5
+			s.flip_v = fam in ["stone", "rock", "snow"] and rng.randf() < 0.5
+			floor_detail.add_child(s)
+		if fam == "manor":   # a rug in the middle of most rooms
+			for r in gen.rooms:
+				if r.size.x >= 6 and r.size.y >= 5 and rng.randf() < 0.75:
+					var rc: Array = rects[0]
+					var s := Sprite2D.new()
+					s.texture = SpriteLib.region_tex(tex, Rect2(rc[0], rc[1], rc[2], rc[3]))
+					s.position = cell_center(DungeonGen.center(r)) + Vector2(0, 4)
+					floor_detail.add_child(s)
+	# cobwebs where a room meets its north wall corners
+	if not cliff and not style in OPEN_STYLES:
+		for r in gen.rooms:
+			for corner in [0, 1]:
+				if rng.randf() > 0.55:
+					continue
+				var c := Vector2i(r.position.x if corner == 0 else r.end.x - 1, r.position.y)
+				if not gen.is_floor_v(c) or gen.is_floor(c.x + (-1 if corner == 0 else 1), c.y) or gen.is_floor(c.x, c.y - 1):
+					continue
+				var web := Node2D.new()
+				web.position = Vector2(c.x * T + (0 if corner == 0 else T), c.y * T)
+				web.scale = Vector2(1 if corner == 0 else -1, 1)
+				web.draw.connect(_draw_web.bind(web))
+				floor_detail.add_child(web)
+	# glowing liquids light their surroundings
+	var glow := {"lava": Color(1.0, 0.5, 0.2), "void": Color(0.7, 0.4, 1.0), "slime": Color(0.5, 1.0, 0.4), "blood": Color(1.0, 0.25, 0.3)}
+	var lq: String = theme.get("liquid", "")
+	if glow.has(lq):
+		var lit := {}
+		for y in range(0, gen.h, 5):
+			for x in range(0, gen.w, 5):
+				var found := false
+				for dy in 5:
+					for dx in 5:
+						if gen.is_liquid(x + dx, y + dy) and (gen.is_floor(x + dx, y + dy - 1) or gen.is_floor(x + dx, y + dy + 1)):
+							found = true
+				if found and rng.randf() < 0.6:
+					var l := SpriteLib.make_light(glow[lq], 70, 0.55)
+					l.position = Vector2(x * T + 40, y * T + 40)
+					floor_detail.add_child(l)
+
+
+func _draw_web(web: Node2D) -> void:
+	var col := Color(0.85, 0.85, 0.9, 0.35)
+	for k in 5:
+		var a := k * PI / 8.0
+		web.draw_line(Vector2.ZERO, Vector2(cos(a), sin(a)) * 13.0, col, 1.0)
+	for rr in [4.0, 8.0, 12.0]:
+		var pts := PackedVector2Array()
+		for k in 5:
+			var a := k * PI / 8.0
+			pts.append(Vector2(cos(a), sin(a)) * rr)
+		web.draw_polyline(pts, col, 1.0)
+
+
 ## Trees, ruins, huge crystals or flesh growths: solid at the base, y-sorted so
 ## the player walks behind them. Never placed where they would cut the floor.
 func _place_big_decor() -> void:
@@ -893,6 +984,10 @@ func _place_big_decor() -> void:
 		cs.position = Vector2(0, -5)
 		body.add_child(cs)
 		body.add_to_group("big_decor")
+		if set_id.begins_with("crystal"):
+			var gl := SpriteLib.make_light(Color(0.6, 0.85, 1.0) if set_id == "crystal_big" else Color(0.75, 0.45, 1.0), 60, 0.5)
+			gl.position = Vector2(0, -12)
+			body.add_child(gl)
 		entities.add_child(body)
 		want -= 1
 
@@ -903,7 +998,7 @@ func _place_decor() -> void:
 	if rects.is_empty():
 		return
 	var tex := SpriteLib.tex("res://assets/sprites/decor_%s.png" % set_id)
-	for i in rng.randi_range(14, 24):
+	for i in rng.randi_range(14, 24) + gen.rooms.size() * 2:
 		var r: Rect2i = gen.rooms[rng.randi() % gen.rooms.size()]
 		var c := Vector2i(rng.randi_range(r.position.x, r.end.x - 1), rng.randi_range(r.position.y, r.end.y - 1))
 		if used.has(c) or not gen.is_floor_v(c):
@@ -1014,6 +1109,7 @@ func _all_reachable() -> bool:
 func _process(delta: float) -> void:
 	if _leaving or player == null:
 		return
+	Game.tick_buffs(delta)
 	if Input.is_action_just_pressed("bag") and not hud.dead:
 		bag.toggle()
 	elif Input.is_action_just_pressed("cancel") and not hud.dead and not bag.open and not settings_ui.open:
@@ -1047,6 +1143,9 @@ var _warned := false
 
 func player_attack(center: Vector2, radius: float, damage: int, from: Vector2) -> void:
 	damage = maxi(1, int(round(damage * randf_range(0.9, 1.1))))
+	var is_crit := randf() < Game.crit
+	if is_crit:
+		damage = int(round(damage * 1.6))
 	var hit := false
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e.is_alive() and (e.global_position + Vector2(0, -5)).distance_to(center) < radius + 6.0:
@@ -1056,6 +1155,8 @@ func player_attack(center: Vector2, radius: float, damage: int, from: Vector2) -
 		if (b.global_position + Vector2(0, -6)).distance_to(center) < radius + 6.0:
 			b.take_hit(damage, from)
 			hit = true
+	if hit and is_crit:
+		float_text(center + Vector2(0, -20), "CRIT!", Color("ffd55a"))
 	if hit:
 		player.shake(2.0)
 		Engine.time_scale = 0.05
@@ -1144,8 +1245,9 @@ func on_mob_killed(m: Node2D) -> void:
 		if m.has_meta("guardian") or randf() < myth_p:
 			spawn_item(m.global_position, ItemDB.MYTH[randi() % ItemDB.MYTH.size()])
 			hud.announce("MYTH ITEM!", "", 1.6)
+	var luck_k := 1.0 + Game.luck * 0.02
 	for roll in g.rolls * mult:
-		if randf() < own[1]:
+		if randf() < own[1] * luck_k:
 			spawn_item(m.global_position, own[0])
 		if randf() < 0.18:
 			var pool := ItemDB.floor_pool(Game.floor_num, ["ore", "food"])
@@ -1155,9 +1257,17 @@ func on_mob_killed(m: Node2D) -> void:
 		spawn_item(m.global_position, "core_" + m.element)
 	if randf() < 0.05:
 		spawn_heart(m.global_position)
+	var elixir_p: float = float({"champion": 0.25, "elite": 0.08, "normal": 0.01}.get(m.grade, 0.0)) * mult * luck_k
+	if randf() < elixir_p:
+		spawn_item(m.global_position, ItemDB.ELIXIRS[randi() % ItemDB.ELIXIRS.size()])
+	var stat_p: float = float({"champion": 0.15, "elite": 0.03}.get(m.grade, 0.0)) * mult * luck_k
+	if randf() < stat_p:
+		spawn_item(m.global_position, ItemDB.STAT_POTIONS[randi() % ItemDB.STAT_POTIONS.size()])
 	if m.is_boss():
 		spawn_item(m.global_position, theme.key)
 		spawn_item(m.global_position, theme.trophy)
+		if randf() < 0.4:
+			spawn_item(m.global_position, ItemDB.STAT_POTIONS[randi() % ItemDB.STAT_POTIONS.size()])
 		# rare chance at a dungeon key: red 12%, black 4%
 		var roll := randf()
 		if roll < 0.04:

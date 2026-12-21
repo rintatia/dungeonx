@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.2.12"
+const VERSION := "0.2.13"
 
 var hero := "male"
 var floor_num := 1
@@ -19,12 +19,50 @@ var kills := 0
 var bag := {}                # item id -> count (no limit)
 var shortcuts := ["", "", "", "", ""]   # 5 quick-use slots (food and potions)
 var run_seed := 0
+## Stats: level growth plus permanent bonuses from stat potions.
+var bonus := {"hp": 0, "atk": 0, "def": 0, "luk": 0, "spd": 0}
+## Timed elixirs: stat -> {"stacks", "amount" (per stack), "time" (seconds left),
+## "item"}. A second dose doubles the bonus and adds its time; two is the cap.
+var buffs := {}
+const BUFF_MAX := 2
+
+
+func buff(stat: String) -> int:
+	var b: Dictionary = buffs.get(stat, {})
+	return int(b.get("amount", 0)) * int(b.get("stacks", 0))
+
+
+## Called by the level every frame of play (not while paused).
+func tick_buffs(delta: float) -> void:
+	for k in buffs.keys():
+		buffs[k].time -= delta
+		if buffs[k].time <= 0.0:
+			buffs.erase(k)
+			hp = mini(hp, max_hp)
 var max_hp: int:
 	get:
-		return 30 + 6 * (level - 1)
+		return 30 + 6 * (level - 1) + int(bonus.hp) + buff("hp")
 var attack: int:
 	get:
-		return 4 + int((level - 1) * 1.5)
+		return 4 + int((level - 1) * 1.5) + int(bonus.atk) + buff("atk")
+var defense: int:
+	get:
+		return int((level - 1) * 0.8) + int(bonus.def) + buff("def")
+var luck: int:
+	get:
+		return 1 + level / 5 + int(bonus.luk) + buff("luk")
+var speed: int:
+	get:
+		return int(bonus.spd) + buff("spd")
+## Chance of a critical hit (x1.6): 5% + 0.5% per luck, capped at 40%.
+var crit: float:
+	get:
+		return minf(0.05 + 0.005 * luck, 0.4)
+
+
+## Damage after defence: each point of DEF blocks a little less than the last.
+func reduce_damage(amount: int) -> int:
+	return maxi(1, int(round(amount * 40.0 / (40.0 + defense))))
 
 var arrive_from := "above"   # "above" = came down (start at entry circle), "below" = came back up
 var visited := {}            # floor -> true, chests stay empty on a revisit
@@ -36,6 +74,7 @@ var curtain: CanvasLayer
 var floor_gold := 0
 ## Red / black dungeon: a one-off floor opened with a special key. Drops x2 / x3,
 ## Myth items possible. Leaving (either circle) or dying returns to special_from.
+const STAT_NAMES := {"hp": "MAX HP", "atk": "ATK", "def": "DEF", "luk": "LUK", "spd": "SPD"}
 var poison := 0.0             # seconds of poison left: loses HP over time, never kills
 var special := ""
 var special_from := 0
@@ -104,6 +143,9 @@ func new_run() -> void:
 	deepest = 1
 	level = 1
 	xp = 0
+	bonus = {"hp": 0, "atk": 0, "def": 0, "luk": 0, "spd": 0}
+	buffs = {}
+	poison = 0.0
 	hp = max_hp
 	gold = 0
 	kills = 0
@@ -265,6 +307,28 @@ func use_item(id: String) -> String:
 	if id == "" or not has_item(id):
 		return "NONE LEFT"
 	var it := ItemDB.get_item(id)
+	if it.has("buff"):
+		var cur: Dictionary = buffs.get(it.buff, {})
+		if int(cur.get("stacks", 0)) >= BUFF_MAX:
+			return "ALREADY AT x%d. WAIT FOR IT TO WEAR OFF" % BUFF_MAX
+		remove_item(id)
+		if cur.is_empty():
+			cur = {"stacks": 0, "amount": int(it.amount), "time": 0.0, "item": id}
+		cur.stacks += 1
+		cur.time += float(it.minutes) * 60.0
+		buffs[it.buff] = cur
+		if it.buff == "hp":
+			hp += int(it.amount)
+		Audio.play("potion", 0.0)
+		return "%s x%d  +%d %s FOR %d MIN" % [it.name, cur.stacks, buff(it.buff), STAT_NAMES[it.buff], ceili(cur.time / 60.0)]
+	if it.has("stat"):
+		remove_item(id)
+		bonus[it.stat] = int(bonus.get(it.stat, 0)) + int(it.amount)
+		if it.stat == "hp":
+			hp += int(it.amount)
+		Audio.play("level_up", 0.0)
+		save()
+		return "%s  +%d %s FOR GOOD" % [it.name, it.amount, STAT_NAMES[it.stat]]
 	if not can_shortcut(id):
 		return "CANNOT USE THIS"
 	var cures := id == "antidote" and poison > 0.0
@@ -305,7 +369,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
-		"shortcuts": shortcuts,
+		"shortcuts": shortcuts, "bonus": bonus, "buffs": buffs,
 		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -366,6 +430,15 @@ func load_save() -> bool:
 	for v in d.get("cleared", []):
 		cleared[int(v)] = true
 	arrive_from = d.get("arrive", "above")
+	bonus = {"hp": 0, "atk": 0, "def": 0, "luk": 0, "spd": 0}
+	buffs = {}
+	var bf: Dictionary = d.get("buffs", {})
+	for k in bf:
+		if bonus.has(k) and bf[k] is Dictionary:
+			buffs[k] = {"stacks": int(bf[k].get("stacks", 1)), "amount": int(bf[k].get("amount", 0)), "time": float(bf[k].get("time", 0)), "item": str(bf[k].get("item", ""))}
+	var bn: Dictionary = d.get("bonus", {})
+	for k in bonus:
+		bonus[k] = int(bn.get(k, 0))
 	shortcuts = ["", "", "", "", ""]
 	var sc: Array = d.get("shortcuts", [])
 	for i in mini(sc.size(), 5):

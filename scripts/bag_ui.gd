@@ -94,7 +94,7 @@ func _layout() -> void:
 	_up = Rect2(grid_pos.x + COLS * CELL - 30, panel.end.y - 14, 14, 10)
 	_down = Rect2(grid_pos.x + COLS * CELL - 14, panel.end.y - 14, 14, 10)
 	search.size = Vector2(150, 15)
-	search.position = panel.position + Vector2(134, 7)
+	search.position = Vector2(roundf(panel.get_center().x - search.size.x / 2.0), panel.position.y + 7)
 
 
 func show_bag() -> void:
@@ -248,6 +248,10 @@ func _use_selected() -> void:
 	if items.is_empty():
 		return
 	var id := items[sel]
+	if ItemDB.get_item(id).has("stat") or ItemDB.get_item(id).has("buff"):
+		level.toast(Game.use_item(id))
+		_refresh()
+		return
 	if ItemDB.get_item(id).has("special"):
 		var err := Game.enter_special(id)
 		if err != "":
@@ -311,12 +315,15 @@ func _draw() -> void:
 	var ty := panel.position.y + 30
 	for i in TABS.size():
 		var label: String = TABS[i][0]
-		var r := Rect2(x, ty, PixelFont.width(label) + 28, 20)
+		var tw := floorf((panel.size.x - 24 - 3 * (TABS.size() - 1)) / TABS.size())
+		var r := Rect2(x, ty, tw, 20)
 		_tabs.append(r)
 		var on := i == tab
 		_frame(r, Color("3a3058") if on else Color("221d32"), not on)
-		draw_texture(_tab_icon(i), r.position + Vector2(4, 2))
-		PixelFont.draw(self, label, r.position + Vector2(22, 6), 1, Color.WHITE if on else C_MUTED, on)
+		var lw := 16 + 4 + PixelFont.width(label)
+		var lx := roundf(r.get_center().x - lw / 2.0)
+		draw_texture(_tab_icon(i), Vector2(lx, r.position.y + 2))
+		PixelFont.draw(self, label, Vector2(lx + 20, r.position.y + 7), 1, Color.WHITE if on else C_MUTED, on)
 		if on:
 			draw_rect(Rect2(r.position.x + 2, r.end.y - 2, r.size.x - 4, 1), C_GOLD)
 		x += r.size.x + 3
@@ -410,6 +417,16 @@ func _draw_detail() -> void:
 		var can_go := Game.special == ""
 		_frame(_use, Color("7a1e2c") if it.special == "red" else Color("3a2058"))
 		PixelFont.draw_centered(self, "ENTER %s" % Game.SPECIAL[it.special].name if can_go else "ALREADY INSIDE", _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if can_go else C_MUTED)
+	elif it.has("buff"):
+		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
+		var st: int = int(Game.buffs.get(it.buff, {}).get("stacks", 0))
+		var can_b := st < Game.BUFF_MAX
+		_frame(_use, Color("1f5a6a") if can_b else Color("2a2f2c"))
+		PixelFont.draw_centered(self, ("DRINK  x%d" % (st + 1)) if can_b else "MAX x%d ACTIVE" % Game.BUFF_MAX, _use.get_center().x, _use.position.y + 6, 1, Color.WHITE if can_b else C_MUTED)
+	elif it.has("stat"):
+		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
+		_frame(_use, Color("5a3a7a"))
+		PixelFont.draw_centered(self, "DRINK  +%d %s" % [it.amount, Game.STAT_NAMES[it.stat]], _use.get_center().x, _use.position.y + 6, 1, Color.WHITE)
 	elif Game.can_shortcut(id):
 		_use = Rect2(detail.position.x + 6, detail.end.y - 26, detail.size.x - 12, 20)
 		var can := Game.hp < Game.max_hp

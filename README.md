@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.13 | 15 | Window Status (ATK, DEF, LUK, SPD, CRIT), 5 potion stat permanen, 5 elixir berwaktu bisa ditumpuk 2x, UI simetris (margin sama, teks tepat di tengah), tombol sentuh baru, detail lantai per gaya, sarang laba-laba, cahaya cairan |
 | 0.2.12 | 14 | Drop unik tema 6-20 (45 material, 15 trofi, 15 kunci), Red/Black Key dan dungeon spesial (drop 2x/3x, rarity Myth, Guardian), jebakan baru (gas racun, panah, batu menggelinding, semburan api) dan status racun, tombol pause/play, tombol serang baru |
 | 0.2.11 | 13 | 60 floor: 20 tema dengan tileset, bentuk peta (ruangan, gua, aula, labirin, pulau+jembatan), cairan, dekorasi besar, mob, dan musik sendiri. Aura grade hilang saat mob mati |
 | 0.2.10 | 12 | Peti hanya bisa dibuka dengan tombol OPEN, tidak dengan pedang |

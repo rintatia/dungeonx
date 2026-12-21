@@ -5,11 +5,14 @@ extends Node2D
 signal bag_pressed
 signal settings_pressed
 signal pause_pressed
+signal status_pressed
 
 var VIEW := Vector2(480, 288)
 var BAG_RECT := Rect2(452, 26, 22, 20)
 var GEAR_RECT := Rect2(426, 26, 22, 20)
 var PAUSE_RECT := Rect2(400, 26, 22, 20)
+var HERO_RECT := Rect2(374, 26, 22, 20)
+const M := 6            # one margin for every screen edge
 
 var toast_text := ""
 var toast_time := 0.0
@@ -36,10 +39,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	VIEW = get_viewport_rect().size
-	BAG_RECT = Rect2(VIEW.x - 28, 30, 22, 22)
-	GEAR_RECT = Rect2(VIEW.x - 54, 30, 22, 22)
-	PAUSE_RECT = Rect2(VIEW.x - 80, 30, 22, 22)
-	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3), PAUSE_RECT.grow(3)]
+	BAG_RECT = Rect2(VIEW.x - M - 22, 28, 22, 22)
+	GEAR_RECT = Rect2(BAG_RECT.position.x - 26, 28, 22, 22)
+	PAUSE_RECT = Rect2(GEAR_RECT.position.x - 26, 28, 22, 22)
+	HERO_RECT = Rect2(PAUSE_RECT.position.x - 26, 28, 22, 22)
+	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3), PAUSE_RECT.grow(3), HERO_RECT.grow(3)]
 	_blink += delta
 	toast_time = maxf(0.0, toast_time - delta)
 	for i in 5:
@@ -88,6 +92,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		bag_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
+	if HERO_RECT.grow(3).has_point(event.position):
+		status_pressed.emit()
+		get_viewport().set_input_as_handled()
+		return
 	if PAUSE_RECT.grow(3).has_point(event.position):
 		pause_pressed.emit()
 		get_viewport().set_input_as_handled()
@@ -124,30 +132,41 @@ func _bar(r: Rect2, k: float, fill: Color, back := Color("1c1828")) -> void:
 
 
 func _draw() -> void:
-	# status panel: level badge, HP and EXP bars, gold under it
-	UIArt.plate(self, Rect2(4, 4, 122, 31))
-	var lv := Rect2(7, 7, 23, 25)
+	# status panel: level badge, HP and EXP bars, gold under it (top-left, margin M)
+	var o := Vector2(M, M)
+	UIArt.plate(self, Rect2(o, Vector2(122, 31)))
+	var lv := Rect2(o + Vector2(3, 3), Vector2(23, 25))
 	UIArt.socket(self, lv, Color("231c38"))
 	draw_rect(Rect2(lv.position.x + 1, lv.position.y + 1, lv.size.x - 2, 1), Color("e8b44a"))
 	UIArt.tiny_centered(self, "LV", lv.get_center().x, lv.position.y + 4, Color("8f97b5"))
-	PixelFont.draw_centered(self, str(Game.level), lv.get_center().x + 1, lv.position.y + 13, 1, Color("ffd55a"))
-	draw_texture(UIArt.icon("heart"), Vector2(34, 8))
-	var hp_r := Rect2(44, 8, 78, 7)
+	PixelFont.draw_centered(self, str(Game.level), lv.get_center().x, lv.position.y + 13, 1, Color("ffd55a"))
+	draw_texture(UIArt.icon("heart"), o + Vector2(30, 4))
+	var hp_r := Rect2(o + Vector2(40, 4), Vector2(78, 7))
 	UIArt.bar(self, hp_r, float(Game.hp) / Game.max_hp, Color("6cc04a") if Game.poison > 0.0 else Color("d8394c"))
-	if Game.poison > 0.0:
-		UIArt.tiny(self, "POISON %d" % ceili(Game.poison), Vector2(6, 52), Color("8fe060"))
 	var hpt := "%d/%d" % [Game.hp, Game.max_hp]
 	UIArt.tiny(self, hpt, Vector2(hp_r.end.x - UIArt.tiny_width(hpt) - 2, hp_r.position.y + 1), Color.WHITE)
-	draw_texture(UIArt.icon("star"), Vector2(34, 19))
-	var xp_r := Rect2(44, 20, 78, 3)
+	draw_texture(UIArt.icon("star"), o + Vector2(30, 15))
+	var xp_r := Rect2(o + Vector2(40, 16), Vector2(78, 3))
 	UIArt.bar(self, xp_r, float(Game.xp) / Game.exp_needed(), Color("5ac8f0"))
-	UIArt.tiny(self, "EXP", Vector2(44, 26), Color("6f7898"))
+	UIArt.tiny(self, "EXP", Vector2(xp_r.position.x, o.y + 22), Color("6f7898"))
 	var xpt := "%d/%d" % [Game.xp, Game.exp_needed()]
-	UIArt.tiny(self, xpt, Vector2(xp_r.end.x - UIArt.tiny_width(xpt), 26), Color("9fd8f0"))
-	draw_texture(_gold_icon, Vector2(6, 38))
-	PixelFont.draw(self, str(Game.gold), Vector2(20, 40), 1, Color("ffd55a"))
+	UIArt.tiny(self, xpt, Vector2(xp_r.end.x - UIArt.tiny_width(xpt), o.y + 22), Color("9fd8f0"))
+	draw_texture(_gold_icon, Vector2(M, 40))
+	PixelFont.draw(self, str(Game.gold), Vector2(M + 15, 42), 1, Color("ffd55a"))
+	var bx := float(M)
+	for k in Game.buffs:
+		var bf: Dictionary = Game.buffs[k]
+		UIArt.socket(self, Rect2(bx, 54, 20, 20), Color(0.06, 0.05, 0.1, 0.8))
+		draw_texture(ItemDB.icon(bf.item), Vector2(bx + 2, 56))
+		if int(bf.stacks) > 1:
+			UIArt.tiny(self, "X%d" % bf.stacks, Vector2(bx + 11, 55), Color("ffd55a"))
+		var secs := int(ceil(bf.time))
+		UIArt.tiny_centered(self, "%d:%02d" % [secs / 60, secs % 60], bx + 10, 76, Color("9fe0ff") if bf.time > 30.0 else Color("ff9aa6"))
+		bx += 24
+	if Game.poison > 0.0:
+		UIArt.tiny(self, "POISON %d" % ceili(Game.poison), Vector2(bx + 2, 60), Color("8fe060"))
 
-	# floor + theme, top right
+	# floor + theme, top right (margin M)
 	var ft := "FLOOR %d" % Game.floor_num
 	var th: String = MobDB.theme(Game.floor_num).name
 	var fc := Color("e6eaf6")
@@ -155,10 +174,10 @@ func _draw() -> void:
 		ft = Game.SPECIAL[Game.special].name
 		th = "DROPS x%d   FROM FLOOR %d" % [Game.SPECIAL[Game.special].drops, Game.special_from]
 		fc = Color("ff6a7a") if Game.special == "red" else Color("c08cff")
-	PixelFont.draw(self, ft, Vector2(VIEW.x - 6 - PixelFont.width(ft, 1), 6), 1, fc)
-	UIArt.tiny(self, th, Vector2(VIEW.x - 6 - UIArt.tiny_width(th), 17), Color("8f97b5"))
+	PixelFont.draw(self, ft, Vector2(VIEW.x - M - PixelFont.width(ft, 1), M + 2), 1, fc)
+	UIArt.tiny(self, th, Vector2(VIEW.x - M - UIArt.tiny_width(th), M + 13), Color("8f97b5"))
 	# bag and settings buttons
-	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"], [PAUSE_RECT, UIArt.icon("pause"), "PAUSE"]]:
+	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"], [PAUSE_RECT, UIArt.icon("pause"), "PAUSE"], [HERO_RECT, UIArt.icon("hero"), "HERO"]]:
 		var r: Rect2 = b[0]
 		UIArt.plate(self, r)
 		draw_texture(b[1], r.position + Vector2(3, 3))

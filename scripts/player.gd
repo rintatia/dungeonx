@@ -111,7 +111,7 @@ func _move() -> void:
 	var running := Input.is_action_pressed("run")
 	if dir.length() > 0.1:
 		facing = _dir_name(dir, facing)
-		velocity = dir.normalized() * (RUN_SPEED if running else WALK_SPEED)
+		velocity = dir.normalized() * (RUN_SPEED if running else WALK_SPEED) * minf(1.0 + 0.03 * Game.speed, 1.6)
 		_play("run" if running else "walk")
 	else:
 		velocity = Vector2.ZERO
@@ -154,6 +154,7 @@ func take_damage(amount: int, from: Vector2) -> void:
 		return
 	if state == "fishing":
 		state = "move"
+	amount = Game.reduce_damage(amount)
 	Game.hp = maxi(0, Game.hp - amount)
 	level.float_text(global_position + Vector2(0, -30), "-%d" % amount, Color("ff6070"))
 	shake(4.0)

@@ -140,6 +140,16 @@ const ITEMS := {
 	# --- potions (buyable later, chests now)
 	"potion_small": {"name": "SMALL POTION", "cat": "potion", "icon": "potion_red", "rarity": 0, "price": 10, "heal": 20, "desc": "RESTORES 20 HP."},
 	"potion_big": {"name": "LARGE POTION", "cat": "potion", "icon": "potion_big", "rarity": 1, "price": 30, "heal": 60, "desc": "RESTORES 60 HP."},
+	"potion_might": {"name": "POTION OF MIGHT", "cat": "potion", "icon": "potion_might", "rarity": 3, "price": 150, "stat": "atk", "amount": 1, "desc": "DRINK TO GAIN +1 ATK FOR GOOD."},
+	"potion_iron": {"name": "POTION OF IRON", "cat": "potion", "icon": "potion_iron", "rarity": 3, "price": 150, "stat": "def", "amount": 1, "desc": "DRINK TO GAIN +1 DEF FOR GOOD."},
+	"potion_fortune": {"name": "POTION OF FORTUNE", "cat": "potion", "icon": "potion_fortune", "rarity": 3, "price": 150, "stat": "luk", "amount": 1, "desc": "DRINK TO GAIN +1 LUK FOR GOOD. LUCK BRINGS DROPS AND CRITS."},
+	"potion_vigor": {"name": "POTION OF VIGOR", "cat": "potion", "icon": "potion_vigor", "rarity": 3, "price": 150, "stat": "hp", "amount": 5, "desc": "DRINK TO GAIN +5 MAX HP FOR GOOD."},
+	"potion_swift": {"name": "POTION OF SWIFTNESS", "cat": "potion", "icon": "potion_swift", "rarity": 3, "price": 150, "stat": "spd", "amount": 1, "desc": "DRINK TO GAIN +1 SPD FOR GOOD. EACH POINT IS 3% FASTER."},
+	"elixir_str": {"name": "ELIXIR OF STRENGTH", "cat": "potion", "icon": "elixir_str", "rarity": 2, "price": 60, "buff": "atk", "amount": 5, "minutes": 5, "desc": "+5 ATK FOR 5 MIN. A SECOND ONE MAKES IT +10 FOR 10 MIN."},
+	"elixir_stone": {"name": "ELIXIR OF STONE", "cat": "potion", "icon": "elixir_stone", "rarity": 2, "price": 60, "buff": "def", "amount": 5, "minutes": 5, "desc": "+5 DEF FOR 5 MIN. A SECOND ONE MAKES IT +10 FOR 10 MIN."},
+	"elixir_luck": {"name": "ELIXIR OF LUCK", "cat": "potion", "icon": "elixir_luck", "rarity": 2, "price": 60, "buff": "luk", "amount": 5, "minutes": 5, "desc": "+5 LUK FOR 5 MIN. A SECOND ONE MAKES IT +10 FOR 10 MIN."},
+	"elixir_life": {"name": "ELIXIR OF LIFE", "cat": "potion", "icon": "elixir_life", "rarity": 2, "price": 60, "buff": "hp", "amount": 10, "minutes": 5, "desc": "+10 MAX HP FOR 5 MIN. A SECOND ONE MAKES IT +20 FOR 10 MIN."},
+	"elixir_wind": {"name": "ELIXIR OF WIND", "cat": "potion", "icon": "elixir_wind", "rarity": 2, "price": 60, "buff": "spd", "amount": 3, "minutes": 5, "desc": "+3 SPD FOR 5 MIN. A SECOND ONE MAKES IT +6 FOR 10 MIN."},
 	"antidote": {"name": "ANTIDOTE", "cat": "potion", "icon": "potion_green", "rarity": 0, "price": 8, "heal": 5, "desc": "CURES POISON. +5 HP."},
 	# --- boss keys (one per theme, opens the locked exit circle)
 	"key_crypt": {"name": "TOMB KEY", "cat": "key", "icon": "key_crypt", "rarity": 2, "price": 50, "desc": "BREAKS THE SEAL ON THE TOMB BOSS FLOOR."},
@@ -209,6 +219,8 @@ static func floor_pool(floor_num: int, cats: Array) -> Array[String]:
 	return out
 
 
+const ELIXIRS := ["elixir_str", "elixir_stone", "elixir_luck", "elixir_life", "elixir_wind"]
+const STAT_POTIONS := ["potion_might", "potion_iron", "potion_fortune", "potion_vigor", "potion_swift"]
 const MYTH := ["dragon_heart", "phoenix_plume", "fallen_star", "crown_of_ages", "eternal_soul", "godblade_shard"]
 
 

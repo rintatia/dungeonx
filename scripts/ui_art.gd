@@ -83,6 +83,24 @@ const ICONS := {
 		"................",
 		"................",
 	],
+	"hero": [
+		"................",
+		".....kkkkkk.....",
+		"....kssssssk....",
+		"...kswwssssdk...",
+		"...kswsssssdk...",
+		"..kkkkkkkkkkkk..",
+		"..kgkkdkkdkkgk..",
+		"...kskkdkkdksk..",
+		"...kssksddsdsk..",
+		"...kssssssssdk..",
+		"....kssssssdk...",
+		"....kkdssdskk...",
+		".....kkddkkk....",
+		"......kkkk......",
+		"................",
+		"................",
+	],
 	"pause": [
 		"................",
 		"................",
@@ -157,6 +175,40 @@ static func icon(name: String) -> ImageTexture:
 	return _tex[name]
 
 
+static var _white := {}
+
+
+## The icon as a clean white silhouette (outline turns into a soft dark edge),
+## for the touch buttons.
+static func icon_white(name: String) -> ImageTexture:
+	if _white.has(name):
+		return _white[name]
+	var rows: Array = ICONS[name]
+	var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			var ch := row[x]
+			if ch == "k":
+				img.set_pixel(x, y, Color(0, 0, 0, 0.45))
+			elif PAL.has(ch):
+				var l: float = PAL[ch].get_luminance()
+				var v := 0.78 + 0.22 * clampf(l * 1.6, 0.0, 1.0)
+				img.set_pixel(x, y, Color(v, v, v, 1.0))
+	_white[name] = ImageTexture.create_from_image(img)
+	return _white[name]
+
+
+## Flat mobile-style touch button: dark glass disc, thin light ring.
+static func glass_button(ci: CanvasItem, c: Vector2, r: float, pressed := false, accent := Color(1, 1, 1)) -> void:
+	ci.draw_circle(c, r, Color(0.02, 0.02, 0.05, 0.5 if pressed else 0.36))
+	if pressed:
+		ci.draw_circle(c, r - 2, Color(accent, 0.18))
+	ci.draw_arc(c, r - 1, 0, TAU, 48, Color(accent, 0.7 if pressed else 0.32), 2.0)
+	ci.draw_arc(c, r - 4, PI * 1.15, PI * 1.85, 24, Color(1, 1, 1, 0.08), 2.0)
+
+
 # ---------------------------------------------------------------- 3x5 font
 
 const TINY := {
@@ -170,7 +222,7 @@ const TINY := {
 	"S": ".##,#..,.#.,..#,##.", "T": "###,.#.,.#.,.#.,.#.", "U": "#.#,#.#,#.#,#.#,###", "V": "#.#,#.#,#.#,#.#,.#.",
 	"W": "#.#,#.#,###,###,#.#", "X": "#.#,#.#,.#.,#.#,#.#", "Y": "#.#,#.#,.#.,.#.,.#.", "Z": "###,..#,.#.,#..,###",
 	"/": "..#,..#,.#.,#..,#..", "+": "...,.#.,###,.#.,...", "-": "...,...,###,...,...", ".": "...,...,...,...,.#.",
-	"%": "#.#,..#,.#.,#..,#.#", ":": "...,.#.,...,.#.,...", "'": ".#.,.#.,...,...,...", "!": ".#.,.#.,.#.,...,.#.",
+	"%": "#.#,..#,.#.,#..,#.#", ",": "...,...,...,.#.,#..", "(": ".#.,#..,#..,#..,.#.", ")": ".#.,..#,..#,..#,.#.", "=": "...,###,...,###,...", ":": "...,.#.,...,.#.,...", "'": ".#.,.#.,...,...,...", "!": ".#.,.#.,.#.,...,.#.",
 }
 
 

@@ -323,3 +323,161 @@ def build_liquids(out_dir):
         img.paste(t, (k * T, len(names) * T))
     img.save(os.path.join(out_dir, "liquids.png"))
     return names
+
+
+# ------------------------------------------------------------- floor decals
+
+DECAL_SETS = {
+    # style -> decal family
+    "dungeon": "stone", "temple": "sand", "desert": "sand", "manor": "manor", "forest": "leaf", "swamp": "leaf",
+    "rock": "rock", "snow": "snow", "ash": "ash", "flesh": "flesh",
+}
+
+
+def _decals(family, rnd):
+    from PIL import ImageDraw
+    out = []
+
+    def new(w=16, h=16):
+        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        return im, ImageDraw.Draw(im)
+
+    def pebbles(cols, n=4):
+        im, d = new()
+        for _ in range(n):
+            x, y, r = rnd.randrange(2, 13), rnd.randrange(3, 13), rnd.choice((1, 1, 2))
+            c = rnd.choice(cols)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=c + (255,))
+            d.point((x - r + 1, y - r + 1) if r > 1 else (x, y), fill=mix(c, (255, 255, 255), 0.35) + (255,))
+            d.point((x, y + r), fill=mix(c, (0, 0, 0), 0.45) + (200,))
+        return im
+
+    def crack(col):
+        im, d = new()
+        x, y = rnd.randrange(3, 13), 1
+        for _ in range(9):
+            nx, ny = max(0, min(15, x + rnd.choice((-2, -1, 1, 2)))), y + rnd.randrange(1, 3)
+            d.line((x, y, nx, ny), fill=col + (220,))
+            if rnd.random() < 0.3:
+                d.line((nx, ny, nx + rnd.choice((-3, 3)), ny + 1), fill=col + (160,))
+            x, y = nx, ny
+            if y > 14:
+                break
+        return im
+
+    def blob(col, hi, w=16, h=12, alpha=170):
+        im, d = new(w, h)
+        for _ in range(5):
+            cx, cy = rnd.randrange(3, w - 3), rnd.randrange(3, h - 2)
+            rx, ry = rnd.randrange(2, 5), rnd.randrange(1, 3)
+            d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=col + (alpha,))
+        d.point((rnd.randrange(3, w - 3), rnd.randrange(2, h - 3)), fill=hi + (255,))
+        d.point((rnd.randrange(3, w - 3), rnd.randrange(2, h - 3)), fill=hi + (255,))
+        return im
+
+    def tufts(cols, n=3):
+        im, d = new()
+        for _ in range(n):
+            x, y = rnd.randrange(3, 13), rnd.randrange(8, 15)
+            c = rnd.choice(cols)
+            for dx, h in ((-1, 3), (0, 5), (1, 4), (2, 2)):
+                d.line((x + dx, y, x + dx + rnd.choice((-1, 0, 1)), y - h), fill=c + (255,))
+        return im
+
+    def dots(cols, n=8):
+        im, d = new()
+        for _ in range(n):
+            d.point((rnd.randrange(1, 15), rnd.randrange(1, 15)), fill=rnd.choice(cols) + (255,))
+        return im
+
+    def lines(col, n=3, wavy=True):
+        im, d = new()
+        for k in range(n):
+            y = 3 + k * 4 + rnd.randrange(0, 2)
+            pts = [(x, y + (1 if wavy and (x // 3) % 2 else 0)) for x in range(1, 15)]
+            d.line(pts, fill=col + (150,))
+        return im
+
+    def bones():
+        im, d = new()
+        bone = (220, 212, 190)
+        x, y = rnd.randrange(3, 8), rnd.randrange(5, 11)
+        d.line((x, y, x + 7, y - 3), fill=bone + (255,), width=1)
+        for px, py in ((x, y), (x + 7, y - 3)):
+            d.ellipse((px - 1, py - 1, px + 1, py + 1), fill=bone + (255,))
+        d.point((x + 3, y + 3), fill=bone + (255,))
+        d.point((x + 5, y + 4), fill=bone + (255,))
+        return im
+
+    def leaves(cols, n=4):
+        im, d = new()
+        for _ in range(n):
+            x, y = rnd.randrange(2, 13), rnd.randrange(2, 13)
+            c = rnd.choice(cols)
+            d.polygon([(x, y), (x + 2, y - 1), (x + 3, y + 1), (x + 1, y + 2)], fill=c + (255,))
+            d.point((x + 1, y), fill=mix(c, (0, 0, 0), 0.4) + (255,))
+        return im
+
+    def rug():
+        im, d = new(48, 32)
+        base, border, pat = (120, 30, 40), (200, 160, 70), (160, 50, 60)
+        d.rectangle((1, 1, 46, 30), fill=base + (235,))
+        d.rectangle((1, 1, 46, 30), outline=border + (255,))
+        d.rectangle((4, 4, 43, 27), outline=border + (200,))
+        for i in range(6, 42, 6):
+            d.polygon([(i, 16), (i + 3, 12), (i + 6, 16), (i + 3, 20)], fill=pat + (255,))
+        for i in range(2, 46, 3):
+            d.point((i, 0), fill=border + (255,))
+            d.point((i, 31), fill=border + (255,))
+        return im
+
+    if family == "stone":
+        out += [pebbles([(110, 112, 130), (90, 92, 110)]), crack((40, 38, 52)), crack((50, 48, 64)),
+                blob((60, 80, 100), (140, 170, 200), alpha=120), tufts([(60, 110, 60), (80, 130, 70)], 2), bones(),
+                dots([(70, 120, 70), (90, 140, 80), (60, 90, 60)], 10), pebbles([(130, 126, 120)], 3)]
+    elif family == "sand":
+        out += [lines((180, 150, 100)), lines((170, 140, 92), 2), pebbles([(160, 140, 110), (130, 110, 90)]),
+                crack((120, 96, 70)), tufts([(150, 150, 80), (120, 130, 70)], 2), bones(),
+                blob((150, 120, 80), (200, 180, 130), alpha=110), dots([(200, 170, 110), (120, 100, 70)], 12)]
+    elif family == "manor":
+        out += [rug(), blob((90, 20, 30), (150, 40, 50), alpha=150), crack((60, 44, 34)), pebbles([(200, 200, 210)], 3),
+                dots([(230, 220, 200), (200, 190, 170)], 6), lines((90, 70, 50), 2, False)]
+    elif family == "leaf":
+        out += [tufts([(70, 130, 60), (90, 150, 70), (50, 110, 50)], 4), tufts([(110, 150, 70), (70, 120, 60)], 3),
+                leaves([(190, 90, 40), (210, 150, 50), (140, 60, 40)]), leaves([(90, 150, 60), (60, 120, 50)]),
+                dots([(240, 220, 90), (230, 120, 160), (250, 250, 240), (150, 120, 230)], 6),
+                pebbles([(110, 104, 90), (90, 86, 74)], 3), blob((40, 70, 40), (90, 130, 70), alpha=150)]
+    elif family == "rock":
+        out += [pebbles([(120, 116, 102), (96, 92, 80)], 5), crack((60, 56, 50)), crack((70, 66, 58)), bones(),
+                dots([(150, 146, 130), (90, 86, 76)], 10), tufts([(110, 100, 70)], 2)]
+    elif family == "snow":
+        out += [blob((236, 244, 252), (255, 255, 255), alpha=230), blob((200, 228, 246), (240, 250, 255), alpha=170),
+                pebbles([(170, 186, 204), (140, 156, 176)], 3), crack((150, 170, 196)),
+                dots([(255, 255, 255), (210, 230, 250)], 12), lines((210, 226, 240), 2)]
+    elif family == "ash":
+        out += [dots([(255, 140, 40), (255, 200, 80), (200, 70, 30)], 7), blob((70, 64, 62), (120, 110, 104), alpha=200),
+                crack((255, 110, 40)), crack((40, 26, 20)), pebbles([(60, 50, 46), (90, 76, 70)], 4), bones()]
+    elif family == "flesh":
+        out += [crack((150, 30, 40)), crack((120, 20, 34)), blob((120, 20, 30), (200, 60, 70), alpha=180),
+                dots([(230, 200, 120), (200, 60, 70)], 8), pebbles([(220, 170, 140), (180, 110, 100)], 4), bones()]
+    return out
+
+
+def build_decals(out_dir):
+    """decals_<family>.png strips + their rects (for atlas.json)."""
+    rnd = random.Random(42)
+    rects = {}
+    for fam in sorted(set(DECAL_SETS.values())):
+        imgs = _decals(fam, rnd)
+        w = sum(i.width for i in imgs) + len(imgs)
+        h = max(i.height for i in imgs)
+        sheet = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        x = 0
+        rr = []
+        for im in imgs:
+            sheet.paste(im, (x, 0))
+            rr.append([x, 0, im.width, im.height])
+            x += im.width + 1
+        sheet.save(os.path.join(out_dir, f"decals_{fam}.png"))
+        rects[fam] = rr
+    return rects

@@ -786,3 +786,90 @@ def godblade_shard():
 
 DRAWN = {k: v for k, v in globals().items() if callable(v) and not k.startswith("_") and k not in ("render", "C")}
 DRAWN.pop("math", None)
+
+
+# ------------------------------------------------------------ stat potions
+
+def _stat_bottle(shape, main, mark):
+    c = C()
+    c.rect(7, 0, 8, 1, "$")
+    c.rect(7, 2, 8, 3, "@")
+    shape(c)
+    mark(c)
+    c.pts([(5, 7), (5, 8)], "w")
+    return render(c, main, (188, 206, 228), (150, 100, 60))
+
+
+def potion_might():
+    return _stat_bottle(lambda c: c.poly([(4, 4), (11.9, 4), (13, 14.5), (3, 14.5)], "#"),
+                        (220, 90, 40), lambda c: (c.line(6, 12.5, 10.5, 7, 1.2, "e"), c.line(6.5, 9, 8.5, 11, 1.0, "e")))
+
+
+def potion_iron():
+    return _stat_bottle(lambda c: c.rect(3, 4, 12, 14, "#"),
+                        (110, 130, 170), lambda c: c.poly([(5.5, 7), (10.5, 7), (10.5, 10), (8, 12.5), (5.5, 10)], "e"))
+
+
+def potion_fortune():
+    def mark(c):
+        for x, y in ((6.6, 8.6), (9.4, 8.6), (8, 7.2), (8, 10)):
+            c.disc(x, y, 1.3, "y")
+        c.line(8, 10, 9, 12.5, 0.9, "y")
+    return _stat_bottle(lambda c: c.disc(8, 9.6, 5.4, "#"), (70, 160, 80), mark)
+
+
+def potion_vigor():
+    def shape(c):
+        c.disc(5.6, 8, 3.4, "#")
+        c.disc(10.4, 8, 3.4, "#")
+        c.poly([(2.4, 9), (13.6, 9), (8, 15)], "#")
+        c.rect(6, 4, 9, 6, "#")
+    return _stat_bottle(shape, (226, 80, 130), lambda c: c.pts([(8, 9), (7, 10), (9, 10), (8, 11)], "e"))
+
+
+def potion_swift():
+    def mark(c):
+        c.poly([(4.6, 11), (11, 7), (9.6, 9.4), (12, 9), (6.4, 12)], "e")
+    return _stat_bottle(lambda c: c.poly([(6, 4), (9.9, 4), (13, 9), (8, 15), (3, 9)], "#"), (60, 190, 220), mark)
+
+
+for _n in ("potion_might", "potion_iron", "potion_fortune", "potion_vigor", "potion_swift"):
+    DRAWN[_n] = globals()[_n]
+
+
+# ---------------------------------------------------------------- elixirs
+
+def _elixir(main, mark):
+    c = C()
+    c.rect(7, 0, 8, 1, "$")
+    c.line(7.5, 2, 7.5, 5, 2.2, "@")
+    c.disc(8, 10.4, 5.2, "#")
+    c.ell(8, 8.2, 4.2, 1.2, "@")
+    mark(c)
+    c.pts([(5, 9), (5, 10)], "w")
+    c.pts([(13, 3), (2, 5), (14, 14)], "e")
+    return render(c, main, (200, 226, 240), (220, 190, 90))
+
+
+def elixir_str():
+    return _elixir((230, 120, 40), lambda c: c.poly([(6.5, 12.5), (9.5, 9), (10.5, 10)], "e"))
+
+
+def elixir_stone():
+    return _elixir((130, 140, 150), lambda c: c.rect(6, 10, 10, 12, "e"))
+
+
+def elixir_luck():
+    return _elixir((80, 200, 110), lambda c: c.poly([(8, 9), (9, 11), (11, 11), (9.4, 12.2), (10, 14), (8, 13), (6, 14), (6.6, 12.2), (5, 11), (7, 11)], "y"))
+
+
+def elixir_life():
+    return _elixir((230, 60, 100), lambda c: (c.disc(7, 10.6, 1.3, "e"), c.disc(9.4, 10.6, 1.3, "e"), c.poly([(5.7, 11), (10.7, 11), (8.2, 13.6)], "e")))
+
+
+def elixir_wind():
+    return _elixir((90, 210, 230), lambda c: (c.line(5, 10, 10.5, 10, 0.9, "e"), c.line(6, 12, 11.5, 12, 0.9, "e")))
+
+
+for _n in ("elixir_str", "elixir_stone", "elixir_luck", "elixir_life", "elixir_wind"):
+    DRAWN[_n] = globals()[_n]

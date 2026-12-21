@@ -51,7 +51,8 @@ static func draw_title(ci: CanvasItem, text: String, center_x: float, top: float
 static func width(text: String, scale := 1) -> int:
 	if text.is_empty():
 		return 0
-	return int(font().get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, BASE * scale).x)
+	# every glyph carries 1 px of spacing on its right: the last one is not ink
+	return int(font().get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, BASE * scale).x) - scale
 
 
 ## Draws text with the top of its capitals at pos. shadow draws a dark copy 1 step below.

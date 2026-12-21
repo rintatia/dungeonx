@@ -7,9 +7,10 @@ extends Node2D
 var VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 const BUTTONS := {
-	"attack": {"pos": Vector2(-46, -50), "r": 25.0, "label": "ATTACK", "icon": "sword"},
-	"interact": {"pos": Vector2(-104, -30), "r": 18.0, "label": "OPEN", "icon": "hand"},
-	"run": {"pos": Vector2(-38, -108), "r": 16.0, "label": "RUN", "icon": "boot"},
+	# the attack button mirrors the joystick hint across the screen
+	"attack": {"pos": Vector2(-62, -60), "r": 28.0, "label": "", "icon": "sword"},
+	"interact": {"pos": Vector2(-122, -36), "r": 20.0, "label": "OPEN", "icon": "hand"},
+	"run": {"pos": Vector2(-44, -122), "r": 20.0, "label": "RUN", "icon": "boot"},
 }
 
 static var blocked: Array = []   # rects where a touch must not start the joystick (shortcut bar)
@@ -130,26 +131,25 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
-	var ring := Color(1, 1, 1, 0.22)
-	var fill := Color(0.08, 0.07, 0.12, 0.35)
 	if stick_touch != -1:
-		draw_circle(stick_base, STICK_R + 4, fill)
-		draw_arc(stick_base, STICK_R + 4, 0, TAU, 32, ring, 1.0)
-		draw_circle(stick_pos, 10, Color(1, 1, 1, 0.35))
+		draw_circle(stick_base, STICK_R + 4, Color(0.02, 0.02, 0.05, 0.36))
+		draw_arc(stick_base, STICK_R + 3, 0, TAU, 48, Color(1, 1, 1, 0.32), 2.0)
+		draw_circle(stick_pos, 11, Color(1, 1, 1, 0.3))
+		draw_arc(stick_pos, 11, 0, TAU, 32, Color(1, 1, 1, 0.55), 1.0)
 	else:
-		var hint := Vector2(70, VIEW.y - 66)
-		draw_arc(hint, STICK_R + 4, 0, TAU, 32, Color(1, 1, 1, 0.12), 1.0)
-		draw_circle(hint, 9, Color(1, 1, 1, 0.12))
+		var hint := Vector2(62, VIEW.y - 60)
+		draw_circle(hint, STICK_R + 4, Color(0.02, 0.02, 0.05, 0.22))
+		draw_arc(hint, STICK_R + 3, 0, TAU, 48, Color(1, 1, 1, 0.16), 2.0)
+		draw_circle(hint, 10, Color(1, 1, 1, 0.14))
 	for a in BUTTONS:
 		var b: Dictionary = BUTTONS[a]
 		var down: bool = a in button_touch.values() or (a == "run" and run_on)
 		var bp := _bpos(b)
-		var ring_col := Color("d8a03c") if a == "attack" else Color("7a8aa8")
-		UIArt.round_button(self, bp, b.r, ring_col, down)
-		var tex := UIArt.icon(b.icon)
-		var k := 2.0 if b.r >= 24.0 else 1.0
-		var sz := tex.get_size() * k
-		var ip := (bp - sz / 2.0 + Vector2(0, (1 if down else 0) - (0 if k > 1.0 else 3))).round()
-		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1, 1, 1, 0.95))
-		if k == 1.0:
-			UIArt.tiny_centered(self, b.label, bp.x, bp.y + 6 + (1 if down else 0), Color(1, 1, 1, 0.8))
+		var accent := Color("ffd27a") if a == "attack" else Color(1, 1, 1)
+		UIArt.glass_button(self, bp, b.r, down, accent)
+		var tex := UIArt.icon_white(b.icon)
+		var sz := tex.get_size() * 2.0
+		var ip := (bp - sz / 2.0 + Vector2(0, 1 if down else 0)).round()
+		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1, 1, 1, 0.95 if down else 0.82))
+		if b.label != "":
+			UIArt.tiny_centered(self, b.label, bp.x, bp.y + b.r + 3, Color(1, 1, 1, 0.6))

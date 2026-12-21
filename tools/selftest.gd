@@ -369,6 +369,21 @@ func run(tree: SceneTree) -> void:
 			kinds[k] = true
 	_check("five hazard kinds in use", kinds.size() == 5)
 
+	# stats: permanent potion, timed elixir stacking to x2
+	var atk_base := Game.attack
+	Game.add_item("potion_might")
+	Game.use_item("potion_might")
+	_check("stat potion adds ATK for good", Game.attack == atk_base + 1)
+	var hp_base := Game.max_hp
+	Game.add_item("elixir_life", 3)
+	Game.use_item("elixir_life")
+	Game.use_item("elixir_life")
+	_check("two elixirs: +20 HP for 10 min", Game.max_hp == hp_base + 20 and absf(Game.buffs.hp.time - 600.0) < 1.0)
+	_check("third elixir refused", Game.use_item("elixir_life").begins_with("ALREADY") and Game.bag.get("elixir_life", 0) == 1)
+	Game.tick_buffs(601.0)
+	_check("elixir wears off", Game.max_hp == hp_base and Game.hp <= Game.max_hp)
+	_check("defence cuts damage", Game.reduce_damage(100) < 100)
+
 	# red dungeon: the key opens it, mobs are tougher, the guardian drops a Myth item,
 	# leaving returns to the floor the key was used on
 	var from_floor := Game.floor_num

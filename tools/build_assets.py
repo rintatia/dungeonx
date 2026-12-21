@@ -416,6 +416,9 @@ def build_nodes_and_decor(raw):
         imgs.append(im)
     rects = _pack_strip(imgs, os.path.join(ASSETS, "sprites", "floor_stamps.png"))
     out["stamps"] = {n: {"rect": rc, "w": stamp_tiles[n][2], "h": stamp_tiles[n][3]} for n, rc in zip(names, rects)}
+    import styles
+    out["decals"] = styles.build_decals(os.path.join(ASSETS, "sprites"))
+    out["decal_sets"] = styles.DECAL_SETS
     with open(os.path.join(DATA, "atlas.json"), "w") as f:
         json.dump(out, f, indent=1)
 
