@@ -44,6 +44,7 @@ var rng := RandomNumberGenerator.new()
 var floor_layer: TileMapLayer
 var wall_layer: TileMapLayer
 var liquid_layer: TileMapLayer
+var terrain_layer: TileMapLayer
 var bridge_layer: TileMapLayer
 var style := "dungeon"
 var cliff := false
@@ -95,6 +96,9 @@ func _ready() -> void:
 	floor_layer.tile_set = ts
 	floor_layer.modulate = theme.floor_tint
 	add_child(floor_layer)
+	terrain_layer = TileMapLayer.new()
+	terrain_layer.tile_set = ts
+	add_child(terrain_layer)
 	floor_detail = Node2D.new()
 	floor_detail.modulate = theme.floor_tint
 	add_child(floor_detail)
@@ -116,6 +120,7 @@ func _ready() -> void:
 	entities.y_sort_enabled = true
 	add_child(entities)
 	_paint_tiles()
+	_paint_terrain()
 
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -255,6 +260,14 @@ func _make_tileset() -> TileSet:
 		if sid == 2:
 			ls.create_tile(Vector2i(0, LIQUIDS.size()))
 			ls.create_tile(Vector2i(1, LIQUIDS.size()))
+	# second ground (mud, moss, paths, ice...): 16 corner-blend tiles
+	var tsrc := TileSetAtlasSource.new()
+	tsrc.texture = load("res://assets/tiles/terrain_%s.png" % style)
+	tsrc.texture_region_size = Vector2i(T, T)
+	ts.add_source(tsrc, 3)
+	for v in 3:
+		for m in 16:
+			tsrc.create_tile(Vector2i(m, v))
 	return ts
 
 
@@ -278,6 +291,54 @@ func _paint_tiles() -> void:
 				liquid_layer.set_cell(c, 1, Vector2i(4 if gen.is_floor(x, y - 1) else 0, lrow))
 				continue
 			wall_layer.set_cell(c, 0, _wall_tile(x, y))
+
+
+## Patches of a second ground from value noise, plus a worn path along the
+## shortest way from the entry to the exit. Corner-based autotile.
+func _paint_terrain() -> void:
+	var W := gen.w + 1
+	var H := gen.h + 1
+	var vert := PackedByteArray()
+	vert.resize(W * H)
+	var sc := 5
+	var lat := {}
+	for y in H:
+		for x in W:
+			var gx := x / sc
+			var gy := y / sc
+			var fx := float(x % sc) / sc
+			var fy := float(y % sc) / sc
+			var v := 0.0
+			for c in [[0, 0], [1, 0], [0, 1], [1, 1]]:
+				var key := Vector2i(gx + c[0], gy + c[1])
+				if not lat.has(key):
+					lat[key] = rng.randf()
+				v += lat[key] * (fx if c[0] else 1.0 - fx) * (fy if c[1] else 1.0 - fy)
+			vert[y * W + x] = 1 if v > 0.64 else 0
+	# the worn path: walk from the exit back to the start down the distance field
+	var cur := DungeonGen.center(gen.exit_room)
+	var guard := 0
+	while gen.dist.get(cur, 0) > 0 and guard < 2000:
+		guard += 1
+		for dx in [0, 1]:
+			for dy in [0, 1]:
+				vert[(cur.y + dy) * W + cur.x + dx] = 1
+		var best := cur
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n: Vector2i = cur + d
+			if gen.dist.has(n) and gen.dist[n] < gen.dist.get(best, 99999):
+				best = n
+		if best == cur:
+			break
+		cur = best
+	for y in gen.h:
+		for x in gen.w:
+			var c := Vector2i(x, y)
+			if not gen.is_floor(x, y) or gen.bridges.has(c):
+				continue
+			var m := vert[y * W + x] | (vert[y * W + x + 1] << 1) | (vert[(y + 1) * W + x] << 2) | (vert[(y + 1) * W + x + 1] << 3)
+			if m != 0:
+				terrain_layer.set_cell(c, 3, Vector2i(m, rng.randi() % 3))
 
 
 func _wall_tile(x: int, y: int) -> Vector2i:
@@ -869,9 +930,11 @@ func _place_details() -> void:
 	if not rects.is_empty():
 		var tex := SpriteLib.tex("res://assets/sprites/decals_%s.png" % fam)
 		var cells: Array = gen.dist.keys()
-		var want := cells.size() / 14
+		var edge: Array = cells.filter(func(c: Vector2i) -> bool: return not gen.is_floor(c.x, c.y - 1) or not gen.is_floor(c.x - 1, c.y) or not gen.is_floor(c.x + 1, c.y))
+		var want := cells.size() / 12
 		for i in want:
-			var c: Vector2i = cells[rng.randi() % cells.size()]
+			# rubble and growth gather at the foot of walls
+			var c: Vector2i = edge[rng.randi() % edge.size()] if (not edge.is_empty() and rng.randf() < 0.45) else cells[rng.randi() % cells.size()]
 			if gen.bridges.has(c):
 				continue
 			var k := rng.randi() % rects.size()

@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.16 | 18 | Tombol batu rune (pilihan B) rapat di sekitar ATK dengan tempat 3 skill, terrain: petak tanah kedua (autotile sudut, 3 varian), jalan setapak masuk-keluar, detail menumpuk di kaki dinding |
 | 0.2.15 | 17 | Tombol RUN/ATK/OPEN: ikon berwarna tanpa lingkaran, dengan bayangan lembut |
 | 0.2.14 | 16 | Keseimbangan ulang 60 floor (tools/balance.py): skala mob linear, bos tidak lagi one-shot, level naik wajar |
 | 0.2.13 | 15 | Window Status (ATK, DEF, LUK, SPD, CRIT), 5 potion stat permanen, 5 elixir berwaktu bisa ditumpuk 2x, UI simetris (margin sama, teks tepat di tengah), tombol sentuh baru, detail lantai per gaya, sarang laba-laba, cahaya cairan |

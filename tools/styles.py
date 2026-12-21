@@ -481,3 +481,93 @@ def build_decals(out_dir):
         sheet.save(os.path.join(out_dir, f"decals_{fam}.png"))
         rects[fam] = rr
     return rects
+
+
+# ------------------------------------------------------------- terrain blends
+# A second ground (mud, moss, dirt path, ice, cobble, cracked lava...) laid in
+# natural patches with a corner-based autotile: 16 tiles per style, index =
+# corners that are "second ground" (1 TL, 2 TR, 4 BL, 8 BR).
+
+def _second_ground(style, atlas, grass, rock, temple, manor, rnd):
+    def tint(img, k, add=(0, 0, 0)):
+        out = img.copy()
+        px = out.load()
+        for y in range(T):
+            for x in range(T):
+                r, g, b, a = px[x, y]
+                px[x, y] = (min(255, int(r * k[0]) + add[0]), min(255, int(g * k[1]) + add[1]), min(255, int(b * k[2]) + add[2]), 255)
+        return out
+
+    def with_specks(img, cols, n=10):
+        out = img.copy()
+        px = out.load()
+        for _ in range(n):
+            px[rnd.randrange(16), rnd.randrange(16)] = rnd.choice(cols) + (255,)
+        return out
+
+    if style == "dungeon":
+        return with_specks(tint(tile(grass, 10, 26), (0.55, 0.6, 0.55)), [(60, 90, 50), (80, 110, 60), (40, 60, 36)], 18)
+    if style in ("temple", "desert"):
+        return tile(temple, 6, 13) if style == "temple" else tile(grass, 10, 8)
+    if style == "manor":
+        return tile(manor, 7, 10)
+    if style == "forest":
+        return tile(grass, 10, 2)
+    if style == "swamp":
+        return with_specks(tint(tile(grass, 3, 26), (0.8, 0.85, 0.7)), [(40, 70, 40), (90, 110, 60)], 8)
+    if style == "rock":
+        return tile(rock, 5, 13)
+    if style == "snow":
+        return with_specks(tint(tile(grass, 10, 14), (0.78, 0.9, 1.0)), [(255, 255, 255), (150, 200, 240)], 14)
+    if style == "ash":
+        img = tint(tile(grass, 10, 2), (0.42, 0.36, 0.34))
+        px = img.load()
+        for _ in range(2):   # two short glowing cracks in dark basalt
+            x, y = rnd.randrange(3, 13), rnd.randrange(3, 13)
+            for _ in range(7):
+                px[x, y] = (200, 84, 30, 255)
+                x = max(1, min(14, x + rnd.choice((-1, 1))))
+                y = max(1, min(14, y + rnd.choice((-1, 0, 1))))
+        return with_specks(img, [(255, 170, 60), (70, 56, 52), (40, 30, 28)], 10)
+    if style == "flesh":
+        return with_specks(tint(atlas.crop((0, 0, T, T)), (0.7, 0.55, 0.55)), [(150, 30, 40), (200, 70, 80), (110, 20, 30)], 16)
+    return atlas.crop((5 * T, 0, 6 * T, T))
+
+
+def build_terrain(raw, tiles_dir, find):
+    temple = Image.open(find(raw, "Walls_floor.png")).convert("RGBA")
+    manor = Image.open(os.path.join(raw, "main-characters-home-free-top-down-pixel-art-asset", "PNG", "walls_floor.png")).convert("RGBA")
+    rock = Image.open(find(raw, "Ground_rocks.png")).convert("RGBA")
+    grass = Image.open(find(raw, "Ground_grass.png")).convert("RGBA")
+    noise = [[0.0] * T for _ in range(T)]
+    rn = random.Random(3)
+    for y in range(T):
+        for x in range(T):
+            noise[y][x] = rn.uniform(-0.22, 0.22)
+    for style in ["dungeon", "temple", "manor", "forest", "swamp", "desert", "rock", "snow", "ash", "flesh"]:
+        path = os.path.join(tiles_dir, "dungeon_atlas.png" if style == "dungeon" else f"atlas_{style}.png")
+        atlas = Image.open(path).convert("RGBA")
+        prim = atlas.crop((0, 0, T, T))
+        out = Image.new("RGBA", (16 * T, 3 * T), (0, 0, 0, 0))
+        for var in range(3):   # three variants so big patches do not tile visibly
+          sec = _second_ground(style, atlas, grass, rock, temple, manor, random.Random(len(style) * 7 + var))
+          if var:
+              sec = sec.transpose(Image.FLIP_LEFT_RIGHT if var == 1 else Image.FLIP_TOP_BOTTOM)
+          rim = mix(sec.getpixel((8, 8))[:3], (0, 0, 0), 0.4)
+          for m in range(16):
+            t = Image.new("RGBA", (T, T), (0, 0, 0, 0))
+            tl, tr, bl, br = m & 1, (m >> 1) & 1, (m >> 2) & 1, (m >> 3) & 1
+            sp, op = sec.load(), t.load()
+            for y in range(T):
+                for x in range(T):
+                    u, v = (x + 0.5) / T, (y + 0.5) / T
+                    w = tl * (1 - u) * (1 - v) + tr * u * (1 - v) + bl * (1 - u) * v + br * u * v
+                    # wobble the edge, but not on the tile border so tiles meet cleanly
+                    edge = min(x, y, T - 1 - x, T - 1 - y)
+                    wv = w + noise[y][x] * min(1.0, edge / 3.0)
+                    if wv > 0.5:
+                        op[x, y] = sp[x, y]
+                    elif wv > 0.42:
+                        op[x, y] = rim + (150,)
+            out.paste(t, (m * T, var * T))
+        out.save(os.path.join(tiles_dir, f"terrain_{style}.png"))

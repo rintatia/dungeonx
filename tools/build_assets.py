@@ -129,6 +129,7 @@ def main():
     import styles
     styles.build_styles(raw, os.path.join(ASSETS, "tiles"), find)
     styles.build_liquids(os.path.join(ASSETS, "tiles"))
+    styles.build_terrain(raw, os.path.join(ASSETS, "tiles"), find)
     # raised platform (dais): 3x3 top 9-slice, a brick face row, and a stair tile
     dais = Image.new("RGBA", (4 * T, 4 * T), (0, 0, 0, 0))
     for ty in range(3):
