@@ -96,7 +96,7 @@ func _input(event: InputEvent) -> void:
 				_spend(i)
 				return
 		if _costume_btn.grow(2).has_point(event.position):
-			var keys: Array = [""] + Game.costumes_owned
+			var keys: Array = Game.costumes_owned.duplicate()
 			Game.costume = keys[(keys.find(Game.costume) + 1) % keys.size()]
 			portrait.sprite_frames = SpriteLib.hero_frames(Game.hero)
 			portrait.play("idle_down")

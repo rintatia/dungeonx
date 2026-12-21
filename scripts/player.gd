@@ -8,6 +8,11 @@ const RUN_SPEED := 112.0
 const ATTACK_RANGE := 15.0
 const ATTACK_RADIUS := 15.0
 const INVULN_TIME := 1.0
+const DODGE_TIME := 0.22
+const DODGE_SPEED := 230.0
+const DODGE_CD := 0.7
+const COMBO_WINDOW := 0.75
+const COMBO_MULT := [1.0, 1.15, 1.7]     # third hit in a row hits hardest
 
 const DIR_VEC := {
 	"down": Vector2.DOWN, "up": Vector2.UP, "left": Vector2.LEFT, "right": Vector2.RIGHT,
@@ -18,6 +23,10 @@ var facing := "down"
 var dash_t := 0.0          # wind dash: fly along dash_v, untouchable
 var dash_v := Vector2.ZERO
 var shield_t := 0.0        # earth shield: half damage while > 0
+var dodge_cd := 0.0
+var combo := 0                 # 1..3: place in the 3-hit chain
+var combo_t := 0.0
+var _ghost_t := 0.0
 var state := "move"          # move, attack, hurt, dead
 var invuln := 0.0
 var knock := Vector2.ZERO
@@ -121,6 +130,36 @@ func _rest_tick(delta: float) -> void:
 			level.float_text(global_position + Vector2(8, -28), "z" if randf() < 0.5 else "Z", Color("c9d8ff"))
 
 
+## Dodge roll: a short burst in the stick's direction (or where you face),
+## untouchable for the whole roll. Leaves afterimages.
+func _dodge(dir: Vector2) -> void:
+	if dir.length() < 0.1:
+		dir = DIR_VEC[facing]
+	facing = _dir_name(dir, facing)
+	state = "dodge"
+	dash_v = dir.normalized() * DODGE_SPEED
+	dash_t = DODGE_TIME
+	invuln = maxf(invuln, DODGE_TIME + 0.08)
+	dodge_cd = DODGE_CD
+	_ghost_t = 0.0
+	_play("run", true)
+	Audio.play("skill_wind", 0.1, 1.4)
+	level.tip("dodge_used", "DODGE: YOU CANNOT BE HIT WHILE ROLLING. ROLL THROUGH ATTACKS!")
+
+
+func _afterimage() -> void:
+	var g := Sprite2D.new()
+	g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame)
+	g.global_position = spr.global_position
+	g.offset = spr.offset
+	g.modulate = Color(0.6, 0.8, 1.0, 0.55)
+	g.z_index = -1
+	level.entities.add_child(g)
+	var t := g.create_tween()
+	t.tween_property(g, "modulate:a", 0.0, 0.25)
+	t.tween_callback(g.queue_free)
+
+
 func is_alive() -> bool:
 	return state != "dead"
 
@@ -131,6 +170,8 @@ var _poison_tick := 1.0
 func _physics_process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	shield_t = maxf(0.0, shield_t - delta)
+	dodge_cd = maxf(0.0, dodge_cd - delta)
+	combo_t = maxf(0.0, combo_t - delta)
 	if Game.poison > 0.0 and state != "dead":
 		Game.poison = maxf(0.0, Game.poison - delta)
 		_poison_tick -= delta
@@ -154,7 +195,13 @@ func _physics_process(delta: float) -> void:
 		dash_t -= delta
 		invuln = maxf(invuln, 0.1)
 		velocity = dash_v
+		_ghost_t -= delta
+		if _ghost_t <= 0.0:
+			_ghost_t = 0.04
+			_afterimage()
 		move_and_slide()
+		if dash_t <= 0.0 and state == "dodge":
+			state = "move"
 		return
 	match state:
 		"dead", "fishing":
@@ -167,7 +214,11 @@ func _physics_process(delta: float) -> void:
 			if not hit_done and spr.frame >= 3:
 				hit_done = true
 				var dir: Vector2 = DIR_VEC[facing]
-				level.player_attack(global_position + Vector2(0, -6) + dir * ATTACK_RANGE, ATTACK_RADIUS, Game.attack, global_position)
+				var mult: float = COMBO_MULT[clampi(combo - 1, 0, 2)]
+				level.player_attack(global_position + Vector2(0, -6) + dir * ATTACK_RANGE, ATTACK_RADIUS + (4.0 if combo == 3 else 0.0), int(round(Game.attack * mult)), global_position)
+				combo_t = COMBO_WINDOW
+				if combo == 3:
+					shake(3.0)
 		"move":
 			_move()
 	move_and_slide()
@@ -189,11 +240,15 @@ func _move() -> void:
 	else:
 		velocity = Vector2.ZERO
 		_play("idle")
+	if Input.is_action_just_pressed("dodge") and dodge_cd <= 0.0:
+		_dodge(dir)
+		return
 	if Input.is_action_just_pressed("attack"):
 		state = "attack"
 		hit_done = false
+		combo = (combo % 3) + 1 if combo_t > 0.0 else 1
 		_play("attack", true)
-		Audio.play("swing", 0.1)
+		Audio.play("swing", 0.1, 1.0 + 0.12 * (combo - 1))
 	elif Input.is_action_just_pressed("interact"):
 		level.try_interact(self)
 
@@ -249,6 +304,8 @@ func take_damage(amount: int, from: Vector2) -> void:
 	Audio.vibrate(60)
 	level.on_player_hurt()
 	_flash()
+	Game.chain_hit()
+	level.tip("first_hit", "TAP THE DODGE BUTTON TO ROLL OUT OF THE WAY")
 	if Game.hp <= 0:
 		state = "dead"
 		_play("death", true)

@@ -88,6 +88,40 @@ class Arrow extends Node2D:
 		draw_line(back, back + (-dir - dir.orthogonal()) * 2.0, Color("e8e2d0"), 1.0)
 
 
+## Plant spit: a slow green ball that poisons on a hit.
+class Spit extends Node2D:
+	var level: Node
+	var dir := Vector2.DOWN
+	var speed := 105.0
+	var dmg := 3
+	var _life := 2.6
+
+	func _ready() -> void:
+		var l := SpriteLib.make_light(Color(0.5, 1.0, 0.4), 30, 0.6)
+		add_child(l)
+
+	func _process(delta: float) -> void:
+		position += dir * speed * delta
+		_life -= delta
+		queue_redraw()
+		var c: Vector2i = level.to_cell(global_position)
+		if _life <= 0.0 or (not level.gen.is_floor_v(c) and not level.gen.is_liquid(c.x, c.y)):
+			queue_free()
+			return
+		if Hazards.near_player(level, global_position + Vector2(0, 6), 7.0, 8.0):
+			level.player.take_damage(dmg, global_position - dir * 10.0)
+			if randf() < 0.5:
+				level.poison_player(3.0)
+			queue_free()
+
+	func _draw() -> void:
+		var w := 1.0 + 0.3 * sin(_life * 20.0)
+		draw_circle(Vector2.ZERO, 4.0 * w, Color("2f6a2a"))
+		draw_circle(Vector2.ZERO, 3.0 * w, Color("7ee06a"))
+		draw_circle(Vector2(-1, -1), 1.2, Color("e8ffd8"))
+		draw_circle(-dir * 5.0, 1.6, Color(0.5, 0.9, 0.4, 0.5))
+
+
 class ArrowTrap extends Node2D:
 	var level: Node
 	var period := 2.4

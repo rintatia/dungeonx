@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.5.1"
+const VERSION := "0.6.0"
 
 var hero := "male"
 var floor_num := 1
@@ -33,6 +33,21 @@ var bonus := {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 
 ## "item"}. A second dose doubles the bonus and adds its time; two is the cap.
 var buffs := {}
 const BUFF_MAX := 2
+## ---- the hunt: what makes a dive tense and rewarding
+var HEAL_CD := 4.0            # seconds between healing items in the dungeon
+var heal_cd := 0.0
+const CHAIN_TIME := 5.0       # kill again within this to keep the chain
+var chain := 0
+var chain_t := 0.0
+var best_chain := 0
+## Where you fell: your loot from that floor and part of your gold wait there.
+## {floor, x, y, items {id: n}, gold}. Dying again before you get it back loses it.
+var grave := {}
+const GRAVE_GOLD := 0.2
+var tips_seen := {}
+## Offline rewards: time away is worth gold and materials (up to 12 hours).
+var last_seen := 0
+var away := {}
 ## The last dish eaten: {"item", "time" (seconds left), "fx": {stat: amount}}.
 ## A new dish replaces it. Cooked at the home kitchen.
 var meal := {}
@@ -67,6 +82,11 @@ func spend_point(s: String) -> bool:
 
 ## Called by the level every frame of play (not while paused).
 func tick_buffs(delta: float) -> void:
+	heal_cd = maxf(0.0, heal_cd - delta)
+	if chain > 0:
+		chain_t -= delta
+		if chain_t <= 0.0:
+			chain = 0
 	if not meal.is_empty():
 		meal.time -= delta
 		if meal.time <= 0.0:
@@ -130,7 +150,24 @@ var floor_gold := 0
 ## Myth items possible. Leaving (either circle) or dying returns to special_from.
 const STAT_NAMES := {"str": "STR", "agi": "AGI", "vit": "VIT", "int": "INT", "dex": "DEX", "luk": "LUK", "hp": "MAX HP"}
 ## Worn costume ("" = the bare base body). Painted over every animation by tools/costume.py.
-const COSTUMES := {"adventurer": "ADVENTURER", "ranger": "RANGER", "noble": "NOBLE", "champion": "CHAMPION"}
+const COSTUMES := {"adventurer": "ADVENTURER", "ranger": "RANGER", "noble": "NOBLE", "champion": "CHAMPION",
+	"c_kael": "WANDERER", "c_rhys": "CRIMSON KNIGHT", "c_orin": "STARSEER", "c_bram": "HUNTER", "c_sol": "SUNBLADE",
+	"c_lyra": "WANDERER", "c_nyx": "NIGHTBLADE", "c_mirae": "CLERIC", "c_vex": "ROGUE", "c_sera": "DRUID"}
+## Heroes to start as (title screen carousel). Each wears its own look; quest
+## costumes can be worn on top later.
+const CHARACTERS := [
+	{"id": "kael", "name": "KAEL", "hero": "male", "costume": "c_kael", "title": "THE WANDERER", "line": "A SWORD, A SCARF, NO HOME TO GO BACK TO."},
+	{"id": "lyra", "name": "LYRA", "hero": "female", "costume": "c_lyra", "title": "THE WANDERER", "line": "SHE FOLLOWS THE MAP HER MOTHER NEVER FINISHED."},
+	{"id": "rhys", "name": "RHYS", "hero": "male", "costume": "c_rhys", "title": "CRIMSON KNIGHT", "line": "SWORN TO A KING WHO SLEEPS BELOW."},
+	{"id": "nyx", "name": "NYX", "hero": "female", "costume": "c_nyx", "title": "NIGHTBLADE", "line": "QUIET STEPS. SHARPER STEEL."},
+	{"id": "orin", "name": "ORIN", "hero": "male", "costume": "c_orin", "title": "STARSEER", "line": "HE READ HIS DEATH IN THE STARS. HE DISAGREES."},
+	{"id": "mirae", "name": "MIRAE", "hero": "female", "costume": "c_mirae", "title": "CLERIC", "line": "SHE CARRIES LIGHT INTO PLACES THAT FORGOT IT."},
+	{"id": "bram", "name": "BRAM", "hero": "male", "costume": "c_bram", "title": "HUNTER", "line": "HE HUNTS WHAT HUNTS THE VILLAGE."},
+	{"id": "vex", "name": "VEX", "hero": "female", "costume": "c_vex", "title": "ROGUE", "line": "EVERY DUNGEON HAS GOLD. EVERY LOCK HAS A WAY."},
+	{"id": "sol", "name": "SOL", "hero": "male", "costume": "c_sol", "title": "SUNBLADE", "line": "BORN AT NOON. FIGHTS LIKE IT."},
+	{"id": "sera", "name": "SERA", "hero": "female", "costume": "c_sera", "title": "DRUID", "line": "THE ROOTS BELOW TOWN WHISPER HER NAME."},
+]
+var character := "kael"
 var costumes_owned: Array = ["adventurer"]
 ## ---- town: quests, guild, day
 var story := 0                 # next Elder Maren quest
@@ -224,7 +261,12 @@ func new_run() -> void:
 	meal = {}
 	weapon = {"tier": 0, "plus": 0, "element": ""}
 	crafted = {}
-	costumes_owned = ["adventurer"]
+	grave = {}
+	tips_seen = {}
+	chain = 0
+	best_chain = 0
+	heal_cd = 0.0
+	costumes_owned = [costume]
 	story = 0
 	quests = []
 	requests_done = {}
@@ -379,6 +421,14 @@ func go_down(f: int) -> void:
 	goto_floor()
 
 
+## Picks one of CHARACTERS for a new game.
+func pick_character(i: int) -> void:
+	var c: Dictionary = CHARACTERS[clampi(i, 0, CHARACTERS.size() - 1)]
+	character = c.id
+	hero = c.hero
+	costume = c.costume
+
+
 func start_new_game() -> void:
 	new_run()
 	goto_floor()
@@ -416,8 +466,23 @@ static func block_start(f: int) -> int:
 
 ## Death: nothing is lost. You wake up one floor higher, at that floor's exit
 ## circle, so you can head straight back down.
-func on_death() -> void:
+func on_death(at := Vector2.ZERO) -> void:
 	poison = 0.0
+	chain = 0
+	if special == "" and floor_num > 0:
+		# this floor's loot and a fifth of your gold stay where you fell
+		var items := {}
+		for k in floor_loot:
+			var n: int = mini(int(floor_loot[k]), int(bag.get(k, 0)))
+			if n > 0:
+				items[k] = n
+				remove_item(k, n)
+		var g := int(gold * GRAVE_GOLD)
+		gold -= g
+		grave = {"floor": floor_num, "x": at.x, "y": at.y, "items": items, "gold": g}
+	elif special != "":
+		for k in floor_loot:
+			remove_item(k, mini(int(floor_loot[k]), int(bag.get(k, 0))))
 	floor_loot.clear()
 	floor_gold = 0
 	if special != "":
@@ -460,7 +525,11 @@ func use_item(id: String) -> String:
 		return "%s x%d  +%d %s FOR %d MIN" % [it.name, cur.stacks, buff(it.buff), STAT_NAMES[it.buff], ceili(cur.time / 60.0)]
 	if it.cat == "book":
 		return learn_from_book(id)
+	if (it.has("meal") or (it.has("heal") and it.cat in ["food", "potion"])) and floor_num > 0 and heal_cd > 0.0:
+		return "WAIT %.1f s" % heal_cd
 	if it.has("meal"):
+		if floor_num > 0:
+			heal_cd = HEAL_CD
 		remove_item(id)
 		meal = {"item": id, "time": float(it.minutes) * 60.0, "fx": it.meal.duplicate()}
 		hp = mini(max_hp, hp + int(it.heal))
@@ -480,6 +549,8 @@ func use_item(id: String) -> String:
 	if hp >= max_hp and not cures:
 		return "HP IS ALREADY FULL"
 	remove_item(id)
+	if floor_num > 0:
+		heal_cd = HEAL_CD
 	if id == "antidote":
 		poison = 0.0
 	Audio.play("potion" if it.cat == "potion" else "eat")
@@ -542,7 +613,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
-		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "meal": meal, "weapon": weapon, "crafted": crafted,
+		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "meal": meal, "character": character, "weapon": weapon, "crafted": crafted, "grave": grave, "tips": tips_seen.keys(), "last_seen": int(Time.get_unix_time_from_system()), "best_chain": best_chain,
 		"costumes": costumes_owned, "story": story, "quests": quests, "requests_done": requests_done.keys(), "guild_points": guild_points,
 		"guild_rank": guild_rank, "day": day, "board": guild_board, "board_day": board_day, "barter": barter, "barter_day": barter_day,
 		"bosses": bosses.keys(), "recipes": recipes, "stats": stats, "points": points,
@@ -627,7 +698,15 @@ func load_save() -> bool:
 	var cd: Dictionary = d.get("crafted", {})
 	for k in cd:
 		crafted[str(k)] = int(cd[k])
-	costumes_owned = ["adventurer"]
+	grave = d.get("grave", {})
+	last_seen = int(d.get("last_seen", 0))
+	_work_out_away()
+	tips_seen = {}
+	for t in d.get("tips", []):
+		tips_seen[str(t)] = true
+	best_chain = int(d.get("best_chain", 0))
+	character = str(d.get("character", "kael"))
+	costumes_owned = ["adventurer"] if not d.has("character") else []
 	for c in d.get("costumes", []):
 		if COSTUMES.has(c) and not costumes_owned.has(c):
 			costumes_owned.append(c)
@@ -659,6 +738,8 @@ func load_save() -> bool:
 		for r in CraftDB.RECIPES:     # saves from before quests knew every recipe
 			recipes.append(r.out)
 	costume = str(d.get("costume", "adventurer"))
+	if costume != "" and not costumes_owned.has(costume) and COSTUMES.has(costume) and d.has("character"):
+		costumes_owned.append(costume)
 	if costume != "" and not costumes_owned.has(costume):
 		costume = "adventurer"
 	bonus = {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
@@ -745,9 +826,10 @@ func _setup_input() -> void:
 	_bind("attack", [KEY_J, KEY_SPACE], [JOY_BUTTON_X])
 	_bind("interact", [KEY_E, KEY_K], [JOY_BUTTON_A])
 	_bind("run", [KEY_SHIFT], [JOY_BUTTON_RIGHT_SHOULDER])
+	_bind("dodge", [KEY_C, KEY_CTRL], [JOY_BUTTON_B])
 	_bind("confirm", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_START])
 	_bind("bag", [KEY_I, KEY_TAB], [JOY_BUTTON_Y])
-	_bind("cancel", [KEY_ESCAPE, KEY_BACKSPACE], [JOY_BUTTON_B])
+	_bind("cancel", [KEY_ESCAPE, KEY_BACKSPACE], [JOY_BUTTON_BACK])
 	_bind("skill1", [KEY_U, KEY_7], [JOY_BUTTON_LEFT_SHOULDER])
 	_bind("skill2", [KEY_O, KEY_8], [JOY_BUTTON_LEFT_STICK])
 	_bind("skill3", [KEY_L, KEY_9], [JOY_BUTTON_RIGHT_STICK])
@@ -925,3 +1007,64 @@ func do_barter(i: int) -> String:
 	Audio.play("coin", 0.0)
 	save()
 	return "TRADED"
+
+
+# ---------------------------------------------------------------- chain
+
+## Kill chain: every kill within CHAIN_TIME of the last adds 5% EXP and gold,
+## up to x2 at 20. Getting hit halves it.
+func chain_mult() -> float:
+	return 1.0 + 0.05 * mini(chain, 20)
+
+
+func chain_kill() -> void:
+	chain += 1
+	chain_t = CHAIN_TIME
+	best_chain = maxi(best_chain, chain)
+
+
+func chain_hit() -> void:
+	chain = chain / 2
+
+
+# ---------------------------------------------------------------- offline
+
+const AWAY_MIN := 1800        # at least half an hour away
+const AWAY_CAP := 12.0        # hours
+
+
+func _work_out_away() -> void:
+	away = {}
+	if last_seen <= 0:
+		return
+	var secs := int(Time.get_unix_time_from_system()) - last_seen
+	if secs < AWAY_MIN:
+		return
+	var h := minf(secs / 3600.0, AWAY_CAP)
+	var d := maxi(1, deepest)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = last_seen
+	var items := {}
+	var rolls := int(ceil(h * 1.5))
+	var top_theme := mini(int((d - 1) / 3), MobDB.THEMES.size() - 1)
+	for i in rolls:
+		var th: Dictionary = MobDB.THEMES[rng.randi_range(0, top_theme)]
+		var pool: Array = th.nodes + th.foods
+		for v in th.loot.values():
+			pool.append(v[0])
+		var id: String = pool[rng.randi() % pool.size()]
+		items[id] = int(items.get(id, 0)) + rng.randi_range(1, 2)
+	away = {"hours": h, "gold": int(h * (10 + 4 * d)), "items": items}
+
+
+## Pays out the offline rewards once. Returns {} when there is nothing.
+func claim_away() -> Dictionary:
+	if away.is_empty():
+		return {}
+	var a := away
+	away = {}
+	gold += int(a.gold)
+	for k in a.items:
+		bag[k] = int(bag.get(k, 0)) + int(a.items[k])
+	save()
+	return a

@@ -144,7 +144,7 @@ const HOME := {"id": "home", "name": "HOME", "style": "manor", "layout": "home",
 
 ## Floor -1 is the town.
 const TOWN := {"id": "town", "name": "ASHFORD", "style": "forest", "layout": "town", "liquid": "", "pools": false, "decor": "", "big": "", "music": "town",
-	"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("b4aaa0"), "torch": Color("ffcf88"), "circle": Color("8f6cff"), "fish": "",
+	"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("6e6888"), "torch": Color("ffcf88"), "circle": Color("8f6cff"), "fish": "",
 	"mobs": [], "names": {}, "tints": {}, "boss": "", "boss_name": "", "key": "", "book": "", "nodes": [], "foods": [], "trophy": "", "loot": {}}
 
 

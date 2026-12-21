@@ -7,14 +7,15 @@ extends Node2D
 var VIEW := Vector2(480, 288)
 const STICK_R := 26.0
 ## Attack sits opposite the joystick; three skill slots arc around it; OPEN and
-## RUN are the small ones at the ends of the arc.
+## DODGE are the small ones at the ends of the arc. Pushing the stick all the
+## way out runs.
 const BUTTONS := {
 	"attack": {"pos": Vector2(-58, -58), "r": 24.0, "label": "", "icon": "sword"},
 	"skill1": {"pos": Vector2(-103, -58), "r": 16.0, "label": "", "icon": "", "skill": true},
 	"skill2": {"pos": Vector2(-90, -90), "r": 16.0, "label": "", "icon": "", "skill": true},
 	"skill3": {"pos": Vector2(-58, -103), "r": 16.0, "label": "", "icon": "", "skill": true},
 	"interact": {"pos": Vector2(-92, -24), "r": 14.0, "label": "OPEN", "icon": "hand"},
-	"run": {"pos": Vector2(-24, -92), "r": 14.0, "label": "RUN", "icon": "boot"},
+	"dodge": {"pos": Vector2(-24, -92), "r": 14.0, "label": "DODGE", "icon": "boot"},
 }
 ## Button look: "frame" (pixel plates like the HUD), "rune" (carved stones), "hex".
 static var STYLE := "rune"
@@ -122,6 +123,10 @@ func _apply_stick(v: Vector2) -> void:
 	_set_axis("move_left", maxf(-v.x, 0.0))
 	_set_axis("move_down", maxf(v.y, 0.0))
 	_set_axis("move_up", maxf(-v.y, 0.0))
+	if v.length() > 0.9:
+		Input.action_press("run")
+	elif not run_on:
+		Input.action_release("run")
 
 
 func _set_axis(action: String, s: float) -> void:
@@ -133,7 +138,7 @@ func _set_axis(action: String, s: float) -> void:
 
 func release_all() -> void:
 	_apply_stick(Vector2.ZERO)
-	for a in ["attack", "interact", "run"]:
+	for a in ["attack", "interact", "run", "dodge"]:
 		Input.action_release(a)
 	stick_touch = -1
 	button_touch.clear()

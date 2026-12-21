@@ -243,6 +243,9 @@ func _ready() -> void:
 		_place_nodes()
 		_place_decor()
 		_spawn_enemies()
+		_make_challenge()
+		_spawn_grave()
+	_away_rewards.call_deferred()
 
 	if "--overview" in OS.get_cmdline_user_args():
 		var z := minf(480.0 / (gen.w * T), 288.0 / (gen.h * T))
@@ -1356,6 +1359,13 @@ func _process(delta: float) -> void:
 	if _leaving or player == null:
 		return
 	Game.tick_buffs(delta)
+	_floor_t += delta
+	if not challenge.is_empty() and challenge.kind == "swift" and not challenge.done and not challenge.failed and _floor_t > challenge.n:
+		challenge.failed = true
+		hud.toast("CHALLENGE FAILED: OUT OF TIME")
+	if not challenge.is_empty() and challenge.kind == "bounty" and not challenge.done and not challenge.failed and not is_instance_valid(challenge.get("target")):
+		challenge.failed = true
+	_grave_check()
 	if Input.is_action_just_pressed("bag") and not hud.dead:
 		bag.toggle()
 	elif Input.is_action_just_pressed("cancel") and not hud.dead and not bag.open and not settings_ui.open:
@@ -1643,7 +1653,7 @@ func _build_town() -> void:
 	_tprop("well", Vector2(480, 392), Vector2(30, 14))
 	for lp in [Vector2(410, 330), Vector2(554, 330), Vector2(410, 440), Vector2(554, 440), Vector2(150, 300), Vector2(860, 300), Vector2(300, 440), Vector2(660, 440)]:
 		var l := _tprop("lamp", lp, Vector2(6, 4))
-		var gl := SpriteLib.make_light(Color(1.0, 0.82, 0.5), 80, 0.6)
+		var gl := SpriteLib.make_light(Color(1.0, 0.8, 0.45), 104, 0.95)
 		gl.position = Vector2(0, -30)
 		l.add_child(gl)
 	# garden by your house
@@ -1761,7 +1771,185 @@ func try_interact(p: Node2D) -> void:
 			return
 
 
+## Offline: what the town gathered for you while the game was closed.
+func _away_rewards() -> void:
+	var a: Dictionary = Game.claim_away()
+	if a.is_empty():
+		return
+	var names: Array[String] = []
+	for k in a.items:
+		names.append("%d %s" % [int(a.items[k]), ItemDB.get_item(k).name])
+	hud.announce("WELCOME BACK", "AWAY %dH: +%d GOLD" % [int(a.hours), int(a.gold)], 3.0)
+	hud.toast("YOUR HELPERS GATHERED: " + ", ".join(names.slice(0, 3)), 5.0)
+
+
+# ---------------------------------------------------------------- grave
+
+var grave_node: Node2D
+
+
+func _spawn_grave() -> void:
+	if Game.grave.is_empty() or int(Game.grave.get("floor", -99)) != Game.floor_num or Game.special != "":
+		return
+	var p := Vector2(float(Game.grave.x), float(Game.grave.y))
+	if not gen.is_floor_v(to_cell(p)):
+		p = cell_center(_safe_cell(to_cell(p)))
+	grave_node = Node2D.new()
+	grave_node.position = p
+	grave_node.z_index = 0
+	var t0 := [0.0]
+	grave_node.draw.connect(func():
+		var g := grave_node
+		g.draw_rect(Rect2(-6, -14, 12, 14), Color("1d1c2b"))
+		g.draw_rect(Rect2(-5, -13, 10, 13), Color("8a88a0"))
+		g.draw_rect(Rect2(-4, -15, 8, 2), Color("8a88a0"))
+		g.draw_rect(Rect2(-1, -11, 2, 7), Color("4a4860"))
+		g.draw_rect(Rect2(-3, -9, 6, 2), Color("4a4860"))
+		var bob := sin(t0[0] * 3.0) * 2.0
+		g.draw_circle(Vector2(0, -22 + bob), 3.0, Color(0.7, 0.5, 1.0, 0.7))
+		g.draw_circle(Vector2(0, -22 + bob), 1.5, Color(1, 0.9, 1.0)))
+	grave_node.set_process(true)
+	var tick := Timer.new()
+	tick.wait_time = 0.05
+	tick.autostart = true
+	tick.timeout.connect(func():
+		t0[0] += 0.05
+		grave_node.queue_redraw())
+	grave_node.add_child(tick)
+	var l := SpriteLib.make_light(Color(0.7, 0.5, 1.0), 60, 0.8)
+	l.position = Vector2(0, -16)
+	grave_node.add_child(l)
+	entities.add_child(grave_node)
+	hud.toast("YOUR GRAVE IS ON THIS FLOOR. GET YOUR LOOT BACK!", 4.0)
+
+
+func _grave_check() -> void:
+	if grave_node == null or not is_instance_valid(grave_node) or not player.is_alive():
+		return
+	if player.global_position.distance_to(grave_node.position) > 14.0:
+		return
+	var g: Dictionary = Game.grave
+	var items: Dictionary = g.get("items", {})
+	for k in items:
+		Game.add_item(k, int(items[k]))
+	Game.add_gold(int(g.get("gold", 0)))
+	Game.grave = {}
+	grave_node.queue_free()
+	grave_node = null
+	Audio.play("level_up", 0.0)
+	hud.announce("LOOT RECOVERED", "+%d GOLD AND %d KINDS OF ITEMS" % [int(g.get("gold", 0)), items.size()], 2.2)
+	Game.save()
+
+
+## A one-time hint, the first time something happens.
+func tip(key: String, text: String) -> void:
+	if Game.tips_seen.has(key) or "--selftest" in OS.get_cmdline_user_args():
+		return
+	Game.tips_seen[key] = true
+	hud.toast(text, 4.5)
+
+
+# ---------------------------------------------------------------- floor challenge
+
+## One small goal per dungeon floor (not boss floors), paid at once in gold,
+## EXP and an item: SLAYER (defeat N), UNTOUCHED (reach the exit taking at most
+## 2 hits), SWIFT (reach the exit in time), BOUNTY (defeat the marked monster).
+var challenge := {}
+var _floor_t := 0.0
+
+
+func _make_challenge() -> void:
+	if home or town or Game.special != "" or _boss_floor() or Game.floor_num <= 0:
+		return
+	var kinds := ["slayer", "untouched", "swift", "bounty"]
+	var k: String = kinds[rng.randi() % kinds.size()]
+	var mobs := get_tree().get_nodes_in_group("enemy")
+	if k == "bounty" and mobs.is_empty():
+		k = "slayer"
+	challenge = {"kind": k, "done": false, "failed": false, "got": 0}
+	match k:
+		"slayer":
+			challenge.n = clampi(mobs.size() * 2 / 3, 5, 30)
+			challenge.text = "SLAYER"
+		"untouched":
+			challenge.n = 2
+			challenge.text = "UNTOUCHED"
+		"swift":
+			challenge.n = 60 + gen.rooms.size() * 10
+			challenge.text = "SWIFT"
+		"bounty":
+			var target: Node2D = mobs[rng.randi() % mobs.size()]
+			challenge.target = target
+			challenge.text = "BOUNTY"
+			var mark := Node2D.new()
+			mark.name = "Bounty"
+			mark.z_index = 41
+			mark.position = Vector2(0, -40 * target._scale)
+			mark.draw.connect(func():
+				mark.draw_colored_polygon(PackedVector2Array([Vector2(-4, -6), Vector2(4, -6), Vector2(0, 0)]), Color("ffd55a"))
+				mark.draw_polyline(PackedVector2Array([Vector2(-4, -6), Vector2(4, -6), Vector2(0, 0), Vector2(-4, -6)]), Color("4a2a10"), 1.0))
+			target.add_child(mark)
+
+
+func challenge_line() -> String:
+	if challenge.is_empty():
+		return ""
+	if challenge.done:
+		return "CHALLENGE CLEAR!"
+	if challenge.failed:
+		return "CHALLENGE FAILED"
+	match str(challenge.kind):
+		"slayer":
+			return "SLAYER: DEFEAT %d  (%d/%d)" % [challenge.n, challenge.got, challenge.n]
+		"untouched":
+			return "UNTOUCHED: REACH THE EXIT, HIT %d/%d" % [challenge.got, challenge.n]
+		"swift":
+			return "SWIFT: REACH THE EXIT  %ds" % maxi(0, int(challenge.n - _floor_t))
+		"bounty":
+			return "BOUNTY: DEFEAT THE MARKED MONSTER"
+	return ""
+
+
+func _challenge_kill(m: Node2D) -> void:
+	if challenge.is_empty() or challenge.done or challenge.failed:
+		return
+	if challenge.kind == "slayer":
+		challenge.got += 1
+		if challenge.got >= challenge.n:
+			_challenge_win()
+	elif challenge.kind == "bounty" and challenge.get("target") == m:
+		_challenge_win()
+
+
+func _challenge_exit() -> void:
+	if challenge.is_empty() or challenge.done or challenge.failed:
+		return
+	if challenge.kind == "untouched" or (challenge.kind == "swift" and _floor_t <= challenge.n):
+		_challenge_win()
+
+
+func _challenge_win() -> void:
+	challenge.done = true
+	var f := maxi(1, Game.floor_num)
+	var g := 15 + f * 6
+	var xp := 25 + f * 9
+	Game.add_gold(g)
+	var ups := Game.add_exp(xp)
+	var pool := ItemDB.floor_pool(f, ["ore", "food"])
+	var prize: String = "core_" + SkillDB.ELEMENTS[rng.randi() % 4] if rng.randf() < 0.35 or pool.is_empty() else pool[rng.randi() % pool.size()]
+	Game.add_item(prize, 1 if prize.begins_with("core") else 3)
+	hud.announce("CHALLENGE CLEAR!", "+%d GOLD  +%d EXP  +%s" % [g, xp, ItemDB.get_item(prize).name], 2.6)
+	Audio.play("level_up", 0.0)
+	if ups > 0:
+		hud.toast("LEVEL %d!" % Game.level)
+
+
 func on_player_hurt() -> void:
+	if not challenge.is_empty() and challenge.kind == "untouched" and not challenge.done and not challenge.failed:
+		challenge.got += 1
+		if challenge.got > challenge.n:
+			challenge.failed = true
+			hud.toast("CHALLENGE FAILED: TOO MANY HITS")
 	hud.queue_redraw()
 	hud.hurt_flash = 1.0
 
@@ -1801,8 +1989,13 @@ func _spawn_pickup(kind: String, v: int, p: Vector2, scatter: bool, id := "") ->
 func on_mob_killed(m: Node2D) -> void:
 	Game.kills += 1
 	Game.on_kill(m)
+	Game.chain_kill()
+	_challenge_kill(m)
 	var g: Dictionary = m.gdata
-	var gain := int(round(m.info.exp * g.exp * (1.0 + 0.04 * (Game.floor_num - 1))))
+	var cm := Game.chain_mult()
+	var gain := int(round(m.info.exp * g.exp * (1.0 + 0.04 * (Game.floor_num - 1)) * cm))
+	if Game.chain == 5:
+		tip("chain", "KILL CHAIN! KEEP KILLING WITHIN 5 SECONDS FOR MORE EXP AND GOLD")
 	float_text(m.global_position + Vector2(0, -30), "+%d EXP" % gain, Color("9fe0ff"))
 	var ups := Game.add_exp(gain)
 	if ups > 0:
@@ -1813,7 +2006,7 @@ func on_mob_killed(m: Node2D) -> void:
 	var mult := 1
 	if Game.special != "":
 		mult = Game.SPECIAL[Game.special].drops
-	spawn_gold(m.global_position, int(randi_range(gr[0], gr[1]) * g.exp * MobDB.power(Game.floor_num) ** 0.5) * mult)
+	spawn_gold(m.global_position, int(randi_range(gr[0], gr[1]) * g.exp * MobDB.power(Game.floor_num) ** 0.5 * cm) * mult)
 	var own: Array = theme.loot.get(m.type_id, [theme.loot.values()[0][0], 0.5])
 	if Game.special != "":
 		var myth_p: float = Game.SPECIAL[Game.special].myth * g.exp
@@ -1931,6 +2124,7 @@ func _ascend() -> void:
 
 
 func _descend() -> void:
+	_challenge_exit()
 	Audio.play("portal", 0.0)
 	_leaving = true
 	if Game.special != "":
@@ -1942,9 +2136,10 @@ func _descend() -> void:
 
 
 func _on_player_died() -> void:
-	hud.death_info = {"floor": Game.floor_num}
+	var lost_g := int(Game.gold * Game.GRAVE_GOLD) if Game.special == "" else 0
+	hud.death_info = {"floor": Game.floor_num, "gold": lost_g, "items": Game.floor_loot.size(), "special": Game.special != ""}
 	Audio.play("death", 0.0)
 	Audio.music("", 1.5)
-	Game.on_death()
+	Game.on_death(player.global_position)
 	await get_tree().create_timer(1.2).timeout
 	hud.dead = true

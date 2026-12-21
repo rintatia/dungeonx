@@ -169,13 +169,51 @@ func run(tree: SceneTree) -> void:
 	d.player.take_damage(9999, d.player.global_position + Vector2(5, 0))
 	await tree.create_timer(1.6).timeout
 	_check("death screen", d.hud.dead)
-	_check("nothing lost on death", int(Game.bag.get("ore_gold", 0)) == gold_before + 3)
+	_check("floor loot goes to the grave", int(Game.bag.get("ore_gold", 0)) == gold_before and int(Game.grave.get("items", {}).get("ore_gold", 0)) >= 3 and int(Game.grave.floor) == 4)
 	_check("older items kept", int(Game.bag.get("book_earth", 0)) == keep)
 	_check("respawn one floor up", Game.floor_num == 3 and Game.arrive_from == "below")
 
 	# shortcut bar
 	await tree.create_timer(1.2).timeout
 	var sl = tree.current_scene
+	# the grave gives it all back
+	var og := int(Game.bag.get("ore_gold", 0))
+	Game.grave.floor = Game.floor_num
+	Game.grave.x = sl.player.global_position.x + 40
+	Game.grave.y = sl.player.global_position.y
+	sl.player.state = "move"
+	sl._spawn_grave()
+	sl.player.global_position = sl.grave_node.position
+	sl._grave_check()
+	_check("grave returns the loot", int(Game.bag.get("ore_gold", 0)) >= og + 3 and Game.grave.is_empty())
+	# kill chain
+	Game.chain = 0
+	Game.chain_kill()
+	Game.chain_kill()
+	Game.chain_kill()
+	_check("kill chain raises rewards", Game.chain == 3 and is_equal_approx(Game.chain_mult(), 1.15))
+	Game.chain_hit()
+	_check("a hit halves the chain", Game.chain == 1)
+	Game.tick_buffs(Game.CHAIN_TIME + 0.1)
+	_check("chain runs out", Game.chain == 0)
+	# healing has a cooldown in the dungeon
+	Game.add_item("potion_small", 3)
+	Game.hp = 1
+	Game.heal_cd = 0.0
+	Game.use_item("potion_small")
+	_check("second potion must wait", Game.use_item("potion_small").begins_with("WAIT"))
+	Game.HEAL_CD = 0.0
+	Game.heal_cd = 0.0
+	# dodge roll makes you untouchable
+	sl.player.state = "move"
+	sl.player.invuln = 0.0
+	sl.player._dodge(Vector2.RIGHT)
+	var hp_d := Game.hp
+	sl.player.take_damage(5, sl.player.global_position)
+	_check("dodge roll dodges", Game.hp == hp_d and sl.player.dodge_cd > 0.0)
+	await tree.create_timer(0.5).timeout
+	sl.player.state = "move"
+	_check("a floor challenge is set", not sl.challenge.is_empty() or sl._boss_floor())
 	Game.add_item("potion_small", 1)
 	Game.set_shortcut(0, "potion_small")
 	_check("shortcut set", Game.shortcuts[0] == "potion_small")

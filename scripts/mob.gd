@@ -33,6 +33,13 @@ var engaged := false
 var spr: AnimatedSprite2D
 var last_good := Vector2.ZERO
 var slow_t := 0.0            # frost: half speed while > 0
+## Each family has one move with a warning first:
+##   slime hop (leaps onto you), orc charge (rushes in a line),
+##   vampire blink (vanishes, strikes from behind), plant spit (poison shot).
+var special_cd := 0.0
+var charge_v := Vector2.ZERO
+var charge_t := 0.0
+var _charge_hit := false
 var _scale := 1
 var _attack_frames := 8
 
@@ -97,6 +104,7 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 			UIArt.tiny(tag, txt, Vector2(x0 + 5, 0), tag_col, false))
 		add_child(tag)
 	timer = randf_range(0.2, 1.5)
+	special_cd = randf_range(1.5, 3.5)
 	_play("idle")
 
 
@@ -112,7 +120,19 @@ func _physics_process(delta: float) -> void:
 	if state == "dead":
 		return
 	cooldown -= delta
+	special_cd -= delta
 	match state:
+		"special":
+			velocity = Vector2.ZERO
+		"charge":
+			charge_t -= delta
+			velocity = charge_v
+			if not _charge_hit and player.is_alive() and global_position.distance_to(player.global_position) < 14.0 * _scale:
+				_charge_hit = true
+				player.take_damage(int(atk * 1.25), global_position)
+			if charge_t <= 0.0 or get_slide_collision_count() > 0:
+				state = "chase"
+				cooldown = 0.6
 		"hurt":
 			velocity = knock
 			knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
@@ -167,6 +187,9 @@ func _think(delta: float) -> void:
 			if slam_timer <= 0.0 and d < 90.0:
 				_start_slam()
 				return
+		if special_cd <= 0.0 and d > 34.0 and d < 130.0 and sees:
+			_start_special(to_p)
+			return
 		if d < ATTACK_DIST * _scale and cooldown <= 0.0:
 			state = "attack"
 			hit_done = false
@@ -206,6 +229,131 @@ func _start_slam() -> void:
 	if is_instance_valid(ring):
 		ring.queue_free()
 	state = "chase"
+
+
+func _special_wait() -> float:
+	match grade:
+		"elite":
+			return randf_range(3.0, 4.5)
+		"champion", "boss":
+			return randf_range(2.5, 3.5)
+	return randf_range(4.5, 7.0)
+
+
+func _flash(v: float) -> void:
+	(spr.material as ShaderMaterial).set_shader_parameter("flash", v)
+
+
+func _start_special(to_p: Vector2) -> void:
+	special_cd = _special_wait()
+	var fam := type_id.rstrip("0123456789")
+	match fam:
+		"slime":
+			_hop()
+		"orc":
+			_charge(to_p)
+		"vamp":
+			_blink()
+		"plant":
+			_spit()
+
+
+## Slime: squash, a ring where it will land, then it drops onto that spot.
+func _hop() -> void:
+	state = "special"
+	var target: Vector2 = player.global_position
+	_play("idle")
+	var ring: Node2D = level.telegraph(target, 20.0 * _scale, 0.7)
+	var t := create_tween()
+	t.tween_property(spr, "scale", Vector2(1.25, 0.75) * _scale, 0.3)
+	t.tween_property(spr, "scale", Vector2(0.8, 1.25) * _scale, 0.1)
+	t.tween_property(self, "global_position", target, 0.3).set_trans(Tween.TRANS_QUAD)
+	t.parallel().tween_property(spr, "position:y", -14.0, 0.15).set_ease(Tween.EASE_OUT)
+	t.tween_property(spr, "position:y", 0.0, 0.0)
+	t.tween_property(spr, "scale", Vector2(_scale, _scale), 0.08)
+	await t.finished
+	if state == "dead" or not is_instance_valid(self):
+		return
+	if is_instance_valid(ring):
+		ring.queue_free()
+	level.spawn_debris(global_position, Color("7ab070"))
+	if player.is_alive() and player.global_position.distance_to(global_position) < 22.0 * _scale:
+		player.take_damage(atk, global_position)
+	if not level.gen.is_floor_v(level.to_cell(global_position)):
+		global_position = last_good
+	state = "chase"
+
+
+## Orc: glows white while it braces, then rushes in a straight line.
+func _charge(to_p: Vector2) -> void:
+	state = "special"
+	_play("idle")
+	var dir := to_p.normalized()
+	var line: Node2D = level.telegraph(global_position + dir * 50.0, 10.0, 0.55)
+	for k in 3:
+		_flash(0.8)
+		await get_tree().create_timer(0.09).timeout
+		_flash(0.0)
+		await get_tree().create_timer(0.09).timeout
+		if state == "dead" or not is_instance_valid(self):
+			return
+	if is_instance_valid(line):
+		line.queue_free()
+	charge_v = dir * 210.0
+	charge_t = 0.45
+	_charge_hit = false
+	state = "charge"
+	facing = _dir_name(dir)
+	_play("run", true)
+
+
+## Vampire: fades out, comes back right behind you and strikes.
+func _blink() -> void:
+	state = "special"
+	var t := create_tween()
+	t.tween_property(self, "modulate:a", 0.0, 0.25)
+	await t.finished
+	if state == "dead" or not is_instance_valid(self):
+		return
+	var back: Vector2 = -Player_dir()
+	var spot: Vector2 = player.global_position + back * 22.0
+	if level.gen.is_floor_v(level.to_cell(spot)):
+		global_position = spot
+	await get_tree().create_timer(0.15).timeout
+	if state == "dead" or not is_instance_valid(self):
+		return
+	modulate.a = 1.0
+	var to_p: Vector2 = player.global_position - global_position
+	facing = _dir_name(to_p)
+	state = "attack"
+	hit_done = false
+	lunge = to_p.normalized() * 50.0
+	_play("attack", true)
+
+
+func Player_dir() -> Vector2:
+	var f: String = player.facing
+	return {"down": Vector2.DOWN, "up": Vector2.UP, "left": Vector2.LEFT, "right": Vector2.RIGHT}.get(f, Vector2.DOWN)
+
+
+## Plant: rears back and spits a slow poison ball.
+func _spit() -> void:
+	state = "special"
+	_play("attack", true)
+	_flash(0.5)
+	await get_tree().create_timer(0.35).timeout
+	if state == "dead" or not is_instance_valid(self):
+		return
+	_flash(0.0)
+	var b := Hazards.Spit.new()
+	b.level = level
+	b.dmg = atk
+	b.position = global_position + Vector2(0, -8)
+	b.dir = (player.global_position - b.position).normalized()
+	level.entities.add_child(b)
+	Audio.play("gas", 0.1)
+	state = "chase"
+	cooldown = 0.5
 
 
 static func _dir_name(v: Vector2) -> String:
@@ -266,3 +414,5 @@ func _on_anim_finished() -> void:
 		"attack":
 			state = "chase"
 			cooldown = randf_range(0.7, 1.1)
+		"special":
+			pass

@@ -42,11 +42,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	VIEW = get_viewport_rect().size
 	BAG_RECT = Rect2(VIEW.x - M - 22, 28, 22, 22)
-	GEAR_RECT = Rect2(BAG_RECT.position.x - 26, 28, 22, 22)
-	PAUSE_RECT = Rect2(GEAR_RECT.position.x - 26, 28, 22, 22)
+	GEAR_RECT = Rect2()           # settings now live in the pause screen
+	PAUSE_RECT = Rect2(BAG_RECT.position.x - 26, 28, 22, 22)
 	HERO_RECT = Rect2(PAUSE_RECT.position.x - 26, 28, 22, 22)
 	BOOK_RECT = Rect2(HERO_RECT.position.x - 26, 28, 22, 22)
-	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), GEAR_RECT.grow(3), PAUSE_RECT.grow(3), HERO_RECT.grow(3), BOOK_RECT.grow(3)]
+	TouchControls.blocked = [quickbar_rect().grow(5), BAG_RECT.grow(3), PAUSE_RECT.grow(3), HERO_RECT.grow(3), BOOK_RECT.grow(3)]
 	_blink += delta
 	toast_time = maxf(0.0, toast_time - delta)
 	for i in 5:
@@ -107,7 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
-	if GEAR_RECT.grow(3).has_point(event.position):
+	if GEAR_RECT.size.x > 0 and GEAR_RECT.grow(3).has_point(event.position):
 		settings_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
@@ -205,7 +205,7 @@ func _draw() -> void:
 	PixelFont.draw(self, ft, Vector2(VIEW.x - M - PixelFont.width(ft, 1), M + 2), 1, fc)
 	UIArt.tiny(self, th, Vector2(VIEW.x - M - UIArt.tiny_width(th), M + 13), Color("8f97b5"))
 	# bag and settings buttons
-	for b in [[BAG_RECT, _bag_icon, "BAG"], [GEAR_RECT, UIArt.icon("gear"), "MENU"], [PAUSE_RECT, UIArt.icon("pause"), "PAUSE"], [HERO_RECT, UIArt.icon("hero"), "HERO"], [BOOK_RECT, ItemDB.icon("book_fire"), "BOOK"]]:
+	for b in [[BAG_RECT, _bag_icon, "BAG"], [PAUSE_RECT, UIArt.icon("pause"), "MENU"], [HERO_RECT, UIArt.icon("hero"), "HERO"], [BOOK_RECT, ItemDB.icon("book_fire"), "BOOK"]]:
 		var r: Rect2 = b[0]
 		UIArt.plate(self, r)
 		draw_texture(b[1], r.position + Vector2(3, 3))
@@ -226,9 +226,31 @@ func _draw() -> void:
 			draw_texture(ItemDB.icon(id), r.position + Vector2(2, 2), Color.WHITE if n > 0 else Color(1, 1, 1, 0.3))
 			var t := str(n)
 			UIArt.tiny(self, t, r.end - Vector2(UIArt.tiny_width(t) + 1, 6), Color.WHITE if n > 0 else Color("8a90ae"))
+			var heals: bool = ItemDB.get_item(id).has("heal") or ItemDB.get_item(id).has("meal")
+			if heals and Game.heal_cd > 0.0 and Game.floor_num > 0:
+				var k := Game.heal_cd / Game.HEAL_CD
+				draw_rect(Rect2(r.position.x + 1, r.position.y + 1 + (r.size.y - 2) * (1.0 - k), r.size.x - 2, (r.size.y - 2) * k), Color(0.02, 0.01, 0.05, 0.7))
+				UIArt.tiny_centered(self, "%.1f" % Game.heal_cd, r.get_center().x, r.position.y + 7, Color("ffd55a"))
 		else:
 			UIArt.tiny_centered(self, "+", r.get_center().x, r.position.y + 7, Color(1, 1, 1, 0.14), false)
 		UIArt.tiny(self, str(i + 1), r.position + Vector2(2, 2), Color(0.75, 0.78, 0.9, 0.7))
+
+	# kill chain, top centre
+	if Game.chain >= 2:
+		var cy := 30.0 if (boss and boss.is_alive()) else 8.0
+		var ct := "x%d CHAIN" % Game.chain
+		var hot := Color("ffd55a") if Game.chain < 10 else Color("ff8a4a")
+		var pop := 1 if Game.chain >= 10 else 1
+		PixelFont.draw_centered(self, ct, VIEW.x / 2, cy, pop, hot)
+		UIArt.tiny_centered(self, "+%d%% EXP AND GOLD" % int(round((Game.chain_mult() - 1.0) * 100)), VIEW.x / 2, cy + 11, Color("c9b0ff"))
+		var bw := 60.0
+		_bar(Rect2(VIEW.x / 2 - bw / 2, cy + 19, bw, 2), Game.chain_t / Game.CHAIN_TIME, hot)
+	# floor challenge, right side under the buttons
+	if level and level.has_method("challenge_line"):
+		var cl: String = level.challenge_line()
+		if cl != "":
+			var col := Color("8fe08a") if cl.ends_with("CLEAR!") else (Color("ff8a96") if cl.ends_with("FAILED") else Color("ffd55a"))
+			UIArt.tiny(self, cl, Vector2(VIEW.x - M - UIArt.tiny_width(cl), 62), col)
 
 	# boss bar
 	if boss and boss.is_alive():
@@ -263,7 +285,12 @@ func _draw() -> void:
 		PixelFont.draw_title(self, "You Died", VIEW.x / 2, 50, 48, Color("e8475a"), Color("2a0810"), Color(0, 0, 0, 0.6))
 		var info := "YOU FELL ON FLOOR %d" % death_info.get("floor", 0)
 		PixelFont.draw_centered(self, info, VIEW.x / 2, 118, 1, Color("c9d1e8"))
-		PixelFont.draw_centered(self, "YOUR ITEMS, GOLD AND LEVEL ARE SAFE", VIEW.x / 2, 132, 1, Color("8f97b5"))
+		var lost := "YOUR LEVEL, SKILLS AND OLDER ITEMS ARE SAFE"
+		if death_info.get("special", false):
+			lost = "THE LOOT FROM THIS DUNGEON IS LOST"
+		elif int(death_info.get("gold", 0)) > 0 or int(death_info.get("items", 0)) > 0:
+			lost = "THIS FLOOR'S LOOT AND %d GOLD WAIT AT YOUR GRAVE" % int(death_info.get("gold", 0))
+		PixelFont.draw_centered(self, lost, VIEW.x / 2, 132, 1, Color("c9b0ff"))
 		PixelFont.draw_centered(self, ("RISE AGAIN ON FLOOR %d" % Game.floor_num) if Game.floor_num > 0 else "WAKE UP AT HOME", VIEW.x / 2, 150, 1, Color("ffd55a"))
 		if fmod(_blink, 1.0) < 0.65:
 			PixelFont.draw_centered(self, "TAP OR PRESS ENTER" if TouchControls.wanted() else "PRESS ENTER", VIEW.x / 2, 172, 1, Color.WHITE)
