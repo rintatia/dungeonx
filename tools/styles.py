@@ -90,6 +90,22 @@ def void_tile(spec, rnd):
     elif kind == "abyss":
         for _ in range(5):
             px[rnd.randrange(16), rnd.randrange(16)] = mix(spec["void"], (90, 80, 120), 0.35) + (255,)
+    elif kind == "rocktop":
+        # the top of a solid rock mass: lumpy stone, lighter than the floor's shadow
+        top = spec["top"]
+        for y in range(T):
+            for x in range(T):
+                px[x, y] = top + (255,)
+        for _ in range(7):
+            cx, cy, r = rnd.randrange(16), rnd.randrange(16), rnd.randrange(2, 5)
+            for y in range(cy - r, cy + r + 1):
+                for x in range(cx - r, cx + r + 1):
+                    d = (x - cx) ** 2 + (y - cy) ** 2
+                    if d <= r * r:
+                        k = 0.18 if d < (r - 1) ** 2 else -0.25
+                        px[x % 16, y % 16] = mix(top, (255, 255, 255) if k > 0 else (0, 0, 0), abs(k)) + (255,)
+        for _ in range(4):
+            px[rnd.randrange(16), rnd.randrange(16)] = mix(top, (0, 0, 0), 0.4) + (255,)
     else:
         for _ in range(3):
             px[rnd.randrange(16), rnd.randrange(16)] = mix(spec["void"], (0, 0, 0), 0.3) + (255,)
@@ -219,9 +235,26 @@ def make_atlas(spec, faces3, floors10, seed):
     return atlas
 
 
+def tint(img, dark, light):
+    """Recolours by brightness onto a dark..light ramp (keeps the shading)."""
+    out = img.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            l = (0.3 * r + 0.59 * g + 0.11 * b) / 255.0
+            px[x, y] = mix(dark, light, min(1.0, l * 1.15)) + (a,)
+    return out
+
+
 def build_styles(raw, out_dir, find):
     """Writes atlas_<style>.png for every style but the classic dungeon one."""
     made = {}
+    # rock styles stand as real walls: the dungeon's stone faces, tinted per style
+    dun = Image.open(os.path.join(out_dir, "dungeon_atlas.png")).convert("RGBA")
+    stone = [dun.crop((c * T, T, c * T + T, 2 * T)) for c in (0, 4, 8)]
     temple = Image.open(find(raw, "Walls_floor.png")).convert("RGBA")   # ruined temple (capital W)
     manor = Image.open(os.path.join(raw, "main-characters-home-free-top-down-pixel-art-asset", "PNG", "walls_floor.png")).convert("RGBA")
     rock = Image.open(find(raw, "Ground_rocks.png")).convert("RGBA")
@@ -235,21 +268,21 @@ def build_styles(raw, out_dir, find):
         "manor": ({"void": (30, 26, 34), "rim": (226, 214, 180), "rim_hi": (246, 238, 214), "rim_dark": (52, 44, 50)},
                   [tile(manor, 0, 6), tile(manor, 1, 6), tile(manor, 1, 7)],
                   [tile(manor, 7, 4), tile(manor, 8, 4), tile(manor, 7, 5), tile(manor, 8, 5)], (96, 74, 50), (186, 160, 120)),
-        "rock": ({"void": (14, 12, 20), "void_kind": "abyss", "cliff": True, "rim": (70, 72, 80), "rim_dark": (22, 20, 28)},
-                 [tile(rock, 0, 21), tile(rock, 0, 22), tile(rock, 0, 23)],
+        "rock": ({"top": (58, 56, 64), "void": (14, 12, 20), "void_kind": "rocktop", "rim": (70, 72, 80), "rim_dark": (22, 20, 28)},
+                 [tint(f, (26, 26, 34), (150, 148, 160)) for f in stone],
                  [tile(rock, 2, 9), tile(rock, 25, 22), tile(rock, 24, 22), tile(rock, 23, 22)], (110, 106, 92), (186, 180, 158)),
-        "flesh": ({"void": (34, 12, 18), "void_kind": "abyss", "cliff": True, "rim": (120, 52, 48), "rim_dark": (40, 12, 16)},
-                  [tile(flesh, 10, 16), tile(flesh, 10, 17), tile(flesh, 10, 18)],
+        "flesh": ({"top": (86, 40, 40), "void": (34, 12, 18), "void_kind": "rocktop", "rim": (120, 52, 48), "rim_dark": (40, 12, 16)},
+                  [tint(f, (50, 16, 22), (200, 110, 100)) for f in stone],
                   [tile(flesh, 3, 2)] * 4, (150, 96, 78), (232, 186, 150)),
         "forest": ({"void": (18, 30, 22), "void_kind": "canopy", "leaves": [(24, 42, 28), (32, 56, 34), (44, 72, 40)],
                     "rim": (46, 80, 44), "rim_hi": (70, 112, 58), "rim_dark": (16, 26, 18), "jagged": True},
                    None, [tile(grass, 3, 20)] * 4, (40, 84, 50), (120, 178, 96)),
         # variants: same walls or cliffs, a different ground and void
-        "snow": ({"void": (10, 14, 26), "void_kind": "abyss", "cliff": True, "rim": (200, 214, 230), "rim_dark": (30, 36, 52)},
-                 [tile(rock, 0, 21), tile(rock, 0, 22), tile(rock, 0, 23)],
+        "snow": ({"top": (150, 164, 186), "void": (10, 14, 26), "void_kind": "rocktop", "rim": (200, 214, 230), "rim_dark": (30, 36, 52)},
+                 [tint(f, (36, 50, 74), (206, 222, 240)) for f in stone],
                  [tile(grass, 10, 14)] * 4, (170, 182, 200), (255, 255, 255)),
-        "ash": ({"void": (20, 10, 8), "void_kind": "abyss", "cliff": True, "rim": (96, 70, 56), "rim_dark": (26, 14, 10)},
-                [tile(rock, 0, 21), tile(rock, 0, 22), tile(rock, 0, 23)],
+        "ash": ({"top": (70, 52, 44), "void": (20, 10, 8), "void_kind": "rocktop", "rim": (96, 70, 56), "rim_dark": (26, 14, 10)},
+                [tint(f, (34, 20, 16), (168, 110, 80)) for f in stone],
                 [tile(grass, 10, 2)] * 4, (88, 58, 40), (200, 150, 100)),
         "swamp": ({"void": (16, 24, 18), "void_kind": "canopy", "leaves": [(30, 40, 26), (40, 52, 30), (54, 66, 34)],
                    "rim": (60, 70, 40), "rim_hi": (84, 96, 52), "rim_dark": (14, 20, 14), "jagged": True},
@@ -271,7 +304,8 @@ def build_styles(raw, out_dir, find):
 # ------------------------------------------------------------- liquids
 
 LIQUIDS = {
-    "water": ((34, 70, 96), (52, 104, 132), (120, 180, 200)),
+    # shade under the bank, base, glint: water matches the fishing pools
+    "water": ((31, 64, 116), (43, 90, 150), (140, 204, 255)),
     "lava": ((150, 40, 20), (226, 96, 30), (255, 210, 90)),
     "blood": ((70, 8, 18), (120, 20, 32), (200, 70, 80)),
     "void": ((12, 8, 22), (34, 20, 60), (150, 110, 230)),
@@ -280,47 +314,48 @@ LIQUIDS = {
 }
 
 
-def build_liquids(out_dir):
+def build_liquids(out_dir, bridges_png=None):
     """liquids.png: one row per liquid, 4 frames open + 4 frames bank (floor
-    above). Row after the liquids: bridge planks (h, v)."""
+    above). Still water like the fishing pools: flat colour, drifting glints,
+    a stone lip and shade under the bank. Row after the liquids: bridge tiles
+    h-top, h-bottom, v-left, v-right (wooden bridge from the CraftPix pack)."""
     names = list(LIQUIDS)
     img = Image.new("RGBA", (8 * T, (len(names) + 1) * T), (0, 0, 0, 0))
     for r, name in enumerate(names):
         deep, mid, hi = LIQUIDS[name]
-        rnd = random.Random(r)
         for f in range(4):
             for bank in (0, 1):
                 t = Image.new("RGBA", (T, T), mid + (255,))
                 px = t.load()
-                for y in range(T):
-                    for x in range(T):
-                        if (x + y * 3 + f * 4) % 11 < 3:
-                            px[x, y] = deep + (255,)
+                rnd = random.Random(r * 7 + 3)
                 for k in range(3):
-                    x = (rnd.randrange(16) + f * 3) % 16
-                    y = (k * 5 + f) % 16
-                    for d in range(3):
-                        px[(x + d) % 16, y] = hi + (255,)
+                    y = 2 + k * 5 + rnd.randrange(2)
+                    x0 = (rnd.randrange(16) + f * (1 + k)) % 16
+                    w = 3 + (k % 2) * 2
+                    for d in range(w):
+                        px[(x0 + d) % 16, y] = mix(mid, hi, 0.6) + (255,)
                 if bank:
-                    for y in range(4):
-                        for x in range(T):
-                            px[x, y] = mix(deep, (0, 0, 0), 0.45 - y * 0.1) + (255,)
+                    lip, lip_hi, line = (110, 120, 148), (154, 163, 189), (29, 28, 43)
                     for x in range(T):
-                        px[x, 4] = hi + (255,) if (x + f) % 4 else mid + (255,)
+                        px[x, 0] = lip_hi + (255,)
+                        px[x, 1] = lip + (255,)
+                        px[x, 2] = line + (255,)
+                        for y in range(3, 7):
+                            px[x, y] = deep + (255,)
                 img.paste(t, ((f + 4 * bank) * T, r * T))
-    # bridges: planks across (h) and along (v)
-    wood, dark, rail = (138, 98, 60), (82, 56, 34), (60, 40, 26)
-    for k, horiz in enumerate((True, False)):
-        t = Image.new("RGBA", (T, T), (0, 0, 0, 0))
-        px = t.load()
-        for y in range(T):
-            for x in range(T):
-                a, b = (x, y) if horiz else (y, x)
-                if 2 <= b <= 13:
-                    px[x, y] = (dark if a % 4 == 3 else mix(wood, (255, 230, 180), 0.12 if a % 4 == 0 else 0)) + (255,)
-                if b in (1, 14):
-                    px[x, y] = rail + (255,)
-        img.paste(t, (k * T, len(names) * T))
+    row = len(names) * T
+    if bridges_png and os.path.exists(bridges_png):
+        src = Image.open(bridges_png).convert("RGBA")
+        cut = src.crop((268, 350, 420, 395))
+        seg = Image.new("RGBA", (T, 32), (0, 0, 0, 0))
+        seg.paste(cut.crop((65, 8, 81, 18)), (0, 0))      # top rail
+        seg.paste(cut.crop((65, 18, 81, 30)), (0, 10))    # planks
+        seg.paste(cut.crop((65, 30, 81, 40)), (0, 22))    # bottom rail
+        img.paste(seg.crop((0, 0, T, T)), (0, row))
+        img.paste(seg.crop((0, T, T, 2 * T)), (T, row))
+        vert = seg.rotate(90, expand=True)              # 32 x 16
+        img.paste(vert.crop((0, 0, T, T)), (2 * T, row))
+        img.paste(vert.crop((T, 0, 2 * T, T)), (3 * T, row))
     img.save(os.path.join(out_dir, "liquids.png"))
     return names
 

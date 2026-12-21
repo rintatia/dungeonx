@@ -68,15 +68,6 @@ func generate(floor_num: int, seed_value: int, layout_id := "rooms", pools := fa
 
 # ---------------------------------------------------------------- layouts
 
-## The home base: a fixed house. Hall in the middle (start), the dungeon circle
-## room above it (exit), bedroom on the left, kitchen and forge on the right.
-const HOME_HALL := Rect2i(15, 13, 14, 10)
-const HOME_PORTAL := Rect2i(17, 2, 10, 7)
-const HOME_BED := Rect2i(4, 13, 8, 8)
-const HOME_KITCHEN := Rect2i(32, 8, 9, 8)
-const HOME_FORGE := Rect2i(32, 19, 9, 8)
-
-
 ## The town: one big clearing ringed by forest. Buildings are props on top.
 ## paths = cells painted as dirt road.
 var paths := {}
@@ -106,9 +97,19 @@ func _gen_town() -> void:
 	_compute_dist(center(start_room))
 
 
+## The home base: one house. Top row: bedroom, dungeon circle room (exit),
+## kitchen, with doors between them. Bottom row: the hall (start, front door
+## to town) and the forge. Interior walls are 3 tiles thick so faces draw.
+const HOME_BED := Rect2i(2, 4, 10, 9)
+const HOME_PORTAL := Rect2i(15, 4, 10, 9)
+const HOME_KITCHEN := Rect2i(28, 4, 10, 9)
+const HOME_HALL := Rect2i(2, 16, 23, 10)
+const HOME_FORGE := Rect2i(28, 16, 10, 10)
+
+
 func _gen_home() -> void:
-	w = 44
-	h = 30
+	w = 40
+	h = 29
 	grid.resize(w * h)
 	grid.fill(WALL)
 	rooms.clear()
@@ -117,10 +118,9 @@ func _gen_home() -> void:
 	for r in [HOME_HALL, HOME_PORTAL, HOME_BED, HOME_KITCHEN, HOME_FORGE]:
 		rooms.append(r)
 		_carve_rect(r)
-	_carve_rect(Rect2i(21, 9, 2, 4))
-	_carve_rect(Rect2i(12, 17, 3, 2))
-	_carve_rect(Rect2i(29, 13, 3, 2))
-	_carve_rect(Rect2i(29, 20, 3, 2))
+	for d in [Rect2i(6, 13, 2, 3), Rect2i(19, 13, 2, 3), Rect2i(32, 13, 2, 3),    # down into hall / forge
+			Rect2i(12, 8, 3, 2), Rect2i(25, 8, 3, 2), Rect2i(25, 20, 3, 2)]:          # side doors
+		_carve_rect(d)
 	start_room = HOME_HALL
 	exit_room = HOME_PORTAL
 	_compute_dist(center(start_room))

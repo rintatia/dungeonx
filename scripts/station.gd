@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 		_t += delta
 		_spr.frame = int(_t * 7.0) % _frames
 	var p = level.player if level else null
-	var near: bool = p != null and is_instance_valid(p) and p.global_position.distance_to(global_position) < REACH
+	var near: bool = p != null and is_instance_valid(p) and p.state != "rest" and p.global_position.distance_to(global_position) < REACH
 	if near != _near:
 		_near = near
 		_tag.queue_redraw()

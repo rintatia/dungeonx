@@ -81,8 +81,19 @@ func _draw() -> void:
 	var pulse := 1.0 + 0.04 * sin(_t * 4.0)
 	var r := 26.0 * pulse
 	UIArt.round_button(self, Vector2(cx, cy + 6), r, Color("d8a03c"), false, 1.0)
-	var tex := UIArt.icon("play")
-	draw_texture_rect(tex, Rect2(Vector2(cx - 15, cy - 9).round(), Vector2(32, 32)), false)
+	# play triangle, centred on its centroid so it sits optically in the middle
+	var bc := Vector2(cx, cy + 6)
+	var tw := r * 0.62
+	var th := r * 0.72
+	var tri := PackedVector2Array([bc + Vector2(-tw / 3.0, -th), bc + Vector2(-tw / 3.0, th), bc + Vector2(tw * 2.0 / 3.0, 0)])
+	var sh := PackedVector2Array()
+	for q in tri:
+		sh.append((q + Vector2(1, 2)).round())
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.45))
+	var tr := PackedVector2Array()
+	for q in tri:
+		tr.append(q.round())
+	draw_colored_polygon(tr, Color("f4ecd8"))
 	play_rect = Rect2(cx - r, cy + 6 - r, r * 2, r * 2)
 	PixelFont.draw_centered(self, "PLAY", cx, cy + 40, 1, Color.WHITE)
 	var can_home := Game.floor_num > 0 and Game.special == ""

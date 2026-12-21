@@ -61,6 +61,66 @@ func setup(hero: String, lvl: Node) -> void:
 	_play("idle")
 
 
+# ---------------------------------------------------------------- rest (bed, chair)
+
+var rest_mode := ""           # "sleep" or "sit" while state == "rest"
+var _rest_back := Vector2.ZERO
+var _rest_overlay: Node2D
+var _z_t := 0.0
+
+
+## Lie in bed or sit on a chair. seat: where the hero goes; overlay: the
+## blanket or chair front drawn over the hero (may be null). Any move,
+## attack or OPEN gets up again.
+func rest(mode: String, seat: Vector2, face: String, overlay: Node2D) -> void:
+	if state != "move":
+		return
+	_rest_back = global_position
+	state = "rest"
+	rest_mode = mode
+	velocity = Vector2.ZERO
+	global_position = seat
+	facing = face
+	z_index = 1                 # over the bed or chair it is in
+	if mode == "sit":
+		spr.position.y = 3        # lower, as if seated
+	_play("idle", true)
+	if mode == "sleep":
+		spr.pause()
+		spr.frame = 0
+	_z_t = 0.6
+	if overlay:
+		_rest_overlay = overlay
+		level.entities.add_child(overlay)
+
+
+func stand_up() -> void:
+	if state != "rest":
+		return
+	state = "move"
+	rest_mode = ""
+	z_index = 0
+	spr.position.y = 0
+	global_position = _rest_back
+	if _rest_overlay and is_instance_valid(_rest_overlay):
+		_rest_overlay.queue_free()
+	_rest_overlay = null
+	_play("idle", true)
+
+
+func _rest_tick(delta: float) -> void:
+	velocity = Vector2.ZERO
+	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if dir.length() > 0.3 or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("interact"):
+		stand_up()
+		return
+	if rest_mode == "sleep":
+		_z_t -= delta
+		if _z_t <= 0.0:
+			_z_t = 1.1
+			level.float_text(global_position + Vector2(8, -28), "z" if randf() < 0.5 else "Z", Color("c9d8ff"))
+
+
 func is_alive() -> bool:
 	return state != "dead"
 
@@ -87,6 +147,9 @@ func _physics_process(delta: float) -> void:
 	if state != "dead":
 		spr.modulate.a = 0.35 if (invuln > 0.0 and fmod(invuln, 0.14) < 0.07) else 1.0
 
+	if state == "rest":
+		_rest_tick(delta)
+		return
 	if dash_t > 0.0 and state != "dead":
 		dash_t -= delta
 		invuln = maxf(invuln, 0.1)

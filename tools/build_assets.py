@@ -128,7 +128,7 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import styles
     styles.build_styles(raw, os.path.join(ASSETS, "tiles"), find)
-    styles.build_liquids(os.path.join(ASSETS, "tiles"))
+    styles.build_liquids(os.path.join(ASSETS, "tiles"), os.path.join(raw, "free-bridges-top-down-pixel-art-asset-pack", "PNG_n_Tiled", "Bridges.png"))
     styles.build_terrain(raw, os.path.join(ASSETS, "tiles"), find)
     # raised platform (dais): 3x3 top 9-slice, a brick face row, and a stair tile
     dais = Image.new("RGBA", (4 * T, 4 * T), (0, 0, 0, 0))
@@ -143,6 +143,21 @@ def main():
     fire = Image.open(find(raw, "fire_animation.png")).convert("RGBA")
     strip_frames(fire, 39, 71, 48, 6, os.path.join(ASSETS, "sprites", "torch.png"))
     strip_frames(fire, 80, 128, 48, 6, os.path.join(ASSETS, "sprites", "brazier.png"))
+    # standing torch for rooms without a wall to hang one on: the torch on an iron pole
+    from PIL import ImageDraw
+    wall_t = Image.open(os.path.join(ASSETS, "sprites", "torch.png")).convert("RGBA")
+    stand = Image.new("RGBA", (32 * 6, 64), (0, 0, 0, 0))
+    for i in range(6):
+        fr = Image.new("RGBA", (32, 64), (0, 0, 0, 0))
+        d = ImageDraw.Draw(fr)
+        d.rectangle((15, 33, 16, 58), fill=(58, 54, 66))
+        d.line((15, 33, 15, 58), fill=(90, 86, 100))
+        d.line((11, 62, 15, 57), fill=(40, 36, 46), width=2)
+        d.line((20, 62, 16, 57), fill=(40, 36, 46), width=2)
+        d.rectangle((14, 56, 17, 58), fill=(70, 66, 80))
+        fr.alpha_composite(wall_t.crop((i * 32, 0, i * 32 + 32, 36)), (0, 0))
+        stand.paste(fr, (i * 32, 0))
+    stand.save(os.path.join(ASSETS, "sprites", "torch_stand.png"))
 
     trap = Image.open(find(raw, "trap_animation.png")).convert("RGBA")
     spikes = Image.new("RGBA", (T * 5, T * 2), (0, 0, 0, 0))

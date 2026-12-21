@@ -567,7 +567,7 @@ func run(tree: SceneTree) -> void:
 	Game.add_item("ore_iron", 2)
 	Game.gold += 10
 	_check("refine to +1 (sure at low levels)", CraftDB.refine().begins_with("SUCCESS") and Game.weapon.plus == 1 and Game.attack == atk0 + 3)
-	Game.add_item("core_fire", 2)
+	Game.bag["core_fire"] = 2
 	_check("fire element forging", CraftDB.infuse("fire").begins_with("YOUR SWORD") and Game.weapon.element == "fire" and not Game.has_item("core_fire"))
 	_check("cannot forge a worse sword", CraftDB.forge(1) != "" and Game.weapon.tier == 1)
 	# save keeps sword and meal

@@ -5,7 +5,7 @@ extends Node2D
 const T := 16
 const ATLAS := "res://assets/tiles/dungeon_atlas.png"
 const LIQUIDS := ["water", "lava", "blood", "void", "ice", "slime"]   # rows of liquids.png
-const CLIFF_STYLES := ["rock", "flesh", "snow", "ash"]
+const CLIFF_STYLES := []      # rock styles now stand as real walls too
 const OPEN_STYLES := ["forest", "swamp"]       # no stone walls: no torches or shields
 const FACE_ROW := 1
 const VOID_ROW := 2
@@ -136,6 +136,9 @@ func _ready() -> void:
 	add_child(entities)
 	_paint_tiles()
 	_paint_terrain()
+	var shore := Node2D.new()
+	shore.draw.connect(_draw_shore.bind(shore))
+	floor_decor.add_child(shore)
 
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -270,6 +273,16 @@ func _ready() -> void:
 				craft_ui.show_station.call_deferred(st)
 		if "--floors" in hd:
 			floor_ui.show_floors.call_deferred()
+		for rk in ["sleep", "sit"]:
+			if ("--" + rk) in hd:
+				var want := "bed" if rk == "sleep" else "sit"
+				get_tree().create_timer(0.8).timeout.connect(func():
+					for st in get_tree().get_nodes_in_group("station"):
+						if st.kind == want:
+							player.global_position = st.global_position + Vector2(0, 8)
+							player.camera.reset_smoothing()
+							use_station(want, st)
+							break)
 	else:
 		hud.announce("FLOOR %d" % Game.floor_num, theme.name + ("   TIER %d" % MobDB.tier(Game.floor_num) if MobDB.tier(Game.floor_num) > 1 else ""))
 	var dev := OS.get_cmdline_user_args()
@@ -347,8 +360,8 @@ func _make_tileset() -> TileSet:
 					td.add_collision_polygon(0)
 					td.set_collision_polygon_points(0, 0, square)
 		if sid == 2:
-			ls.create_tile(Vector2i(0, LIQUIDS.size()))
-			ls.create_tile(Vector2i(1, LIQUIDS.size()))
+			for bc in 4:
+				ls.create_tile(Vector2i(bc, LIQUIDS.size()))
 	# second ground (mud, moss, paths, ice...): 16 corner-blend tiles
 	var tsrc := TileSetAtlasSource.new()
 	tsrc.texture = load("res://assets/tiles/terrain_%s.png" % style)
@@ -372,7 +385,14 @@ func _paint_tiles() -> void:
 			var lrow := maxi(0, LIQUIDS.find(theme.get("liquid", "water")))
 			if gen.bridges.has(c):
 				liquid_layer.set_cell(c, 2, Vector2i(4 if gen.is_floor(x, y - 1) and not gen.bridges.has(Vector2i(x, y - 1)) else 0, lrow))
-				bridge_layer.set_cell(c, 2, Vector2i(0 if gen.bridges[c] == "h" else 1, LIQUIDS.size()))
+				# a 2-wide wooden bridge: top/bottom (h) or left/right (v) half
+				var bd: String = gen.bridges[c]
+				var half := 0
+				if bd == "h":
+					half = 1 if gen.bridges.get(Vector2i(x, y - 1), "") == "h" else 0
+				else:
+					half = 3 if gen.bridges.get(Vector2i(x - 1, y), "") == "v" else 2
+				bridge_layer.set_cell(c, 2, Vector2i(half, LIQUIDS.size()))
 				continue
 			if gen.is_floor(x, y):
 				continue
@@ -384,6 +404,29 @@ func _paint_tiles() -> void:
 
 ## Patches of a second ground from value noise, plus a worn path along the
 ## shortest way from the entry to the exit. Corner-based autotile.
+## Stone lips where water meets floor on the left, right and bottom (the top
+## edge is in the bank tiles), so lakes read like the fishing pools.
+func _draw_shore(n: Node2D) -> void:
+	var line := Color("1d1c2b")
+	var lip := Color("6e7894")
+	var lip_hi := Color("9aa3bd")
+	var solid := func(x: int, y: int) -> bool: return gen.is_floor(x, y) and not gen.bridges.has(Vector2i(x, y))
+	for y in gen.h:
+		for x in gen.w:
+			if not gen.is_liquid(x, y) or gen.bridges.has(Vector2i(x, y)):
+				continue
+			var p := Vector2(x * T, y * T)
+			if solid.call(x - 1, y):
+				n.draw_rect(Rect2(p, Vector2(1, T)), lip)
+				n.draw_rect(Rect2(p + Vector2(1, 0), Vector2(1, T)), line)
+			if solid.call(x + 1, y):
+				n.draw_rect(Rect2(p + Vector2(T - 1, 0), Vector2(1, T)), lip)
+				n.draw_rect(Rect2(p + Vector2(T - 2, 0), Vector2(1, T)), line)
+			if solid.call(x, y + 1):
+				n.draw_rect(Rect2(p + Vector2(0, T - 2), Vector2(T, 1)), line)
+				n.draw_rect(Rect2(p + Vector2(0, T - 1), Vector2(T, 1)), lip_hi)
+
+
 func _paint_terrain() -> void:
 	var W := gen.w + 1
 	var H := gen.h + 1
@@ -491,13 +534,12 @@ func has_los(a: Vector2, b: Vector2) -> bool:
 # ---------------------------------------------------------------- placement
 
 func _spawn_player() -> void:
-	var ec := DungeonGen.center(gen.exit_room)
-	exit_pos = Vector2(ec.x * T + T, ec.y * T + T)
-	entry_pos = cell_center(DungeonGen.center(gen.start_room)) + Vector2(0, 4)
+	exit_pos = _room_middle(gen.exit_room)
+	entry_pos = _room_middle(gen.start_room)
 	player = PlayerScript.new()
 	player.setup(Game.hero, self)
 	if home and Game.arrive_from == "town":
-		player.position = Vector2(360, 350)
+		player.position = Vector2(216, 392)
 		_entry_armed = false
 	elif Game.arrive_from == "below":
 		player.position = exit_pos + Vector2(0, 2)
@@ -512,9 +554,20 @@ func _spawn_player() -> void:
 	player.camera.limit_bottom = gen.h * T
 	player.camera.reset_smoothing()
 	player.died.connect(_on_player_died)
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			used[DungeonGen.center(gen.start_room) + Vector2i(dx, dy)] = true
+	var ec := to_cell(entry_pos)
+	for dy in range(-2, 2):
+		for dx in range(-2, 2):
+			used[ec + Vector2i(dx, dy)] = true
+
+
+## The exact middle of a room in pixels, so magic circles sit dead centre.
+## Falls back to the middle of its centre cell when that spot is not open floor.
+func _room_middle(r: Rect2i) -> Vector2:
+	var p := (Vector2(r.position) + Vector2(r.size) / 2.0) * T
+	for d in [Vector2(-10, -10), Vector2(10, -10), Vector2(-10, 10), Vector2(10, 10)]:
+		if not gen.is_floor_v(to_cell(p + d)):
+			return cell_center(DungeonGen.center(r))
+	return p
 
 
 func _place_exit() -> void:
@@ -528,9 +581,9 @@ func _place_exit() -> void:
 	exit_circle.setup(theme.circle, locked, true)
 	exit_circle.position = exit_pos
 	floor_decor.add_child(exit_circle)
-	for dy in range(-1, 3):
-		for dx in range(-1, 3):
-			used[c + Vector2i(dx, dy)] = true
+	for cy in range(to_cell(exit_pos).y - 2, to_cell(exit_pos).y + 2):
+		for cx in range(to_cell(exit_pos).x - 2, to_cell(exit_pos).x + 2):
+			used[Vector2i(cx, cy)] = true
 	if home:
 		entry_pos = Vector2(-9999, -9999)
 		return
@@ -726,15 +779,30 @@ func _place_floor_detail() -> void:
 
 
 func _place_wall_decor() -> void:
-	if cliff or style in OPEN_STYLES:
-		return
+	var walls := not (cliff or style in OPEN_STYLES or town)
 	for r in gen.rooms:
 		var y := r.position.y - 1          # bottom face row of the north wall
-		var x := r.position.x + rng.randi_range(1, 2)
-		while x < r.end.x - 1:
-			if _is_face_bottom(x, y):
-				_add_torch(x, y)
-			x += rng.randi_range(3, 5)
+		var lit := 0
+		if walls:
+			# torches in pairs, mirrored about the room's middle
+			var mid := r.position.x + r.size.x / 2.0
+			for off in [1.5, 4.5, 7.5]:
+				if mid - off < r.position.x + 0.5:
+					break
+				var xl := int(floor(mid - off))
+				var xr := int(ceil(mid + off)) - 1
+				if _is_face_bottom(xl, y) and _is_face_bottom(xr, y):
+					_add_torch(xl, y)
+					_add_torch(xr, y)
+					lit += 2
+		if lit == 0 and not home and not town and r.size.x >= 4 and r.size.y >= 4:
+			# no wall here (water, open ground): torches on stands at the two top corners
+			for cx in [r.position.x + 1, r.end.x - 2]:
+				var tc := Vector2i(cx, r.position.y + 1)
+				if gen.is_floor_v(tc) and not used.has(tc):
+					_add_stand_torch(tc)
+		if not walls:
+			continue
 		# a shield or two between torches
 		for i in rng.randi_range(0, 2):
 			var sx := rng.randi_range(r.position.x, r.end.x - 1)
@@ -745,11 +813,32 @@ func _place_wall_decor() -> void:
 				wall_decor.add_child(s)
 				used[Vector2i(sx, y - 1)] = true
 		if not home and r != gen.start_room and r != gen.exit_room and r.size.x >= 8 and r.size.y >= 6 and rng.randf() < 0.35:
-			_add_brazier(DungeonGen.center(r) + Vector2i(rng.randi_range(-2, 2), 0))
+			_add_brazier(DungeonGen.center(r))
 
 
 func _is_face_bottom(x: int, y: int) -> bool:
-	return not gen.is_floor(x, y) and gen.is_floor(x, y + 1) and not gen.is_floor(x, y - 1)
+	# a real wall face only: liquid is not a wall
+	if x < 0 or y < 1 or x >= gen.w or y >= gen.h:
+		return false
+	return gen.grid[y * gen.w + x] == DungeonGen.WALL and gen.is_floor(x, y + 1) and gen.grid[(y - 1) * gen.w + x] == DungeonGen.WALL
+
+
+## A torch on an iron stand, for rooms with no wall to hang one on.
+func _add_stand_torch(c: Vector2i) -> void:
+	var torch := Node2D.new()
+	torch.position = cell_center(c) + Vector2(0, 6)
+	var a := AnimatedSprite2D.new()
+	a.sprite_frames = SpriteLib.strip("res://assets/sprites/torch_stand.png", 32, 64, 10)
+	a.offset = Vector2(0, -32)
+	a.play("default")
+	a.frame = rng.randi_range(0, 5)
+	torch.add_child(a)
+	var l := SpriteLib.make_light(theme.torch, 88, 0.65)
+	l.set_script(FlickerScript)
+	l.position = Vector2(0, -40)
+	torch.add_child(l)
+	entities.add_child(torch)
+	used[c] = true
 
 
 func _add_torch(x: int, y: int) -> void:
@@ -780,18 +869,12 @@ func _add_brazier(c: Vector2i) -> void:
 	a.offset = Vector2(0, -15)
 	a.play("default")
 	b.add_child(a)
-	var col := CollisionShape2D.new()
-	var sh := RectangleShape2D.new()
-	sh.size = Vector2(18, 8)
-	col.shape = sh
-	col.position = Vector2(0, -3)
-	b.add_child(col)
 	var l := SpriteLib.make_light(theme.torch, 110, 0.75)
 	l.set_script(FlickerScript)
 	l.position = Vector2(0, -18)
 	b.add_child(l)
 	entities.add_child(b)
-	_block(c)
+	used[c] = true
 
 
 func poison_player(seconds: float) -> void:
@@ -1059,7 +1142,7 @@ func _place_details() -> void:
 					var rc: Array = rects[0]
 					var s := Sprite2D.new()
 					s.texture = SpriteLib.region_tex(tex, Rect2(rc[0], rc[1], rc[2], rc[3]))
-					s.position = cell_center(DungeonGen.center(r)) + Vector2(0, 4)
+					s.position = _room_middle(r)      # under the magic circle when there is one
 					floor_detail.add_child(s)
 	# cobwebs where a room meets its north wall corners
 	if not cliff and not style in OPEN_STYLES:
@@ -1133,7 +1216,7 @@ func _place_big_decor() -> void:
 			cells.append(cc)
 			if used.has(cc) or _solid.has(cc) or not gen.is_floor_v(cc) or cc == DungeonGen.center(r):
 				ok = false
-		if not ok or not _block_area(cells):
+		if not ok:
 			continue
 		for cc in cells:
 			used[cc] = true
@@ -1146,13 +1229,7 @@ func _place_big_decor() -> void:
 		spr.offset = Vector2(0, -rc[3] / 2.0 + 3)
 		spr.flip_h = rng.randf() < 0.5
 		body.add_child(spr)
-		var cs := CollisionShape2D.new()
-		var sh := RectangleShape2D.new()
-		sh.size = Vector2(fw * T - 2, 10)
-		cs.shape = sh
-		cs.position = Vector2(0, -5)
-		body.add_child(cs)
-		body.add_to_group("big_decor")
+		body.add_to_group("big_decor")      # walk-through: decoration never blocks the way
 		if set_id.begins_with("crystal"):
 			var gl := SpriteLib.make_light(Color(0.6, 0.85, 1.0) if set_id == "crystal_big" else Color(0.75, 0.45, 1.0), 60, 0.5)
 			gl.position = Vector2(0, -12)
@@ -1409,51 +1486,99 @@ func _home_meta() -> Dictionary:
 	return _hm
 
 
-## Furnishes the house (see DungeonGen.HOME_*). Positions are in pixels.
+## Furnishes the house (see DungeonGen.HOME_*). Positions are in pixels:
+## the bottom centre of each piece. Rooms are mirrored about their middles.
 func _build_home() -> void:
-	# hall: round rug, bookshelf and cabinets on the back wall, dining set, armchair
-	_furn("rug_round", Vector2(360, 336))
-	_furn("bookshelf", Vector2(262, 244), Vector2(24, 10))
-	_furn("cabinets", Vector2(300, 236), Vector2(24, 8))
-	_furn("shelf", Vector2(424, 254), Vector2(44, 10))
-	_furn("dining", Vector2(434, 340), Vector2(34, 14))
-	_furn("armchair", Vector2(258, 336), Vector2(14, 10))
-	_furn("table", Vector2(282, 340), Vector2(22, 10))
-	_furn("vase", Vector2(282, 324))
-	_furn("plant", Vector2(250, 366), Vector2(10, 6))
-	_furn("plant2", Vector2(452, 366), Vector2(10, 6))
-	_furn("rug_runner", Vector2(360, 372))
-	var door := StationScript.new()
-	door.level = self
-	door.setup("town", "OUT TO TOWN", null, 1, 16, Vector2.ZERO)
-	door.position = Vector2(360, 366)
-	entities.add_child(door)
-	# dungeon circle room: braziers each side
-	_add_brazier(Vector2i(18, 3))
-	_add_brazier(Vector2i(25, 3))
-	# bedroom
-	_furn("rug_square", Vector2(128, 322))
-	_station("bed", "bed", Vector2(84, 254), Vector2(22, 30))
-	_station("wardrobe", "wardrobe", Vector2(118, 238), Vector2(18, 10))
-	_furn("drawer", Vector2(146, 234), Vector2(12, 8))
-	_furn("barrel_cabinet", Vector2(170, 330), Vector2(30, 10))
-	_furn("plant", Vector2(76, 334), Vector2(10, 6))
-	# kitchen: hearth, pantry, cauldron, potion table
-	_station("cook", "stove", Vector2(538, 170), Vector2(30, 14))
-	_furn("pantry", Vector2(598, 178), Vector2(48, 12))
-	_furn("garlic", Vector2(640, 168))
-	_station("brew", "cauldron", Vector2(592, 236), Vector2(22, 10))
-	_furn("potion_table", Vector2(634, 240), Vector2(24, 10))
-	_furn("herbs", Vector2(556, 146))
-	_furn("sacks", Vector2(646, 206), Vector2(14, 8))
-	_furn("jug", Vector2(626, 210))
-	# forge: furnace, anvil, sword rack, barrels
-	_station("smith", "furnace", Vector2(598, 342), Vector2(28, 14))
-	_station("smith", "anvil", Vector2(566, 396), Vector2(24, 10))
-	_furn("rack_swords", Vector2(638, 340), Vector2(32, 8))
-	_furn("barrel", Vector2(644, 426), Vector2(14, 10))
-	_furn("sacks", Vector2(522, 426), Vector2(14, 8))
-	_furn("rack", Vector2(530, 336), Vector2(22, 8))
+	# hall (x 32-400, y 256-416): rug in the middle, shelves on the back wall,
+	# a reading corner on the left, a dining table on the right, the front door
+	_furn("rug_round", Vector2(216, 376))
+	_furn("bookshelf", Vector2(60, 262), Vector2(24, 10))
+	_furn("cabinets", Vector2(160, 252), Vector2(24, 8))
+	_furn("bookshelf", Vector2(256, 262), Vector2(24, 10))
+	_furn("plant2", Vector2(380, 268), Vector2(10, 6))
+	var arm := _furn_node("armchair", Vector2(56, 352), Vector2(16, 10))
+	_seat(arm, Vector2(58, 353), "right", Vector2(0, -8))
+	_furn("table", Vector2(86, 352), Vector2(22, 10))
+	_furn("vase", Vector2(86, 338))
+	_furn("table", Vector2(330, 352), Vector2(22, 10))
+	_furn("jug", Vector2(330, 338))
+	var c1 := _furn_node("chair_l", Vector2(308, 352), Vector2(10, 8))
+	_seat(c1, Vector2(308, 353), "right", Vector2(1, -8))
+	var c2 := _furn_node("chair_r", Vector2(352, 352), Vector2(10, 8))
+	_seat(c2, Vector2(352, 353), "left", Vector2(-1, -8))
+	_furn("plant", Vector2(44, 414), Vector2(10, 6))
+	_furn("plant", Vector2(388, 414), Vector2(10, 6))
+	_furn("rug_runner", Vector2(216, 418))
+	_door_station("town", "OUT TO TOWN", Vector2(216, 410))
+	# bedroom (x 32-192, y 64-208)
+	_furn("rug_square", Vector2(112, 188))
+	_furn("bed", Vector2(52, 114), Vector2(22, 32))
+	var bed := _door_station("bed", "SLEEP", Vector2(52, 122))
+	bed.set_meta("seat", Vector2(52, 104))
+	bed.set_meta("face", "down")
+	bed.set_meta("cover", [_home_tex("bed"), Rect2(0, 19, 23, 20), Vector2(52 - 11.5, 114 - 20)])
+	_station("wardrobe", "wardrobe", Vector2(92, 94), Vector2(18, 10))
+	_furn("drawer", Vector2(122, 88), Vector2(12, 8))
+	_furn("barrel_cabinet", Vector2(168, 94), Vector2(30, 10))
+	_furn("plant2", Vector2(44, 204), Vector2(10, 6))
+	_furn("plant", Vector2(180, 204), Vector2(10, 6))
+	# dungeon circle room (x 240-400): the circle sits dead centre; mirrored braziers
+	_add_brazier(Vector2i(16, 5))
+	_add_brazier(Vector2i(23, 5))
+	_furn("plant", Vector2(256, 204), Vector2(10, 6))
+	_furn("plant", Vector2(384, 204), Vector2(10, 6))
+	_furn("rug_runner", Vector2(320, 210))
+	# kitchen (x 448-608, y 64-208): hearth, pantry, cauldron, potion table
+	_station("cook", "stove", Vector2(478, 110), Vector2(30, 14))
+	_furn("herbs", Vector2(514, 70))
+	_furn("pantry", Vector2(548, 118), Vector2(48, 12))
+	_furn("potion_table", Vector2(592, 104), Vector2(24, 10))
+	_station("brew", "cauldron", Vector2(592, 184), Vector2(22, 10))
+	_furn("table", Vector2(490, 176), Vector2(22, 10))
+	_furn("jug", Vector2(490, 162))
+	_furn("sacks", Vector2(464, 204), Vector2(14, 8))
+	# forge (x 448-608, y 256-416): sword rack, furnace, anvil in the middle
+	_furn("rack_swords", Vector2(478, 290), Vector2(32, 8))
+	_station("smith", "furnace", Vector2(586, 298), Vector2(28, 14))
+	_station("smith", "anvil", Vector2(540, 376), Vector2(24, 10))
+	_furn("rack", Vector2(596, 366), Vector2(22, 8))
+	_furn("barrel", Vector2(596, 414), Vector2(14, 10))
+	_furn("sacks", Vector2(466, 414), Vector2(14, 8))
+
+
+## Like _furn, but returns the body (for seats).
+func _furn_node(n: String, pos: Vector2, foot: Vector2) -> Node2D:
+	_furn(n, pos, foot)
+	return entities.get_child(entities.get_child_count() - 1)
+
+
+## Makes a chair a place to sit: OPEN near it and the hero sits down.
+func _seat(chair: Node2D, seat: Vector2, face: String, nudge: Vector2) -> void:
+	var st := _door_station("sit", "SIT", chair.position + Vector2(0, 6))
+	st.set_meta("seat", seat + nudge + Vector2(0, 8))
+	st.set_meta("face", face)
+
+
+func _door_station(kind: String, label: String, pos: Vector2) -> Node2D:
+	var st := StationScript.new()
+	st.level = self
+	st.setup(kind, label, null, 1, 16, Vector2.ZERO)
+	st.position = pos
+	entities.add_child(st)
+	return st
+
+
+func _rest_at(st: Node2D, mode: String) -> void:
+	var cover: Node2D = null
+	if st.has_meta("cover"):
+		var cv: Array = st.get_meta("cover")
+		var s := Sprite2D.new()
+		s.texture = SpriteLib.region_tex(cv[0], cv[1])
+		s.centered = false
+		s.position = cv[2]
+		s.z_index = 2
+		cover = s
+	player.rest(mode, st.get_meta("seat"), st.get_meta("face"), cover)
 
 
 # ---------------------------------------------------------------- town
@@ -1503,7 +1628,13 @@ func _build_town() -> void:
 	var houses := [["home", Vector2(196, 236), "YOUR HOUSE", "home_door"], ["guild", Vector2(484, 236), "ADVENTURERS GUILD", "guild"],
 		["shop", Vector2(772, 236), "GROCER", "shop"], ["tavern", Vector2(330, 548), "THE RUSTY MUG", "tavern"]]
 	for h in houses:
-		_tprop("house_" + h[0], h[1], Vector2(126, 44))
+		var hb := _tprop("house_" + h[0], h[1], Vector2(126, 44))
+		var smoke := AnimatedSprite2D.new()
+		smoke.sprite_frames = SpriteLib.strip(TOWN_DIR + "smoke.png", 48, 48, 7)
+		smoke.position = Vector2(-27, -122)
+		smoke.play("default")
+		smoke.frame = rng.randi_range(0, 5)
+		hb.add_child(smoke)
 		_door(h[3], h[2], h[1] + Vector2(29, 6))
 	var b := _tprop("board", Vector2(572, 250), Vector2(26, 6))
 	_door("board", "GUILD JOBS", Vector2(572, 254))
@@ -1553,10 +1684,13 @@ func _build_town() -> void:
 	_npc("lio", Vector2(560, 470), 24.0)
 
 
-func use_station(kind: String) -> void:
+func use_station(kind: String, node: Node2D = null) -> void:
 	touch_release()
 	bag.close()
 	match kind:
+		"sit":
+			if node:
+				_rest_at(node, "sit")
 		"cook", "brew", "smith":
 			craft_ui.show_station(kind)
 		"bed":
@@ -1567,6 +1701,8 @@ func use_station(kind: String) -> void:
 			Audio.play("sleep", 0.0)
 			hud.toast("A NEW DAY. HP FULL, GAME SAVED. NEW JOBS AND TRADES IN TOWN")
 			hud.queue_redraw()
+			if node and node.has_meta("seat"):
+				_rest_at(node, "sleep")
 		"wardrobe":
 			status_ui.show_status()
 		"town":
@@ -1600,7 +1736,7 @@ func try_interact(p: Node2D) -> void:
 			st_d = d
 			st_best = s
 	if st_best:
-		use_station(st_best.kind)
+		use_station(st_best.kind, st_best)
 		return
 	var best: Node2D = null
 	var best_d := 26.0

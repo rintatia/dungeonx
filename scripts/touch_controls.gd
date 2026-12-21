@@ -186,8 +186,12 @@ func _draw() -> void:
 				UIArt.tiny_centered(self, "+", bp.x, bp.y - 5, Color(1, 1, 1, 0.3), false)
 				UIArt.tiny_centered(self, "SKILL", bp.x, bp.y + 2, Color(1, 1, 1, 0.3), false)
 			else:
+				# same rune stone as RUN/OPEN; a ring in the element's colour and the icon at 1x
+				var ec: Color = SkillDB.ELEMENT_COLORS[SkillDB.SKILLS[sid].element]
+				draw_arc(bp, b.r - 4, 0, TAU, 32, ec.darkened(0.35), 2.0)
+				draw_arc(bp, b.r - 4, PI * 1.15, PI * 1.85, 16, ec.lightened(0.25), 1.0)
 				var stex := ItemDB.icon_named("skill_" + sid)
-				draw_texture_rect(stex, Rect2((bp - Vector2(16, 16) + Vector2(0, 1 if down else 0)).round(), Vector2(32, 32)), false)
+				draw_texture_rect(stex, Rect2((bp - Vector2(8, 8) + Vector2(0, 1 if down else 0)).round(), Vector2(16, 16)), false)
 				var frac: float = caster.cooldown_frac(si) if caster else 0.0
 				if frac > 0.0:
 					var pts := PackedVector2Array([bp])

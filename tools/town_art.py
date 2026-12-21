@@ -169,6 +169,8 @@ def build(raw, assets):
         im = sheet.crop(b)
         im.save(os.path.join(out, k + ".png"))
         meta[k] = list(im.size)
+    # chimney smoke from the same pack
+    Image.open(os.path.join(raw, PACK, "PNG", "Smoke_animation.png")).convert("RGBA").save(os.path.join(out, "smoke.png"))
     with open(os.path.join(assets, "data", "town.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
 
