@@ -27,7 +27,7 @@ const NPCS := {
 ## Recipes everyone knows. The rest are quest rewards.
 const BASE_RECIPES := ["dish_mushroom_soup", "dish_banana_bread", "dish_veggie_stew", "dish_grilled_fish",
 	"dish_honey_toast", "dish_corn_chowder", "dish_hearty_sandwich", "dish_shroom_skewer",
-	"potion_small", "antidote", "potion_big"]
+	"potion_small", "antidote", "potion_big", "jelly_tonic", "phoenix_draught"]
 
 const STORY := [
 	{"title": "FIRST STEPS", "type": "reach", "target": 2, "text": "THE CRYPT BELOW TOWN WOKE UP. GO DOWN AND REACH FLOOR 2, THEN COME BACK TO ME.",

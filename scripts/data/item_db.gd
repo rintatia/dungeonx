@@ -44,6 +44,8 @@ const ITEMS := {
 	# --- themes 6-20: three mob materials and a boss trophy each
 	"rotten_petal": {"name": "ROTTEN PETAL", "cat": "material", "icon": "rotten_petal", "rarity": 1, "price": 30, "desc": "A WILTED PETAL THAT STILL SMELLS SWEET."},
 	"strangle_vine": {"name": "STRANGLE VINE", "cat": "material", "icon": "strangle_vine", "rarity": 1, "price": 34, "desc": "IT TIGHTENS WHEN YOU HOLD IT."},
+	"jelly_gel": {"name": "JELLY GEL", "cat": "material", "icon": "jelly_gel", "rarity": 1, "price": 14, "shared": true, "desc": "WOBBLY CORE OF A BIG JELLY. BREWS INTO TONIC."},
+	"ember_feather": {"name": "EMBER FEATHER", "cat": "material", "icon": "ember_feather", "rarity": 3, "price": 90, "shared": true, "desc": "STILL WARM. BREWS INTO A PHOENIX DRAUGHT."},
 	"moss_clump": {"name": "MOSS CLUMP", "cat": "material", "icon": "moss_clump", "rarity": 2, "price": 38, "desc": "SOFT, DAMP AND GLOWING FAINTLY."},
 	"heart_of_rot": {"name": "HEART OF ROT", "cat": "material", "icon": "heart_of_rot", "rarity": 4, "price": 120, "desc": "TROPHY OF THE ELDER ROT. MUSHROOMS GROW ON IT."},
 	"silt_pearl": {"name": "SILT PEARL", "cat": "material", "icon": "silt_pearl", "rarity": 1, "price": 36, "desc": "FOUND INSIDE A SLIME. STILL SHINY."},
@@ -139,6 +141,8 @@ const ITEMS := {
 	"fish_gold": {"name": "GOLDEN FISH", "cat": "food", "icon": "fish_gold", "rarity": 3, "price": 120, "heal": 40, "desc": "A RARE CATCH. WORTH A LOT. +40 HP."},
 	# --- potions (buyable later, chests now)
 	"potion_small": {"name": "SMALL POTION", "cat": "potion", "icon": "potion_red", "rarity": 0, "price": 10, "heal": 20, "desc": "RESTORES 20 HP."},
+	"jelly_tonic": {"name": "JELLY TONIC", "cat": "potion", "icon": "jelly_tonic", "rarity": 1, "price": 22, "heal": 40, "desc": "RESTORES 40 HP. TASTES OF LIME."},
+	"phoenix_draught": {"name": "PHOENIX DRAUGHT", "cat": "potion", "icon": "phoenix_draught", "rarity": 3, "price": 150, "heal": 160, "desc": "RESTORES 160 HP IN A RUSH OF WARMTH."},
 	"potion_big": {"name": "LARGE POTION", "cat": "potion", "icon": "potion_big", "rarity": 1, "price": 30, "heal": 60, "desc": "RESTORES 60 HP."},
 	"potion_might": {"name": "POTION OF MIGHT", "cat": "potion", "icon": "potion_might", "rarity": 3, "price": 150, "stat": "str", "amount": 1, "desc": "+1 STR FOR GOOD. STR RAISES ATTACK."},
 	"potion_swift": {"name": "POTION OF SWIFTNESS", "cat": "potion", "icon": "potion_swift", "rarity": 3, "price": 150, "stat": "agi", "amount": 1, "desc": "+1 AGI FOR GOOD. AGI RAISES ATTACK SPEED AND FLEE."},
@@ -164,6 +168,7 @@ const ITEMS := {
 	"dish_void_broth": {"name": "VOID BROTH", "cat": "dish", "icon": "dish_void_broth", "rarity": 3, "price": 80, "heal": 80, "meal": {"int": 5, "luk": 3}, "minutes": 15, "desc": "BLACK SOUP. YOU SEE STARS IN IT. +80 HP, THEN +5 INT +3 LUK FOR 15 MIN."},
 	"dish_golden_feast": {"name": "GOLDEN FEAST", "cat": "dish", "icon": "dish_golden_feast", "rarity": 4, "price": 250, "heal": 150, "meal": {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}, "minutes": 15, "desc": "A MEAL FOR A KING. EVERY STAT +3. +150 HP, THEN +3 ALL STATS FOR 15 MIN."},
 	# --- forage (dropped by the new creatures, found in the wild)
+	"spore_cap": {"name": "SPORE CAP", "cat": "food", "icon": "spore_cap", "rarity": 0, "price": 5, "heal": 6, "floor": [1, 0], "desc": "A SHROOMKIN'S HAT. CHEWY. +6 HP."},
 	"morel": {"name": "MOREL", "cat": "food", "icon": "morel", "rarity": 0, "price": 4, "heal": 4, "floor": [1, 0], "desc": "A HONEYCOMB CAP. EARTHY. +4 HP."},
 	"chanterelle": {"name": "CHANTERELLE", "cat": "food", "icon": "chanterelle", "rarity": 1, "price": 7, "heal": 5, "floor": [4, 0], "desc": "A GOLDEN FUNNEL MUSHROOM. +5 HP."},
 	"bluecap": {"name": "BLUECAP", "cat": "food", "icon": "bluecap", "rarity": 1, "price": 9, "heal": 5, "floor": [7, 0], "desc": "GLOWS FAINTLY IN THE DARK. +5 HP."},

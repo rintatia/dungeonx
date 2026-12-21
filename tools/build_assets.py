@@ -248,6 +248,11 @@ def build_mobs(raw):
     with open(os.path.join(DATA, "mob_sheets.json"), "w") as f:
         json.dump(info, f, indent=1)
     # Hand-drawn CraftPix mobs only: the code-drawn ones are not used.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import new_mobs
+    new_mobs.build(raw, ASSETS)
+    import fx_art
+    fx_art.build(raw, ASSETS)
 
 
 
@@ -313,6 +318,10 @@ def build_icons(raw):
     import item_art
     for k, im in item_art.draw_all().items():
         add(k, im)
+    # CraftPix 32x32 icon packs, shrunk: potions, forged swords, new mob drops
+    import pack_icons
+    for k, im in pack_icons.build(raw).items():
+        add(k, im)
 
     names = list(icons.keys())
     cols = 16
@@ -353,28 +362,34 @@ CU = "*cursed*/**/Objects_separetely/"
 UD = "*undead*/**/Objects_separately/"
 FO = "*forest-objects*/**/Assets/"
 
+RK = "*rocks-and-stones*/PNG/Objects_separately/"
+PROPS = "*dungeon-props-and-objects*/PNG/"
+WEBS = (PROPS + "web.png", [4, 7, 10, 13, 16])
+
 # small floor decor (no collision), one set per theme family
 DECOR = {
-    "crypt": [UD + "Bones_shadow1_*.png", UD + "Grave_shadow1_*.png", UD + "Rock_shadow1_*.png"],
+    "crypt": [WEBS, RK + "Rock4_[345].png", UD + "Bones_shadow1_*.png", UD + "Grave_shadow1_*.png", UD + "Rock_shadow1_*.png"],
     "sewer": [CU + "Meat_flower_shadow1_*.png", CU + "Pustules_shadow1_*.png", CU + "Eye_plant_shadow1_*.png",
               CU + "Veins_shadow1_*.png", CU + "Bones_shadow1_*.png"],
-    "frost": [UD + "Bones_shadow2_*.png", UD + "Crystal_shadow2_*.png", UD + "Grave_shadow2_*.png", BU + "Snow_bush*.png"],
-    "forge": [CU + "Rock3_shadow1_*.png", CU + "Rock_eyes_shadow1_*.png", UD + "Bones_shadow3_*.png", BU + "Burned_tree*.png"],
+    "frost": [RK + "Rokc3_snow_shadow[345].png", UD + "Bones_shadow2_*.png", UD + "Crystal_shadow2_*.png", UD + "Grave_shadow2_*.png", BU + "Snow_bush*.png"],
+    "forge": [RK + "Rock8_[345].png", CU + "Rock3_shadow1_*.png", CU + "Rock_eyes_shadow1_*.png", UD + "Bones_shadow3_*.png", BU + "Burned_tree*.png"],
     "void": [CU + "Tentacle_plant_shadow2_*.png", CU + "Many_eyes_plant_shadow2_*.png",
              UD + "Crystal_shadow3_*.png", UD + "Grave_shadow3_*.png"],
-    "grove": [BU + "Bush_simple*.png", BU + "Fern*.png", BU + "Bush_*_flowers*.png", FO + "Chanterelles*.png",
+    "grove": [RK + "Rock4_grass_shadow[45].png", BU + "Bush_simple*.png", BU + "Fern*.png", BU + "Bush_*_flowers*.png", FO + "Chanterelles*.png",
               FO + "White-red_mushroom*.png", FO + "Beige_green_mushroom*.png"],
-    "temple": [RU + "*_ruins5.png", BU + "Fern*.png", UD + "Rock_shadow2_*.png"],
-    "bones": [UD + "Bones_shadow1_*.png", UD + "Bones_shadow2_*.png", CU + "Bones_shadow1_*.png", BU + "Broken_tree*.png"],
+    "temple": [RK + "Rock1_[345].png", RU + "*_ruins5.png", BU + "Fern*.png", UD + "Rock_shadow2_*.png"],
+    "bones": [RK + "Rock2_[345].png", UD + "Bones_shadow1_*.png", UD + "Bones_shadow2_*.png", CU + "Bones_shadow1_*.png", BU + "Broken_tree*.png"],
     "flesh": [CU + "Pustules_shadow2_*.png", CU + "Veins_shadow2_*.png", CU + "Fetus_shadow1_*.png", CU + "Eye_plant_shadow2_*.png"],
-    "manor": [BU + "Bush_red_flowers*.png", BU + "Bush_pink_flowers*.png", CR + "Violet_crystal4.png", UD + "Grave_shadow3_*.png"],
+    "manor": [WEBS, (PROPS + "Objects.png", [37, 39, 44, 38, 45, 36]), BU + "Bush_red_flowers*.png", BU + "Bush_pink_flowers*.png", CR + "Violet_crystal4.png", UD + "Grave_shadow3_*.png"],
     "crystal": [CR + "*_crystal3.png", CR + "*_crystal4.png"],
 }
 
 # big obstacles (solid at the base): trees, ruins, huge crystals, flesh growths
 DECOR_BIG = {
-    "snow": [RU + "Snow_ruins*.png", TR + "Christmas_tree*.png"],
-    "burned": [TR + "Burned_tree*.png", RU + "Brown-gray_ruins*.png"],
+    "lab": [(PROPS + "Objects.png", [4, 5, 6, 10, 12, 56, 54, 52, 57, 55, 53, 59, 63, 60, 65]),
+            (PROPS + "scull.png", [0, 1])],
+    "snow": [RK + "Rokc3_snow_shadow[12].png", RU + "Snow_ruins*.png", TR + "Christmas_tree*.png"],
+    "burned": [RK + "Rock8_[12].png", TR + "Burned_tree*.png", RU + "Brown-gray_ruins*.png"],
     "trees": [TR + "Moss_tree*.png", TR + "Autumn_tree*.png", TR + "Broken_tree*.png"],
     "crystal_dark": [CR + "Black_crystal[12].png", CR + "Violet_crystal[12].png", CR + "Dark_red_ crystal[12].png"],
     "crystal_big": [CR + "Blue_crystal[12].png", CR + "White_crystal[12].png", CR + "Green_crystal[12].png", CR + "Pink_crystal[12].png"],
@@ -397,6 +412,36 @@ NODE_BOXES = {
 }
 
 
+def _sheet_objects(raw, pattern, pick):
+    """Separate objects of a packed sheet (8-connected alpha), chosen by index."""
+    import numpy as np
+    import scipy.ndimage as nd
+    hits = [h for h in glob.glob(os.path.join(raw, pattern), recursive=True) if "__MACOSX" not in h]
+    if not hits:
+        return []
+    im = Image.open(hits[0]).convert("RGBA")
+    a = np.array(im)
+    lab, _ = nd.label(a[..., 3] > 0, structure=np.ones((3, 3)))
+    boxes = [(sl[1].start, sl[0].start, sl[1].stop, sl[0].stop) for sl in nd.find_objects(lab)
+             if (sl[1].stop - sl[1].start) * (sl[0].stop - sl[0].start) > 40]
+    return [im.crop(boxes[i]) for i in pick if i < len(boxes)]
+
+
+def _gather(raw, pats, lo, hi):
+    imgs = []
+    for pat in pats:
+        if isinstance(pat, tuple):   # (sheet pattern, [object indices])
+            imgs += [i for i in _sheet_objects(raw, pat[0], pat[1]) if lo <= max(i.size) and i.width <= hi[0] and i.height <= hi[1]]
+            continue
+        for p in sorted(glob.glob(os.path.join(raw, pat), recursive=True)):
+            if "__MACOSX" in p:
+                continue
+            im = _autocrop(p)
+            if im and lo <= max(im.size) and im.width <= hi[0] and im.height <= hi[1]:
+                imgs.append(im)
+    return imgs
+
+
 def build_nodes_and_decor(raw):
     crys = Image.open([h for h in glob.glob(os.path.join(raw, "**", "Assets_source.png"), recursive=True)
                        if "crystals" in h][0]).convert("RGBA")
@@ -404,27 +449,11 @@ def build_nodes_and_decor(raw):
     rects = _pack_strip([crys.crop(NODE_BOXES[n]) for n in names], os.path.join(ASSETS, "sprites", "nodes.png"))
     out = {"nodes": {n: r for n, r in zip(names, rects)}, "decor": {}}
     for theme, pats in DECOR.items():
-        imgs = []
-        for pat in pats:
-            for p in sorted(glob.glob(os.path.join(raw, pat), recursive=True)):
-                if "__MACOSX" in p:
-                    continue
-                im = _autocrop(p)
-                if im and im.width <= 34 and im.height <= 34:
-                    imgs.append(im)
-        imgs = imgs[:24]
+        imgs = _gather(raw, pats, 0, (34, 34))[:28]
         out["decor"][theme] = _pack_strip(imgs, os.path.join(ASSETS, "sprites", f"decor_{theme}.png")) if imgs else []
     out["big"] = {}
     for name, pats in DECOR_BIG.items():
-        imgs = []
-        for pat in pats:
-            for p in sorted(glob.glob(os.path.join(raw, pat), recursive=True)):
-                if "__MACOSX" in p:
-                    continue
-                im = _autocrop(p)
-                if im and 20 <= im.width <= 96 and 20 <= im.height <= 100:
-                    imgs.append(im)
-        imgs = imgs[:16]
+        imgs = [i for i in _gather(raw, pats, 20, (96, 100)) if i.width >= 20 and i.height >= 20][:18]
         out["big"][name] = _pack_strip(imgs, os.path.join(ASSETS, "sprites", f"big_{name}.png")) if imgs else []
         print("big", name, len(imgs))
     # floor stamps: worn patches, cracks and framed slabs, laid over the plain floor

@@ -201,6 +201,7 @@ class Fireball extends Fx:
 				t = 0.0
 				for m in caster.mobs_in(global_position, 26.0):
 					caster.hit(m, "fireball", global_position)
+				caster.level.fx("burst_fire", global_position)
 				for i in 18:
 					var a := randf() * TAU
 					add_part(Vector2.ZERO, Vector2(cos(a), sin(a)) * randf_range(30, 90), randf_range(0.2, 0.45), Color(1, randf_range(0.4, 0.8), 0.1), 2.0)
@@ -236,6 +237,7 @@ class FlamePillar extends Fx:
 				hit_done = true
 				for m in caster.mobs_in(global_position, 32.0):
 					caster.hit(m, "flame_pillar", global_position)
+				caster.level.fx("ground_fire", global_position + Vector2(0, 4), 1.2)
 				caster.level.player.shake(3.0)
 			if t < 0.9:
 				for i in 3:
@@ -266,6 +268,7 @@ class FrostNova extends Fx:
 		for m in caster.mobs_in(global_position, 58.0):
 			caster.hit(m, "frost_nova", global_position)
 			m.slow_t = 3.0
+		caster.level.fx("frost_ring", global_position + Vector2(0, -4), 1.4)
 		for i in 26:
 			var a := randf() * TAU
 			add_part(Vector2.ZERO, Vector2(cos(a), sin(a) * 0.6) * randf_range(60, 140), randf_range(0.3, 0.6), Color(0.8, 0.95, 1.0), 1.5)

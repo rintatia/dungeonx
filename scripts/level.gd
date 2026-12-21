@@ -293,6 +293,11 @@ func _ready() -> void:
 		pause_ui.pause.call_deferred()
 	if "--settings" in dev:
 		settings_ui.show_menu.call_deferred()
+	if "--mobs" in dev:   # every monster of this theme in a row, frozen (screenshots)
+		var mobs: Array = theme.mobs
+		for k in mobs.size():
+			var m := _spawn_mob(mobs[k], "normal", player.global_position + Vector2(-60 + (k % 4) * 40, 30 + (k / 4) * 40))
+			m.set_physics_process(false)
 	if "--elite" in dev:
 		var gs := ["elite", "champion", "normal"]
 		for k in 3:
@@ -2075,6 +2080,34 @@ func telegraph(p: Vector2, radius: float, time: float, by: Node = null) -> Node2
 	t.position = p
 	floor_decor.add_child(t)
 	return t
+
+
+var _fx_info := {}
+
+
+## One-shot effect from assets/fx (CraftPix explosion pack). "bottom" effects
+## stand on p; the others are centred on it.
+func fx(name: String, p: Vector2, scale_k := 1.0, tint := Color(1, 1, 1)) -> void:
+	if _fx_info.is_empty():
+		var f := FileAccess.open("res://assets/data/fx.json", FileAccess.READ)
+		if f == null:
+			return
+		_fx_info = JSON.parse_string(f.get_as_text())
+	if not _fx_info.has(name):
+		return
+	var d: Dictionary = _fx_info[name]
+	var size := int(d.size)
+	var a := AnimatedSprite2D.new()
+	a.sprite_frames = SpriteLib.strip("res://assets/fx/%s.png" % name, size, size, 20.0, false)
+	a.position = p
+	a.scale = Vector2(scale_k, scale_k)
+	a.modulate = tint
+	a.z_index = 6
+	if d.anchor == "bottom":
+		a.offset = Vector2(0, -size / 2.0 + 2)
+	a.animation_finished.connect(a.queue_free)
+	entities.add_child(a)
+	a.play("default")
 
 
 func spawn_debris(p: Vector2, color: Color) -> void:

@@ -32,6 +32,8 @@ const RECIPES := [
 	# --- cauldron
 	{"station": "brew", "out": "potion_small", "n": 2, "need": {"mushroom": 2, "lemon": 1}},
 	{"station": "brew", "out": "antidote", "n": 2, "need": {"broccoli": 1, "ore_sulfur": 1}},
+	{"station": "brew", "out": "jelly_tonic", "n": 2, "need": {"jelly_gel": 2, "lemon": 1}},
+	{"station": "brew", "out": "phoenix_draught", "n": 1, "need": {"ember_feather": 2, "potion_big": 1}},
 	{"station": "brew", "out": "potion_big", "n": 1, "need": {"potion_small": 2, "grape": 1}},
 	{"station": "brew", "out": "elixir_str", "n": 1, "need": {"chili": 2, "crypt_skull": 2, "ore_sulfur": 1}},
 	{"station": "brew", "out": "elixir_wind", "n": 1, "need": {"banana": 2, "frost_shard": 2, "ore_sulfur": 1}},

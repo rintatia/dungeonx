@@ -70,7 +70,8 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 	_attack_frames = int(MobDB.sheets()[id].frames.attack)
 	spr = AnimatedSprite2D.new()
 	spr.sprite_frames = SpriteLib.mob_frames(id)
-	spr.offset = Vector2(0, 32 - foot + 1)
+	var fsize: int = int(MobDB.sheets()[id].get("size", 64))
+	spr.offset = Vector2(0, fsize / 2.0 - foot + 1)
 	spr.scale = Vector2(_scale, _scale)
 	spr.material = SpriteLib.flash_material(gdata.outline)
 	spr.animation_finished.connect(_on_anim_finished)
@@ -78,7 +79,7 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
-	shape.radius = 5 * _scale
+	shape.radius = (8 if info.get("big", false) else 5) * _scale
 	col.shape = shape
 	col.position = Vector2(0, -3 * _scale)
 	add_child(col)
@@ -92,7 +93,7 @@ func setup(id: String, grade_id: String, floor_num: int, lvl: Node, target: Node
 		var tag := Node2D.new()
 		tag.name = "GradeTag"
 		tag.z_index = 40
-		tag.position = Vector2(0, -30 * _scale)
+		tag.position = Vector2(0, (-40 if info.get("big", false) else -30) * _scale)
 		var tag_col: Color = gdata.outline
 		var txt: String = gdata.name
 		# small 3x5 badge: a gem, then the grade name
@@ -224,6 +225,7 @@ func _start_slam() -> void:
 	_play("attack", true)
 	player.shake(5.0)
 	level.spawn_debris(global_position, Color("6a5a7a"))
+	level.fx("slam", global_position + Vector2(0, 4), SLAM_RADIUS / 40.0)
 	if player.is_alive() and player.global_position.distance_to(global_position) < SLAM_RADIUS:
 		player.take_damage(int(atk * 1.3), global_position)
 	if is_instance_valid(ring):
@@ -399,6 +401,17 @@ func take_hit(amount: int, from: Vector2) -> void:
 			get_node("GradeTag").queue_free()
 		_play("death", true)
 		Audio.play("mob_die")
+		var fam := type_id.rstrip("0123456789")
+		if grade == "boss" or grade == "champion":
+			level.fx("burst_fire", global_position + Vector2(0, -8), 1.6 if grade == "boss" else 1.1, Color(1, 0.95, 0.7))
+		elif type_id == "jelly1":
+			level.fx("splat", global_position + Vector2(0, 2), 1.1)
+		elif type_id == "jelly2":
+			level.fx("frost_ring", global_position + Vector2(0, -4), 0.5)
+		elif type_id == "jelly3" or fam == "phoenix":
+			level.fx("burst_fire", global_position + Vector2(0, -8), 0.9)
+		elif fam == "fungus":
+			level.fx("spores", global_position + Vector2(0, -6), 0.8)
 		level.on_mob_killed(self)
 		return
 	if grade == "boss" or grade == "champion":

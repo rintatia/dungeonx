@@ -62,9 +62,9 @@ static func prop(name: String) -> AtlasTexture:
 	return region(OBJECTS, PROP[name])
 
 
-static func _add_sheet(frames: SpriteFrames, anim: String, path: String, dirs: Array, fps: float, loop: bool) -> void:
+static func _add_sheet(frames: SpriteFrames, anim: String, path: String, dirs: Array, fps: float, loop: bool, size := FRAME) -> void:
 	var t := tex(path)
-	var count := int(t.get_width() / FRAME)
+	var count := int(t.get_width() / size)
 	for row in dirs.size():
 		var name := "%s_%s" % [anim, dirs[row]]
 		frames.add_animation(name)
@@ -73,7 +73,7 @@ static func _add_sheet(frames: SpriteFrames, anim: String, path: String, dirs: A
 		for i in count:
 			var at := AtlasTexture.new()
 			at.atlas = t
-			at.region = Rect2(i * FRAME, row * FRAME, FRAME, FRAME)
+			at.region = Rect2(i * size, row * size, size, size)
 			frames.add_frame(name, at)
 
 
@@ -120,8 +120,9 @@ static func mob_frames(id: String) -> SpriteFrames:
 	f.remove_animation("default")
 	var base := "res://assets/mobs/%s/" % id
 	var fps := {"idle": 8, "walk": 10, "run": 12, "attack": 14, "hurt": 14, "death": 12}
+	var size: int = int(MobDB.sheets()[id].get("size", FRAME))
 	for a in fps:
-		_add_sheet(f, a, base + a + ".png", SLIME_DIRS, fps[a], a in ["idle", "walk", "run"])
+		_add_sheet(f, a, base + a + ".png", SLIME_DIRS, fps[a], a in ["idle", "walk", "run"], size)
 	_cache[key] = f
 	return f
 
