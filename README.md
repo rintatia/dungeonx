@@ -84,6 +84,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 |---|---|---|
 | 0.2.17 | 19 | 6 stat (STR, AGI, VIT, INT, DEX, LUK), 4 poin stat per level dibagi di window Status, ATK/MATK/DEF/ASPD/FLEE/CRIT/DMG/DROP, potion dan elixir per stat, save lama dapat poin kembali |
 | 0.3.0 | 20 | Tahap 3: kostum Adventurer pria/wanita (semua animasi), 10 skill elemen dengan animasi, 3 slot skill di samping ATK, buku skill (READ di tas), Book Guide (tombol BOOK / B), tabel elemen |
+| 0.4.0 | 21 | Tahap 4: home base (floor 0) dengan kasur, lemari, dapur, kuali, tungku dan landasan tempa; 10 masakan (heal + bonus 15 menit), 15 resep racik, 12 tingkat pedang + refine +10 + elemen; lingkaran sihir pilih floor; GO HOME di menu pause |
 | 0.2.16 | 18 | Tombol batu rune (pilihan B) rapat di sekitar ATK dengan tempat 3 skill, terrain: petak tanah kedua (autotile sudut, 3 varian), jalan setapak masuk-keluar, detail menumpuk di kaki dinding |
 | 0.2.15 | 17 | Tombol RUN/ATK/OPEN: ikon berwarna tanpa lingkaran, dengan bayangan lembut |
 | 0.2.14 | 16 | Keseimbangan ulang 60 floor (tools/balance.py): skala mob linear, bos tidak lagi one-shot, level naik wajar |

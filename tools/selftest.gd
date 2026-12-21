@@ -515,6 +515,99 @@ func run(tree: SceneTree) -> void:
 	await tree.create_timer(1.6).timeout
 	_check("leaving returns to the floor", Game.special == "" and Game.floor_num == from_floor)
 
+	# ---- phase 4: home base, cooking, brewing, smithing
+	_check("floor 0 is home, never a boss floor", MobDB.theme(0).id == "home" and not MobDB.is_boss_floor(0))
+	for _w in 40:
+		if not Game.curtain.busy:
+			break
+		await tree.create_timer(0.1).timeout
+	Game.go_home()
+	var hs0 = tree.current_scene
+	for _w in 50:
+		await tree.create_timer(0.1).timeout
+		if tree.current_scene != hs0 and tree.current_scene != null and tree.current_scene.get("home") == true and tree.current_scene.player != null:
+			break
+	await tree.create_timer(0.4).timeout
+	var hm = tree.current_scene
+	_check("go home reaches the house", Game.floor_num == 0 and hm.home)
+	_check("no monsters at home", tree.get_nodes_in_group("enemy").is_empty())
+	var skinds := {}
+	for st in tree.get_nodes_in_group("station"):
+		skinds[st.kind] = true
+	_check("home has bed, wardrobe, kitchen, cauldron, anvil", skinds.has("bed") and skinds.has("wardrobe") and skinds.has("cook") and skinds.has("brew") and skinds.has("smith"))
+	Game.hp = 1
+	hm.use_station("bed")
+	_check("bed heals fully", Game.hp == Game.max_hp)
+	# cook a dish and eat it
+	Game.add_item("mushroom", 2)
+	Game.add_item("mushroom_brown", 1)
+	var soup := CraftDB.recipe_for("dish_mushroom_soup")
+	var vit0 := Game.stat("vit")
+	_check("can cook mushroom soup", CraftDB.can_make(soup))
+	CraftDB.make(soup)
+	_check("cooking makes the dish and uses the ingredients", Game.has_item("dish_mushroom_soup") and not Game.has_item("mushroom_brown") and Game.bag.get("mushroom", 0) == 0)
+	Game.use_item("dish_mushroom_soup")
+	_check("eating sets a meal bonus", not Game.meal.is_empty() and Game.stat("vit") == vit0 + 2)
+	Game.tick_buffs(16.0 * 60.0)
+	_check("meal wears off", Game.meal.is_empty() and Game.stat("vit") == vit0)
+	# brew
+	Game.add_item("mushroom", 2)
+	Game.add_item("lemon", 1)
+	var sp0 := int(Game.bag.get("potion_small", 0))
+	CraftDB.make(CraftDB.recipe_for("potion_small"))
+	_check("brewing makes 2+ small potions", int(Game.bag.get("potion_small", 0)) >= sp0 + 2)
+	_check("cannot brew without ingredients", CraftDB.make(CraftDB.recipe_for("potion_might")) == "NOT ENOUGH INGREDIENTS")
+	# smith: forge, refine, element
+	Game.weapon = {"tier": 0, "plus": 0, "element": ""}
+	var atk0 := Game.attack
+	Game.add_item("ore_iron", 5)
+	Game.add_item("crypt_bone", 3)
+	Game.gold += 20
+	_check("forge iron sword", CraftDB.forge(1).begins_with("FORGED") and Game.weapon.tier == 1 and Game.attack == atk0 + 2)
+	Game.add_item("ore_iron", 2)
+	Game.gold += 10
+	_check("refine to +1 (sure at low levels)", CraftDB.refine().begins_with("SUCCESS") and Game.weapon.plus == 1 and Game.attack == atk0 + 3)
+	Game.add_item("core_fire", 2)
+	_check("fire element forging", CraftDB.infuse("fire").begins_with("YOUR SWORD") and Game.weapon.element == "fire" and not Game.has_item("core_fire"))
+	_check("cannot forge a worse sword", CraftDB.forge(1) != "" and Game.weapon.tier == 1)
+	# save keeps sword and meal
+	Game.add_item("dish_grilled_fish", 1)
+	Game.use_item("dish_grilled_fish")
+	Game.save()
+	Game.weapon = {"tier": 0, "plus": 0, "element": ""}
+	Game.meal = {}
+	Game.load_save()
+	_check("save keeps sword and meal", Game.weapon.tier == 1 and Game.weapon.plus == 1 and Game.weapon.element == "fire" and Game.meal.get("item", "") == "dish_grilled_fish")
+	# the magic circle opens the floor choice; floor 1 + after each cleared boss + deepest
+	Game.cleared[3] = true
+	Game.deepest = maxi(Game.deepest, 5)
+	var ch: Array[int] = hm.floor_ui.choices()
+	_check("floor choices", ch.has(1) and ch.has(4) and ch.has(Game.deepest))
+	hm.player.global_position = hm.exit_pos + Vector2(0, 40)
+	await tree.create_timer(0.3).timeout
+	hm.player.global_position = hm.exit_pos + Vector2(0, 2)
+	await tree.create_timer(0.3).timeout
+	_check("home circle opens the floor choice", hm.floor_ui.open)
+	hm.floor_ui.sel = 0
+	hm.floor_ui._go_down()
+	for _w in 50:
+		await tree.create_timer(0.1).timeout
+		if tree.current_scene != hm and tree.current_scene != null and tree.current_scene.get("player") != null:
+			break
+	await tree.create_timer(0.4).timeout
+	var f1 = tree.current_scene
+	_check("circle takes you down to floor 1", Game.floor_num == 1 and f1 != hm)
+	f1.player.invuln = 99.0
+	f1.player.global_position = f1.entry_pos + Vector2(0, 40)
+	await tree.create_timer(0.3).timeout
+	f1.player.global_position = f1.entry_pos + Vector2(0, 2)
+	for _w in 50:
+		await tree.create_timer(0.1).timeout
+		if tree.current_scene != f1 and tree.current_scene != null and tree.current_scene.get("player") != null:
+			break
+	await tree.create_timer(0.4).timeout
+	_check("floor 1 arrival circle leads home", Game.floor_num == 0 and tree.current_scene.home)
+
 	# save code round trip (survives uninstall)
 	Game.save()
 	var code := Game.export_code()

@@ -4,11 +4,13 @@ extends Node2D
 ## background (home button, a call...).
 
 signal settings_wanted
+signal home_wanted
 
 var open := false
 var VIEW := Vector2(480, 270)
 var play_rect := Rect2()
 var menu_rect := Rect2()
+var home_rect := Rect2()
 var _t := 0.0
 
 
@@ -59,7 +61,10 @@ func _input(event: InputEvent) -> void:
 		if event.keycode in [KEY_P, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE]:
 			resume()
 	elif event is InputEventMouseButton and event.pressed:
-		if menu_rect.grow(3).has_point(event.position):
+		if home_rect.size.x > 0 and home_rect.grow(3).has_point(event.position):
+			resume()
+			home_wanted.emit()
+		elif menu_rect.grow(3).has_point(event.position):
 			resume()
 			settings_wanted.emit()
 		elif play_rect.grow(4).has_point(event.position):
@@ -80,7 +85,15 @@ func _draw() -> void:
 	draw_texture_rect(tex, Rect2(Vector2(cx - 15, cy - 9).round(), Vector2(32, 32)), false)
 	play_rect = Rect2(cx - r, cy + 6 - r, r * 2, r * 2)
 	PixelFont.draw_centered(self, "PLAY", cx, cy + 40, 1, Color.WHITE)
-	menu_rect = Rect2(cx - 40, cy + 58, 80, 16)
+	var can_home := Game.floor_num > 0 and Game.special == ""
+	if can_home:
+		menu_rect = Rect2(cx - 86, cy + 58, 80, 16)
+		home_rect = Rect2(cx + 6, cy + 58, 80, 16)
+		UIArt.plate(self, home_rect, Color(0.16, 0.1, 0.26, 0.9), Color("6a4fb0"))
+		PixelFont.draw_centered(self, "GO HOME", home_rect.get_center().x, home_rect.position.y + 5, 1, Color("c9b0ff"))
+	else:
+		menu_rect = Rect2(cx - 40, cy + 58, 80, 16)
+		home_rect = Rect2()
 	UIArt.plate(self, menu_rect)
-	PixelFont.draw_centered(self, "SETTINGS", cx, menu_rect.position.y + 5, 1, Color("8f97b5"))
+	PixelFont.draw_centered(self, "SETTINGS", menu_rect.get_center().x, menu_rect.position.y + 5, 1, Color("8f97b5"))
 	UIArt.tiny_centered(self, "THE DUNGEON WAITS FOR YOU", cx, cy + 82, Color("6f7898"))

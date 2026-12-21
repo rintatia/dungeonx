@@ -632,8 +632,10 @@ DRAWN = {
 
 def draw_all():
     import item_art2
+    import item_art3
     out = {k: f() for k, f in DRAWN.items()}
     out.update({k: f() for k, f in item_art2.DRAWN.items()})
+    out.update({k: f() for k, f in item_art3.DRAWN.items()})
     return out
 
 

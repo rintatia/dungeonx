@@ -19,10 +19,10 @@ var _plus: Array[Rect2] = []
 var _rows: Array[Rect2] = []
 var _costume_btn := Rect2()
 const INFO := {
-	"str": "STR: ATTACK. LATER: BETTER SMITHING.",
+	"str": "STR: ATTACK. ALSO: BETTER REFINING AT THE ANVIL.",
 	"agi": "AGI: FASTER SWINGS AND A CHANCE TO DODGE.",
 	"vit": "VIT: MORE MAX HP AND DEFENCE.",
-	"int": "INT: MAGIC ATTACK FOR SKILLS. LATER: COOKING, BREWING.",
+	"int": "INT: MAGIC ATTACK. ALSO: EXTRA DISHES AND POTIONS.",
 	"dex": "DEX: MORE FINAL DAMAGE AND CRITICAL HITS.",
 	"luk": "LUK: MORE DROPS AND GOLD, AND CRITICAL HITS.",
 }
@@ -187,6 +187,19 @@ func _draw() -> void:
 			UIArt.plate(self, pr, Color("2f6b3a"), Color("5fb070"))
 			UIArt.tiny_centered(self, "+", pr.get_center().x, pr.position.y + 3, Color.WHITE, false)
 		y += 15
+
+	# sword and meal, under the stats
+	var w: Dictionary = Game.weapon
+	draw_texture(ItemDB.icon_named(CraftDB.WEAPONS[int(w.tier)].icon), Vector2(cx - 2, y - 3))
+	var wn := CraftDB.weapon_name(w)
+	if w.element != "":
+		wn += " " + SkillDB.ELEMENT_NAMES[w.element]
+	UIArt.tiny(self, wn, Vector2(cx + 16, y + 2), C_GOLD)
+	if not Game.meal.is_empty():
+		var mi: String = Game.meal.item
+		draw_texture(ItemDB.icon(mi), Vector2(cx + 66 + 6, y - 3) + Vector2(60, 0))
+		var mt := int(ceil(Game.meal.time))
+		UIArt.tiny(self, "%d:%02d" % [mt / 60, mt % 60], Vector2(cx + 150, y + 2) - Vector2(0, 0), Color("8fe08a"))
 
 	# what the stats come to
 	var dx := panel.position.x + 250

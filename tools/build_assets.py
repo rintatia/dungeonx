@@ -170,6 +170,8 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import costume
     costume.build(os.path.join(ASSETS, "characters"))
+    import home_art
+    home_art.build(raw, ASSETS)
     build_mobs(raw)
     build_icons(raw)
     build_nodes_and_decor(raw)

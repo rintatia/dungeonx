@@ -39,6 +39,9 @@ const SettingsScript := preload("res://scripts/settings_ui.gd")
 const PauseScript := preload("res://scripts/pause_ui.gd")
 const StatusScript := preload("res://scripts/status_ui.gd")
 const BookScript := preload("res://scripts/book_ui.gd")
+const StationScript := preload("res://scripts/station.gd")
+const CraftScript := preload("res://scripts/craft_ui.gd")
+const FloorUIScript := preload("res://scripts/floor_ui.gd")
 
 var gen := DungeonGen.new()
 var rng := RandomNumberGenerator.new()
@@ -70,6 +73,10 @@ var pause_ui: Node2D
 var _solid := {}               # Vector2i -> true where something blocks walking
 var wall_decor: Node2D
 var _leaving := false
+var home := false             # floor 0: the house
+var craft_ui: Node2D
+var floor_ui: Node2D
+var status_ui: Node2D
 var _tapped := false
 
 
@@ -79,6 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	home = Game.floor_num == 0 and Game.special == ""
 	Game.begin_floor()
 	theme = MobDB.theme(Game.floor_num)
 	Audio.music(theme.get("music", theme.id) if Game.special == "" else ("hive" if Game.special == "red" else "abyss"))
@@ -181,8 +189,21 @@ func _ready() -> void:
 	if "--skills" in OS.get_cmdline_user_args():
 		Game.skills_known = ["fireball", "frost_nova", "gale_blade", "holy_light"]
 		Game.skill_slots = ["fireball", "frost_nova", "gale_blade"]
-	var status_ui := StatusScript.new()
+	status_ui = StatusScript.new()
 	layer.add_child(status_ui)
+	craft_ui = CraftScript.new()
+	layer.add_child(craft_ui)
+	floor_ui = FloorUIScript.new()
+	layer.add_child(floor_ui)
+	floor_ui.chosen.connect(func(f: int):
+		Audio.play("portal", 0.0)
+		_leaving = true
+		player.set_physics_process(false)
+		Game.go_down(f))
+	pause_ui.home_wanted.connect(func():
+		_leaving = true
+		player.set_physics_process(false)
+		Game.go_home())
 	hud.status_pressed.connect(func():
 		bag.close()
 		touch.release_all()
@@ -197,15 +218,18 @@ func _ready() -> void:
 	_spawn_player()
 	_place_exit()
 	_place_wall_decor()
-	_place_floor_detail()
-	_place_features()
-	_place_details()
-	_place_big_decor()
-	_place_traps()
-	_place_props()
-	_place_nodes()
-	_place_decor()
-	_spawn_enemies()
+	if home:
+		_build_home()
+	else:
+		_place_floor_detail()
+		_place_features()
+		_place_details()
+		_place_big_decor()
+		_place_traps()
+		_place_props()
+		_place_nodes()
+		_place_decor()
+		_spawn_enemies()
 
 	if "--overview" in OS.get_cmdline_user_args():
 		var z := minf(480.0 / (gen.w * T), 288.0 / (gen.h * T))
@@ -218,7 +242,18 @@ func _ready() -> void:
 		player.camera.top_level = true
 		player.camera.global_position = Vector2(gen.w * T, gen.h * T) / 2.0
 		cm.color = Color(0.9, 0.9, 0.95)
-	hud.announce("FLOOR %d" % Game.floor_num, theme.name + ("   TIER %d" % MobDB.tier(Game.floor_num) if MobDB.tier(Game.floor_num) > 1 else ""))
+	if home:
+		hud.announce("HOME", "REST, COOK, BREW AND FORGE")
+		if Game.deepest <= 1 and Game.level <= 1:
+			hud.toast("WALK ONTO THE MAGIC CIRCLE UP NORTH TO ENTER THE DUNGEON", 4.0)
+		var hd := OS.get_cmdline_user_args()
+		for st in ["cook", "brew", "smith"]:
+			if ("--" + st) in hd:
+				craft_ui.show_station.call_deferred(st)
+		if "--floors" in hd:
+			floor_ui.show_floors.call_deferred()
+	else:
+		hud.announce("FLOOR %d" % Game.floor_num, theme.name + ("   TIER %d" % MobDB.tier(Game.floor_num) if MobDB.tier(Game.floor_num) > 1 else ""))
 	var dev := OS.get_cmdline_user_args()
 	if "--paused" in dev:
 		pause_ui.pause.call_deferred()
@@ -464,9 +499,12 @@ func _place_exit() -> void:
 	for dy in range(-1, 3):
 		for dx in range(-1, 3):
 			used[c + Vector2i(dx, dy)] = true
-	# the circle you arrived through; it leads back up (not on floor 1)
+	if home:
+		entry_pos = Vector2(-9999, -9999)
+		return
+	# the circle you arrived through; it leads back up (on floor 1: home)
 	entry_circle = CircleScript.new()
-	entry_circle.setup(theme.circle.darkened(0.25), false, Game.floor_num > 1)
+	entry_circle.setup(theme.circle.darkened(0.25), false, Game.floor_num >= 1)
 	entry_circle.position = entry_pos
 	floor_decor.add_child(entry_circle)
 
@@ -674,7 +712,7 @@ func _place_wall_decor() -> void:
 				s.position = Vector2(sx * T + 8, (y - 1) * T + 10)
 				wall_decor.add_child(s)
 				used[Vector2i(sx, y - 1)] = true
-		if r != gen.start_room and r != gen.exit_room and r.size.x >= 8 and r.size.y >= 6 and rng.randf() < 0.35:
+		if not home and r != gen.start_room and r != gen.exit_room and r.size.x >= 8 and r.size.y >= 6 and rng.randf() < 0.35:
 			_add_brazier(DungeonGen.center(r) + Vector2i(rng.randi_range(-2, 2), 0))
 
 
@@ -1218,11 +1256,16 @@ func _process(delta: float) -> void:
 		_exit_armed = true
 	if not _entry_armed and pp.distance_to(entry_pos) > 26.0:
 		_entry_armed = true
-	if _entry_armed and (Game.floor_num > 1 or Game.special != "") and player.is_alive() and pp.distance_to(entry_pos + Vector2(0, 2)) < 10.0:
+	if _entry_armed and (Game.floor_num >= 1 or Game.special != "") and player.is_alive() and pp.distance_to(entry_pos + Vector2(0, 2)) < 10.0:
 		_ascend()
 		return
 	if _exit_armed and player.is_alive() and pp.distance_to(exit_pos + Vector2(0, 2)) < 10.0:
-		if exit_circle.locked:
+		if home:
+			_exit_armed = false
+			player.velocity = Vector2.ZERO
+			touch_release()
+			floor_ui.show_floors()
+		elif exit_circle.locked:
 			if not _warned:
 				_warned = true
 				hud.toast("SEALED. DEFEAT %s FOR THE KEY" % theme.boss_name)
@@ -1249,7 +1292,14 @@ func player_attack(center: Vector2, radius: float, damage: int, from: Vector2) -
 	var hit := false
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e.is_alive() and (e.global_position + Vector2(0, -5)).distance_to(center) < radius + 6.0:
-			e.take_hit(damage, from)
+			var el: String = Game.weapon.element
+			if el != "":
+				var em := SkillDB.element_mult(el, e.element)
+				e.take_hit(maxi(1, int(round(damage * em))), from)
+				if em > 1.0:
+					float_text(e.global_position + Vector2(0, -34), "WEAK!", SkillDB.ELEMENT_COLORS[el])
+			else:
+				e.take_hit(damage, from)
 			hit = true
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if (b.global_position + Vector2(0, -6)).distance_to(center) < radius + 6.0:
@@ -1263,7 +1313,144 @@ func player_attack(center: Vector2, radius: float, damage: int, from: Vector2) -
 		get_tree().create_timer(0.05, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 
+# ---------------------------------------------------------------- home base
+
+const HOME_DIR := "res://assets/home/"
+const STATION_NAMES := {"cook": "KITCHEN", "brew": "CAULDRON", "smith": "ANVIL", "bed": "SLEEP", "wardrobe": "WARDROBE"}
+
+
+func _home_tex(n: String) -> Texture2D:
+	return SpriteLib.tex(HOME_DIR + n + ".png")
+
+
+## A piece of furniture standing on the floor. pos = bottom centre in pixels,
+## foot = the solid part at its base (Vector2.ZERO: you can walk over it).
+func _furn(n: String, pos: Vector2, foot := Vector2.ZERO, flip := false) -> void:
+	var tex := _home_tex(n)
+	if foot == Vector2.ZERO:
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.flip_h = flip
+		s.position = pos - Vector2(0, tex.get_height() / 2.0)
+		floor_decor.add_child(s)
+		return
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = pos
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.flip_h = flip
+	spr.offset = Vector2(0, -tex.get_height() / 2.0)
+	body.add_child(spr)
+	var cs := CollisionShape2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = foot
+	cs.shape = sh
+	cs.position = Vector2(0, -foot.y / 2.0)
+	body.add_child(cs)
+	entities.add_child(body)
+
+
+func _station(kind: String, n: String, pos: Vector2, foot: Vector2) -> Node2D:
+	var meta: Array = _home_meta().get(n, [1, 16])
+	var st := StationScript.new()
+	st.level = self
+	st.setup(kind, STATION_NAMES[kind], _home_tex(n), int(meta[0]), int(meta[1]), foot)
+	st.position = pos
+	entities.add_child(st)
+	if kind in ["cook", "smith"] or n == "furnace":
+		var l := SpriteLib.make_light(Color(1.0, 0.6, 0.3), 90, 0.7)
+		l.position = Vector2(0, -12)
+		st.add_child(l)
+	return st
+
+
+var _hm := {}
+
+
+func _home_meta() -> Dictionary:
+	if _hm.is_empty():
+		var f := FileAccess.open("res://assets/data/home.json", FileAccess.READ)
+		if f:
+			_hm = JSON.parse_string(f.get_as_text())
+	return _hm
+
+
+## Furnishes the house (see DungeonGen.HOME_*). Positions are in pixels.
+func _build_home() -> void:
+	# hall: round rug, bookshelf and cabinets on the back wall, dining set, armchair
+	_furn("rug_round", Vector2(360, 336))
+	_furn("bookshelf", Vector2(262, 244), Vector2(24, 10))
+	_furn("cabinets", Vector2(300, 236), Vector2(24, 8))
+	_furn("shelf", Vector2(424, 254), Vector2(44, 10))
+	_furn("dining", Vector2(434, 340), Vector2(34, 14))
+	_furn("armchair", Vector2(258, 336), Vector2(14, 10))
+	_furn("table", Vector2(282, 340), Vector2(22, 10))
+	_furn("vase", Vector2(282, 324))
+	_furn("plant", Vector2(250, 366), Vector2(10, 6))
+	_furn("plant2", Vector2(452, 366), Vector2(10, 6))
+	# dungeon circle room: braziers each side
+	_add_brazier(Vector2i(18, 3))
+	_add_brazier(Vector2i(25, 3))
+	# bedroom
+	_furn("rug_square", Vector2(128, 322))
+	_station("bed", "bed", Vector2(84, 254), Vector2(22, 30))
+	_station("wardrobe", "wardrobe", Vector2(118, 238), Vector2(18, 10))
+	_furn("drawer", Vector2(146, 234), Vector2(12, 8))
+	_furn("barrel_cabinet", Vector2(170, 330), Vector2(30, 10))
+	_furn("plant", Vector2(76, 334), Vector2(10, 6))
+	# kitchen: hearth, pantry, cauldron, potion table
+	_station("cook", "stove", Vector2(538, 170), Vector2(30, 14))
+	_furn("pantry", Vector2(598, 178), Vector2(48, 12))
+	_furn("garlic", Vector2(640, 168))
+	_station("brew", "cauldron", Vector2(592, 236), Vector2(22, 10))
+	_furn("potion_table", Vector2(634, 240), Vector2(24, 10))
+	_furn("herbs", Vector2(556, 146))
+	_furn("sacks", Vector2(646, 206), Vector2(14, 8))
+	_furn("jug", Vector2(626, 210))
+	# forge: furnace, anvil, sword rack, barrels
+	_station("smith", "furnace", Vector2(598, 342), Vector2(28, 14))
+	_station("smith", "anvil", Vector2(566, 396), Vector2(24, 10))
+	_furn("rack_swords", Vector2(638, 340), Vector2(32, 8))
+	_furn("barrel", Vector2(644, 426), Vector2(14, 10))
+	_furn("sacks", Vector2(522, 426), Vector2(14, 8))
+	_furn("rack", Vector2(530, 336), Vector2(22, 8))
+
+
+func use_station(kind: String) -> void:
+	touch_release()
+	bag.close()
+	match kind:
+		"cook", "brew", "smith":
+			craft_ui.show_station(kind)
+		"bed":
+			Game.hp = Game.max_hp
+			Game.poison = 0.0
+			Game.save()
+			Audio.play("sleep", 0.0)
+			hud.toast("YOU SLEEP WELL. HP FULL, GAME SAVED")
+			hud.queue_redraw()
+		"wardrobe":
+			status_ui.show_status()
+
+
+func touch_release() -> void:
+	for t in get_tree().get_nodes_in_group("touch"):
+		t.release_all()
+
+
 func try_interact(p: Node2D) -> void:
+	var st_best: Node2D = null
+	var st_d := 30.0
+	for s in get_tree().get_nodes_in_group("station"):
+		var d := (s.global_position as Vector2).distance_to(p.global_position)
+		if d < st_d:
+			st_d = d
+			st_best = s
+	if st_best:
+		use_station(st_best.kind)
+		return
 	var best: Node2D = null
 	var best_d := 26.0
 	for c in get_tree().get_nodes_in_group("chest"):

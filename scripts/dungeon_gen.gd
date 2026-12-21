@@ -26,6 +26,9 @@ var rng := RandomNumberGenerator.new()
 func generate(floor_num: int, seed_value: int, layout_id := "rooms", pools := false) -> void:
 	rng.seed = seed_value
 	layout = layout_id
+	if layout == "home":
+		_gen_home()
+		return
 	var growth := mini(floor_num - 1, 16)
 	w = 52 + growth * 3
 	h = 42 + growth * 2
@@ -61,6 +64,35 @@ func generate(floor_num: int, seed_value: int, layout_id := "rooms", pools := fa
 
 
 # ---------------------------------------------------------------- layouts
+
+## The home base: a fixed house. Hall in the middle (start), the dungeon circle
+## room above it (exit), bedroom on the left, kitchen and forge on the right.
+const HOME_HALL := Rect2i(15, 13, 14, 10)
+const HOME_PORTAL := Rect2i(17, 2, 10, 7)
+const HOME_BED := Rect2i(4, 13, 8, 8)
+const HOME_KITCHEN := Rect2i(32, 8, 9, 8)
+const HOME_FORGE := Rect2i(32, 19, 9, 8)
+
+
+func _gen_home() -> void:
+	w = 44
+	h = 30
+	grid.resize(w * h)
+	grid.fill(WALL)
+	rooms.clear()
+	pillars.clear()
+	bridges.clear()
+	for r in [HOME_HALL, HOME_PORTAL, HOME_BED, HOME_KITCHEN, HOME_FORGE]:
+		rooms.append(r)
+		_carve_rect(r)
+	_carve_rect(Rect2i(21, 9, 2, 4))
+	_carve_rect(Rect2i(12, 17, 3, 2))
+	_carve_rect(Rect2i(29, 13, 3, 2))
+	_carve_rect(Rect2i(29, 20, 3, 2))
+	start_room = HOME_HALL
+	exit_room = HOME_PORTAL
+	_compute_dist(center(start_room))
+
 
 func _place_rooms(target: int, min_s: Vector2i, max_s: Vector2i, gap: int) -> void:
 	var tries := 0

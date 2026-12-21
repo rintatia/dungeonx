@@ -136,11 +136,19 @@ const THEMES := [
 ]
 
 
+## Floor 0 is the home base: no monsters, warm light.
+const HOME := {"id": "home", "name": "HOME", "style": "manor", "layout": "home", "liquid": "", "pools": false, "decor": "", "big": "", "music": "home",
+	"floor_tint": Color(1, 1, 1), "wall_tint": Color(1, 1, 1), "dark": Color("8c7f8c"), "torch": Color("ffb878"), "circle": Color("8f6cff"), "fish": "",
+	"mobs": [], "names": {}, "tints": {}, "boss": "", "boss_name": "", "key": "", "book": "", "nodes": [], "foods": [], "trophy": "", "loot": {}}
+
+
 static func theme_index(floor_num: int) -> int:
 	return int((floor_num - 1) / 3) % THEMES.size()
 
 
 static func theme(floor_num: int) -> Dictionary:
+	if floor_num <= 0:
+		return HOME
 	return THEMES[theme_index(floor_num)]
 
 
@@ -149,7 +157,7 @@ static func tier(floor_num: int) -> int:
 
 
 static func is_boss_floor(floor_num: int) -> bool:
-	return floor_num % 3 == 0
+	return floor_num > 0 and floor_num % 3 == 0
 
 
 ## HP and reward multiplier for depth: linear, +19% of the floor-1 value per

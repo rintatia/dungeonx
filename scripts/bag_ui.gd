@@ -9,7 +9,7 @@ const COLS := 10
 const ROWS := 7
 const TABS := [
 	["ALL", [], "bag"], ["MATERIAL", ["material", "core"], "crypt_bone"], ["ORES", ["ore"], "ore_gold"],
-	["FOOD", ["food"], "mushroom"], ["POTION", ["potion"], "potion_small"], ["OTHER", ["key", "book"], "key_crypt"],
+	["FOOD", ["food", "dish"], "mushroom"], ["POTION", ["potion"], "potion_small"], ["OTHER", ["key", "book"], "key_crypt"],
 ]
 const C_BG := Color("191524")
 const C_EDGE := Color("0b0910")

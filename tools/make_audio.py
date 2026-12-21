@@ -170,6 +170,24 @@ def sfx():
     S["skill_holy"] = reverb(np.concatenate([osc("sin", hz(n_), 0.25) * env(int(SR * 0.25), 0.005, 0.25, 0.4) for n_ in (84, 88, 91)]), 0.7)
     d = 0.6
     S["skill_dark"] = (sweep(220, 90, d, "saw") * 0.6 + lp(osc("noise", 0, d), 0.25) * 0.5) * env(int(SR * d), 0.05, 0.55) * (0.6 + 0.4 * osc("sin", 18, d))
+    # home base crafting
+    clang = []
+    for n_ in (88, 95):
+        d = 0.35
+        clang.append((osc("sq", hz(n_), d, 0.3) * 0.5 + osc("sin", hz(n_ + 7), d) * 0.5 + lp(osc("noise", 0, d), 0.8) * 0.3) * env(int(SR * d), 0.001, 0.3))
+    S["anvil"] = reverb(np.concatenate(clang), 0.4)
+    d = 0.6
+    bub = np.zeros(int(SR * d))
+    for k in range(6):
+        b = osc("sin", hz(70 + 3 * k), 0.07) * env(int(SR * 0.07), 0.002, 0.07)
+        i0 = int(SR * 0.08 * k)
+        bub[i0:i0 + len(b)] += b
+    S["brew"] = reverb(bub + lp(osc("noise", 0, d), 0.15) * 0.2 * env(int(SR * d), 0.05, 0.5), 0.4)
+    d = 0.55
+    S["cook"] = (lp(osc("noise", 0, d), 0.6) * 0.6 * (0.6 + 0.4 * osc("sin", 23, d))) * env(int(SR * d), 0.02, 0.5)
+    S["craft_ok"] = reverb(np.concatenate([osc("tri", hz(n_), 0.1) * env(int(SR * 0.1), 0.005, 0.1) for n_ in (76, 81, 88)]), 0.5)
+    S["craft_fail"] = np.concatenate([osc("sq", hz(n_), 0.12, 0.3) * env(int(SR * 0.12), 0.005, 0.12) * 0.6 for n_ in (64, 58)])
+    S["sleep"] = reverb(np.concatenate([osc("sin", hz(n_), 0.3) * env(int(SR * 0.3), 0.02, 0.3, 0.5) for n_ in (79, 76, 72, 67)]), 0.8)
     for k, x in S.items():
         save_wav(os.path.join(ROOT, "sfx", k + ".wav"), x)
     return list(S)
@@ -294,6 +312,8 @@ SONGS = {
               {"bass": "pulse", "arp": (0.333, "tri", 0.09, 12), "lead": ("sin", 0.12), "lead_early": True, "rhythm": [1, 1, 1, 1], "wet": 0.5, "room": 1.2}),
     "storm": (120, 41, [(0, "m"), (-4, "M"), (-2, "M"), (0, "m")],
               {"bass": "eighth", "arp": (0.25, "sq", 0.05, 12), "pad": True, "lead": ("sq", 0.07), "drums": "heavy", "wet": 0.35}),
+    "home": (70, 53, [(0, "M"), (-3, "m"), (5, "M"), (7, "M")],
+             {"pad": True, "bass": "whole", "arp": (0.5, "tri", 0.08, 12), "lead": ("sin", 0.11), "lead_early": True, "rhythm": [2, 1, 1], "wet": 0.5, "room": 1.2}),
     "town": (96, 55, [(0, "M"), (5, "M"), (7, "M"), (0, "M")],
              {"bass": "pulse", "arp": (0.5, "tri", 0.08, 12), "lead": ("sq", 0.06), "lead_early": True, "drums": "soft", "wet": 0.3}),
     "boss": (144, 38, [(0, "m"), (1, "M"), (0, "m"), (-2, "M")],

@@ -8,7 +8,7 @@ const RARITY_NAMES := ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTH"
 const RARITY_COLORS := [Color("c9d1e8"), Color("7fe08a"), Color("6fb6ff"), Color("c58cff"), Color("ffc84a"), Color("ff4a6a")]
 const CATEGORIES := {
 	"material": "MATERIAL", "ore": "ORE", "food": "INGREDIENT", "potion": "POTION",
-	"key": "KEY", "book": "ELEMENT BOOK", "core": "ELEMENT CORE",
+	"key": "KEY", "book": "ELEMENT BOOK", "core": "ELEMENT CORE", "dish": "DISH",
 }
 
 const ITEMS := {
@@ -152,6 +152,17 @@ const ITEMS := {
 	"elixir_luck": {"name": "ELIXIR OF LUCK", "cat": "potion", "icon": "elixir_luck", "rarity": 2, "price": 60, "buff": "luk", "amount": 5, "minutes": 5, "desc": "+5 LUK FOR 5 MIN. A SECOND ONE MAKES IT +10 FOR 10 MIN."},
 	"elixir_life": {"name": "ELIXIR OF LIFE", "cat": "potion", "icon": "elixir_life", "rarity": 2, "price": 60, "buff": "hp", "amount": 10, "minutes": 5, "desc": "+10 MAX HP FOR 5 MIN. A SECOND ONE MAKES IT +20 FOR 10 MIN."},
 	"elixir_wind": {"name": "ELIXIR OF WIND", "cat": "potion", "icon": "elixir_wind", "rarity": 2, "price": 60, "buff": "agi", "amount": 5, "minutes": 5, "desc": "+5 AGI FOR 5 MIN. A SECOND ONE MAKES IT +10 FOR 10 MIN."},
+	# --- cooked dishes (kitchen at home): heal, then a meal bonus. One meal at a time.
+	"dish_mushroom_soup": {"name": "MUSHROOM SOUP", "cat": "dish", "icon": "dish_mushroom_soup", "rarity": 0, "price": 12, "heal": 25, "meal": {"vit": 2}, "minutes": 15, "desc": "WARM AND EARTHY. +25 HP, THEN +2 VIT FOR 15 MIN."},
+	"dish_banana_bread": {"name": "BANANA BREAD", "cat": "dish", "icon": "dish_banana_bread", "rarity": 0, "price": 12, "heal": 25, "meal": {"agi": 2}, "minutes": 15, "desc": "SOFT AND SWEET. +25 HP, THEN +2 AGI FOR 15 MIN."},
+	"dish_veggie_stew": {"name": "GREEN STEW", "cat": "dish", "icon": "dish_veggie_stew", "rarity": 0, "price": 16, "heal": 30, "meal": {"hp": 15}, "minutes": 15, "desc": "A THICK STEW OF CAVE GREENS. +30 HP, THEN +15 MAX HP FOR 15 MIN."},
+	"dish_grilled_fish": {"name": "GRILLED CAVE FISH", "cat": "dish", "icon": "dish_grilled_fish", "rarity": 1, "price": 20, "heal": 35, "meal": {"dex": 2}, "minutes": 15, "desc": "CRISP SKIN, A SQUEEZE OF LEMON. +35 HP, THEN +2 DEX FOR 15 MIN."},
+	"dish_chili_skewer": {"name": "CHILI FISH SKEWER", "cat": "dish", "icon": "dish_chili_skewer", "rarity": 1, "price": 28, "heal": 40, "meal": {"str": 3}, "minutes": 15, "desc": "HOT ENOUGH TO MAKE YOU ANGRY. +40 HP, THEN +3 STR FOR 15 MIN."},
+	"dish_frost_sashimi": {"name": "FROST SASHIMI", "cat": "dish", "icon": "dish_frost_sashimi", "rarity": 1, "price": 34, "heal": 45, "meal": {"int": 3}, "minutes": 15, "desc": "COLD, CLEAN, CLEAR-HEADED. +45 HP, THEN +3 INT FOR 15 MIN."},
+	"dish_pumpkin_roast": {"name": "PUMPKIN ROAST", "cat": "dish", "icon": "dish_pumpkin_roast", "rarity": 2, "price": 40, "heal": 60, "meal": {"vit": 3, "hp": 20}, "minutes": 15, "desc": "A WHOLE GOLDEN PUMPKIN, ROASTED. +60 HP, THEN +3 VIT +20 MAX HP FOR 15 MIN."},
+	"dish_ember_curry": {"name": "EMBER KOI CURRY", "cat": "dish", "icon": "dish_ember_curry", "rarity": 2, "price": 60, "heal": 70, "meal": {"str": 5, "dex": 2}, "minutes": 15, "desc": "IT GLOWS IN THE BOWL. +70 HP, THEN +5 STR +2 DEX FOR 15 MIN."},
+	"dish_void_broth": {"name": "VOID BROTH", "cat": "dish", "icon": "dish_void_broth", "rarity": 3, "price": 80, "heal": 80, "meal": {"int": 5, "luk": 3}, "minutes": 15, "desc": "BLACK SOUP. YOU SEE STARS IN IT. +80 HP, THEN +5 INT +3 LUK FOR 15 MIN."},
+	"dish_golden_feast": {"name": "GOLDEN FEAST", "cat": "dish", "icon": "dish_golden_feast", "rarity": 4, "price": 250, "heal": 150, "meal": {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}, "minutes": 15, "desc": "A MEAL FOR A KING. EVERY STAT +3. +150 HP, THEN +3 ALL STATS FOR 15 MIN."},
 	"antidote": {"name": "ANTIDOTE", "cat": "potion", "icon": "potion_green", "rarity": 0, "price": 8, "heal": 5, "desc": "CURES POISON. +5 HP."},
 	# --- boss keys (one per theme, opens the locked exit circle)
 	"key_crypt": {"name": "TOMB KEY", "cat": "key", "icon": "key_crypt", "rarity": 2, "price": 50, "desc": "BREAKS THE SEAL ON THE TOMB BOSS FLOOR."},

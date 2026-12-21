@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.3.0"
+const VERSION := "0.4.0"
 
 var hero := "male"
 var floor_num := 1
@@ -33,11 +33,21 @@ var bonus := {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 
 ## "item"}. A second dose doubles the bonus and adds its time; two is the cap.
 var buffs := {}
 const BUFF_MAX := 2
+## The last dish eaten: {"item", "time" (seconds left), "fx": {stat: amount}}.
+## A new dish replaces it. Cooked at the home kitchen.
+var meal := {}
+## The sword: tier in CraftDB.WEAPONS, refine level (+0..+10), element ("" = none).
+var weapon := {"tier": 0, "plus": 0, "element": ""}
+## item id -> how many were cooked or brewed (for the guide and quests).
+var crafted := {}
 
 
 func buff(s: String) -> int:
 	var b: Dictionary = buffs.get(s, {})
-	return int(b.get("amount", 0)) * int(b.get("stacks", 0))
+	var m := 0
+	if not meal.is_empty():
+		m = int(meal.fx.get(s, 0))
+	return int(b.get("amount", 0)) * int(b.get("stacks", 0)) + m
 
 
 ## Total of a base stat: spent points + potions + elixirs.
@@ -57,6 +67,11 @@ func spend_point(s: String) -> bool:
 
 ## Called by the level every frame of play (not while paused).
 func tick_buffs(delta: float) -> void:
+	if not meal.is_empty():
+		meal.time -= delta
+		if meal.time <= 0.0:
+			meal = {}
+			hp = mini(hp, max_hp)
 	for k in buffs.keys():
 		buffs[k].time -= delta
 		if buffs[k].time <= 0.0:
@@ -69,7 +84,7 @@ var max_hp: int:
 		return 22 + int(4.5 * (level - 1)) + 3 * stat("vit") + int(bonus.get("hp", 0)) + buff("hp")
 var attack: int:
 	get:
-		return int(2.0 + 0.8 * level + 0.9 * stat("str"))
+		return int(2.0 + 0.8 * level + 0.9 * stat("str")) + CraftDB.weapon_atk(int(weapon.tier), int(weapon.plus))
 ## Magic attack for element skills.
 var matk: int:
 	get:
@@ -183,7 +198,7 @@ func fit_screen() -> void:
 
 
 func new_run() -> void:
-	floor_num = 1
+	floor_num = 0
 	checkpoint = 1
 	deepest = 1
 	level = 1
@@ -192,6 +207,9 @@ func new_run() -> void:
 	stats = {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}
 	points = STAT_POINTS
 	buffs = {}
+	meal = {}
+	weapon = {"tier": 0, "plus": 0, "element": ""}
+	crafted = {}
 	skills_known = []
 	skill_slots = ["", "", ""]
 	poison = 0.0
@@ -290,7 +308,26 @@ func begin_floor() -> void:
 
 
 func goto_floor() -> void:
-	curtain.go("res://scenes/main.tscn", "ENTERING FLOOR %d" % floor_num)
+	curtain.go("res://scenes/main.tscn", ("ENTERING FLOOR %d" % floor_num) if floor_num > 0 else "HOME")
+
+
+## From anywhere in the dungeon (not a special one): back to the house.
+func go_home() -> void:
+	if special != "":
+		return
+	if floor_num > 0:
+		visited[floor_num] = true
+	floor_num = 0
+	arrive_from = "above"
+	poison = 0.0
+	goto_floor()
+
+
+## The home magic circle: down to a chosen floor.
+func go_down(f: int) -> void:
+	floor_num = clampi(f, 1, maxi(1, deepest))
+	arrive_from = "above"
+	goto_floor()
 
 
 func start_new_game() -> void:
@@ -315,7 +352,7 @@ func next_floor() -> void:
 
 ## Back up through the circle you arrived by; you come out at that floor's exit circle.
 func prev_floor() -> void:
-	if floor_num <= 1:
+	if floor_num <= 0:
 		return
 	visited[floor_num] = true
 	floor_num -= 1
@@ -342,6 +379,7 @@ func on_death() -> void:
 		floor_num -= 1
 		arrive_from = "below"
 	else:
+		floor_num = 0          # floor 1: wake up at home
 		arrive_from = "above"
 	hp = max_hp
 	save()
@@ -349,7 +387,7 @@ func on_death() -> void:
 
 static func can_shortcut(id: String) -> bool:
 	var it := ItemDB.get_item(id)
-	return it.has("heal") and it.cat in ["food", "potion"]
+	return it.has("heal") and it.cat in ["food", "potion", "dish"]
 
 
 ## Uses one food or potion. Returns the message to show.
@@ -373,6 +411,12 @@ func use_item(id: String) -> String:
 		return "%s x%d  +%d %s FOR %d MIN" % [it.name, cur.stacks, buff(it.buff), STAT_NAMES[it.buff], ceili(cur.time / 60.0)]
 	if it.cat == "book":
 		return learn_from_book(id)
+	if it.has("meal"):
+		remove_item(id)
+		meal = {"item": id, "time": float(it.minutes) * 60.0, "fx": it.meal.duplicate()}
+		hp = mini(max_hp, hp + int(it.heal))
+		Audio.play("eat")
+		return "%s  +%d HP, MEAL BONUS %d MIN" % [it.name, it.heal, int(it.minutes)]
 	if it.has("stat"):
 		remove_item(id)
 		bonus[it.stat] = int(bonus.get(it.stat, 0)) + int(it.amount)
@@ -449,7 +493,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
-		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "stats": stats, "points": points,
+		"shortcuts": shortcuts, "costume": costume, "skills": skills_known, "skill_slots": skill_slots, "bonus": bonus, "buffs": buffs, "meal": meal, "weapon": weapon, "crafted": crafted, "stats": stats, "points": points,
 		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -519,6 +563,18 @@ func load_save() -> bool:
 	for i in mini(ss.size(), 3):
 		if skills_known.has(ss[i]):
 			skill_slots[i] = ss[i]
+	var wd: Dictionary = d.get("weapon", {})
+	weapon = {"tier": clampi(int(wd.get("tier", 0)), 0, CraftDB.WEAPONS.size() - 1), "plus": clampi(int(wd.get("plus", 0)), 0, CraftDB.MAX_PLUS), "element": str(wd.get("element", ""))}
+	if weapon.element != "" and not SkillDB.ELEMENT_NAMES.has(weapon.element):
+		weapon.element = ""
+	meal = {}
+	var md: Dictionary = d.get("meal", {})
+	if md.has("item") and ItemDB.ITEMS.has(md.item):
+		meal = {"item": str(md.item), "time": float(md.get("time", 0)), "fx": ItemDB.get_item(md.item).meal.duplicate()}
+	crafted = {}
+	var cd: Dictionary = d.get("crafted", {})
+	for k in cd:
+		crafted[str(k)] = int(cd[k])
 	costume = str(d.get("costume", "adventurer"))
 	if costume != "" and not COSTUMES.has(costume):
 		costume = "adventurer"

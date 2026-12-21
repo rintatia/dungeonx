@@ -170,12 +170,21 @@ func _draw() -> void:
 		var secs := int(ceil(bf.time))
 		UIArt.tiny_centered(self, "%d:%02d" % [secs / 60, secs % 60], bx + 10, 76, Color("9fe0ff") if bf.time > 30.0 else Color("ff9aa6"))
 		bx += 24
+	if not Game.meal.is_empty():
+		UIArt.socket(self, Rect2(bx, 54, 20, 20), Color(0.08, 0.1, 0.05, 0.8))
+		draw_texture(ItemDB.icon(Game.meal.item), Vector2(bx + 2, 56))
+		var ms := int(ceil(Game.meal.time))
+		UIArt.tiny_centered(self, "%d:%02d" % [ms / 60, ms % 60], bx + 10, 76, Color("8fe08a") if Game.meal.time > 30.0 else Color("ff9aa6"))
+		bx += 24
 	if Game.poison > 0.0:
 		UIArt.tiny(self, "POISON %d" % ceili(Game.poison), Vector2(bx + 2, 60), Color("8fe060"))
 
 	# floor + theme, top right (margin M)
 	var ft := "FLOOR %d" % Game.floor_num
 	var th: String = MobDB.theme(Game.floor_num).name
+	if Game.floor_num == 0:
+		ft = "HOME"
+		th = "DEEPEST FLOOR %d" % Game.deepest
 	var fc := Color("e6eaf6")
 	if Game.special != "":
 		ft = Game.SPECIAL[Game.special].name
@@ -243,7 +252,7 @@ func _draw() -> void:
 		var info := "YOU FELL ON FLOOR %d" % death_info.get("floor", 0)
 		PixelFont.draw_centered(self, info, VIEW.x / 2, 118, 1, Color("c9d1e8"))
 		PixelFont.draw_centered(self, "YOUR ITEMS, GOLD AND LEVEL ARE SAFE", VIEW.x / 2, 132, 1, Color("8f97b5"))
-		PixelFont.draw_centered(self, "RISE AGAIN ON FLOOR %d" % Game.floor_num, VIEW.x / 2, 150, 1, Color("ffd55a"))
+		PixelFont.draw_centered(self, ("RISE AGAIN ON FLOOR %d" % Game.floor_num) if Game.floor_num > 0 else "WAKE UP AT HOME", VIEW.x / 2, 150, 1, Color("ffd55a"))
 		if fmod(_blink, 1.0) < 0.65:
 			PixelFont.draw_centered(self, "TAP OR PRESS ENTER" if TouchControls.wanted() else "PRESS ENTER", VIEW.x / 2, 172, 1, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)

@@ -35,6 +35,7 @@ static func wanted() -> bool:
 
 func _ready() -> void:
 	z_index = 100
+	add_to_group("touch")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--btnstyle="):
 			STYLE = a.split("=")[1]
