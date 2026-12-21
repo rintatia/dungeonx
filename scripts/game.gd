@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.6.1"
+const VERSION := "0.7.0"
 
 var hero := "male"
 var floor_num := 1
@@ -451,9 +451,23 @@ func start_new_game() -> void:
 	goto_floor()
 
 
-func continue_game() -> void:
+func continue_game(as_hero := -1) -> void:
 	if load_save():
+		if as_hero >= 0:
+			pick_character(as_hero)   # same progress, new look
+			save()
 		goto_floor()
+
+
+## Every look the wardrobe offers: all heroes, plus quest costumes for this body.
+func wardrobe() -> Array:
+	var out := []
+	for c in CHARACTERS:
+		out.append([c.hero, c.costume])
+	for k in costumes_owned:
+		if not str(k).begins_with("c_"):
+			out.append([hero, k])
+	return out
 
 
 func next_floor() -> void:
@@ -750,6 +764,9 @@ func load_save() -> bool:
 		for r in d.recipes:
 			if not CraftDB.recipe_for(str(r)).is_empty() and not recipes.has(r):
 				recipes.append(str(r))
+		for r in QuestDB.BASE_RECIPES:
+			if not recipes.has(r):
+				recipes.append(r)
 	else:
 		recipes = []
 		for r in CraftDB.RECIPES:     # saves from before quests knew every recipe

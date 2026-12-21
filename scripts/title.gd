@@ -100,7 +100,11 @@ func _ready() -> void:
 	set_meta("ui", ui)
 
 
+var _picked := false        # chose a hero by hand: CONTINUE then wears that look
+
+
 func _pick(i: int) -> void:
+	_picked = true
 	var n := Game.CHARACTERS.size()
 	choice = (i % n + n) % n
 	Audio.play("ui_click", 0.0)
@@ -144,7 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_paste_code()
 		return
 	if Game.has_save() and BTN_CONT.grow(3).has_point(pos):
-		Game.continue_game()
+		Game.continue_game(choice if _picked else -1)
 	elif BTN_NEW.grow(3).has_point(pos) or (not Game.has_save() and BTN_CONT.grow(3).has_point(pos)):
 		_start()
 
@@ -224,7 +228,7 @@ func _process(delta: float) -> void:
 	(get_meta("ui") as Node2D).queue_redraw()
 	if Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("attack"):
 		if Game.has_save():
-			Game.continue_game()
+			Game.continue_game(choice if _picked else -1)
 		else:
 			_start()
 	if Input.is_physical_key_pressed(KEY_N) and Game.has_save():

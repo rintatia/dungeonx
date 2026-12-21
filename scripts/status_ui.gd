@@ -96,8 +96,17 @@ func _input(event: InputEvent) -> void:
 				_spend(i)
 				return
 		if _costume_btn.grow(2).has_point(event.position):
-			var keys: Array = Game.costumes_owned.duplicate()
-			Game.costume = keys[(keys.find(Game.costume) + 1) % keys.size()]
+			var looks: Array = Game.wardrobe()
+			var at := 0
+			for i in looks.size():
+				if looks[i][0] == Game.hero and looks[i][1] == Game.costume:
+					at = i
+			var nx: Array = looks[(at + 1) % looks.size()]
+			Game.hero = nx[0]
+			Game.costume = nx[1]
+			for c in Game.CHARACTERS:
+				if c.costume == Game.costume:
+					Game.character = c.id
 			portrait.sprite_frames = SpriteLib.hero_frames(Game.hero)
 			portrait.play("idle_down")
 			get_tree().call_group("player", "refresh_look")

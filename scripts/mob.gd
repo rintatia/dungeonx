@@ -231,6 +231,11 @@ func _start_slam() -> void:
 	state = "chase"
 
 
+## Which move each family uses (the four originals use their own name).
+const MOVE_OF := {"sprout": "slime", "mimic": "slime", "golem": "slime", "beetle": "orc", "bee": "orc", "bat": "orc",
+	"mole": "vamp", "wisp": "vamp", "imp": "vamp", "doll": "vamp", "shroom": "plant", "snail": "plant", "eye": "plant", "candle": "plant"}
+
+
 func _special_wait() -> float:
 	match grade:
 		"elite":
@@ -247,6 +252,7 @@ func _flash(v: float) -> void:
 func _start_special(to_p: Vector2) -> void:
 	special_cd = _special_wait()
 	var fam := type_id.rstrip("0123456789")
+	fam = MOVE_OF.get(fam, fam)
 	match fam:
 		"slime":
 			_hop()

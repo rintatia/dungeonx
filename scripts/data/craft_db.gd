@@ -23,6 +23,12 @@ const RECIPES := [
 	{"station": "cook", "out": "dish_ember_curry", "n": 1, "need": {"fish_ember": 1, "chili": 2, "tomato": 1}},
 	{"station": "cook", "out": "dish_void_broth", "n": 1, "need": {"fish_void": 1, "grape": 2, "mushroom_brown": 1}},
 	{"station": "cook", "out": "dish_golden_feast", "n": 1, "need": {"fish_gold": 1, "pumpkin": 1, "grape": 2}},
+	{"station": "cook", "out": "dish_honey_toast", "n": 1, "need": {"honeycomb": 1, "corn": 1}},
+	{"station": "cook", "out": "dish_corn_chowder", "n": 1, "need": {"corn": 2, "potato": 1, "carrot": 1}},
+	{"station": "cook", "out": "dish_hearty_sandwich", "n": 1, "need": {"potato": 1, "tomato": 1, "broccoli": 1}},
+	{"station": "cook", "out": "dish_shroom_skewer", "n": 1, "need": {"morel": 1, "chanterelle": 1, "mushroom": 1}},
+	{"station": "cook", "out": "dish_berry_tart", "n": 1, "need": {"berries": 3, "honeycomb": 1}},
+	{"station": "cook", "out": "dish_truffle_risotto", "n": 1, "need": {"truffle": 1, "mushroom_brown": 2, "corn": 1}},
 	# --- cauldron
 	{"station": "brew", "out": "potion_small", "n": 2, "need": {"mushroom": 2, "lemon": 1}},
 	{"station": "brew", "out": "antidote", "n": 2, "need": {"broccoli": 1, "ore_sulfur": 1}},

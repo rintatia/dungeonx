@@ -247,6 +247,8 @@ def build_mobs(raw):
         info[mid] = {"frames": frames, "foot": foot}
     with open(os.path.join(DATA, "mob_sheets.json"), "w") as f:
         json.dump(info, f, indent=1)
+    import mob_art
+    mob_art.build(ASSETS)
 
 
 # The base bodies come with a deep tan; this lifts every skin step to a fairer

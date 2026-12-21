@@ -342,7 +342,8 @@ func run(tree: SceneTree) -> void:
 			unique = false
 		combos[str(combo)] = true
 		for k in t.loot:
-			if not ids.has(t.loot[k][0]):
+			# forage (food) is shared on purpose; theme materials must be unique
+			if not ids.has(t.loot[k][0]) and ItemDB.get_item(t.loot[k][0]).get("cat", "") != "food":
 				ids.append(t.loot[k][0])
 		for id in ids:
 			if seen.has(id) or not ItemDB.ITEMS.has(id):

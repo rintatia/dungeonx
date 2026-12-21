@@ -26,6 +26,7 @@ const NPCS := {
 
 ## Recipes everyone knows. The rest are quest rewards.
 const BASE_RECIPES := ["dish_mushroom_soup", "dish_banana_bread", "dish_veggie_stew", "dish_grilled_fish",
+	"dish_honey_toast", "dish_corn_chowder", "dish_hearty_sandwich", "dish_shroom_skewer",
 	"potion_small", "antidote", "potion_big"]
 
 const STORY := [
@@ -81,6 +82,10 @@ const REQUESTS := [
 		"text": "MANY-EYE PODS SHARPEN THE MIND. FIVE.", "reward": {"gold": 300, "recipes": ["elixir_mind"]}},
 	{"key": "r_angler", "giver": "lio", "floor": 13, "title": "THE ANGLER", "type": "bring", "target": "fish_void", "n": 2,
 		"text": "VOID ANGLERS GLOW IN THE DARK POOLS. TWO OF THEM.", "reward": {"gold": 400, "recipes": ["dish_void_broth"]}},
+	{"key": "r_berries", "giver": "tavern", "floor": 1, "title": "BERRY SEASON", "type": "bring", "target": "berries", "n": 6,
+		"text": "SIX HANDFULS OF RED BERRIES AND I'LL SHOW YOU MY TART.", "reward": {"gold": 60, "recipes": ["dish_berry_tart"]}},
+	{"key": "r_truffle", "giver": "mira", "floor": 10, "title": "BLACK GOLD", "type": "bring", "target": "truffle", "n": 2,
+		"text": "TRUFFLES SHARPEN THE MIND. BRING TWO, LEARN MY RISOTTO.", "reward": {"gold": 300, "recipes": ["dish_truffle_risotto"]}},
 	{"key": "r_cull_orc", "giver": "brann", "floor": 1, "title": "TOMB ROBBERS", "type": "cull", "target": {"theme": "crypt", "mob": "orc1"}, "n": 8,
 		"text": "TOMB ROBBERS STOLE MY HAMMER. TEACH EIGHT OF THEM A LESSON.", "reward": {"gold": 90, "items": {"ore_iron": 5}}},
 ]
