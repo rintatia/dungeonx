@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.6.0"
+const VERSION := "0.6.1"
 
 var hero := "male"
 var floor_num := 1
@@ -152,12 +152,29 @@ const STAT_NAMES := {"str": "STR", "agi": "AGI", "vit": "VIT", "int": "INT", "de
 ## Worn costume ("" = the bare base body). Painted over every animation by tools/costume.py.
 const COSTUMES := {"adventurer": "ADVENTURER", "ranger": "RANGER", "noble": "NOBLE", "champion": "CHAMPION",
 	"c_kael": "WANDERER", "c_rhys": "CRIMSON KNIGHT", "c_orin": "STARSEER", "c_bram": "HUNTER", "c_sol": "SUNBLADE",
-	"c_lyra": "WANDERER", "c_nyx": "NIGHTBLADE", "c_mirae": "CLERIC", "c_vex": "ROGUE", "c_sera": "DRUID"}
+	"c_lyra": "WANDERER", "c_nyx": "NIGHTBLADE", "c_mirae": "CLERIC", "c_vex": "ROGUE", "c_sera": "DRUID",
+	"c_pippa": "HEXLING", "c_rosa": "THORN KNIGHT", "c_kiki": "ALLEYCAT", "c_aurelia": "SAINT", "c_mochi": "STORMCALLER",
+	"c_velvet": "HELLSPAWN", "c_yuki": "FROSTBLOSSOM", "c_sable": "SHADE", "c_juniper": "TINKERER", "c_lulu": "MOONHARE",
+	"c_marigold": "PRINCESS", "c_wren": "VAGABOND", "c_tobias": "ARTIFICER", "c_ashe": "OGRE-KIN"}
 ## Heroes to start as (title screen carousel). Each wears its own look; quest
 ## costumes can be worn on top later.
 const CHARACTERS := [
 	{"id": "kael", "name": "KAEL", "hero": "male", "costume": "c_kael", "title": "THE WANDERER", "line": "A SWORD, A SCARF, NO HOME TO GO BACK TO."},
 	{"id": "lyra", "name": "LYRA", "hero": "female", "costume": "c_lyra", "title": "THE WANDERER", "line": "SHE FOLLOWS THE MAP HER MOTHER NEVER FINISHED."},
+	{"id": "pippa", "name": "PIPPA", "hero": "female", "costume": "c_pippa", "title": "HEXLING", "line": "HER HAT IS OLDER THAN SHE IS. SO ARE HER CURSES."},
+	{"id": "rosa", "name": "ROSA", "hero": "female", "costume": "c_rosa", "title": "THORN KNIGHT", "line": "A RED RIBBON FOR EVERY OATH SHE KEPT."},
+	{"id": "kiki", "name": "KIKI", "hero": "female", "costume": "c_kiki", "title": "ALLEYCAT", "line": "NINE LIVES. SPENT SEVEN. NOT WORRIED."},
+	{"id": "aurelia", "name": "AURELIA", "hero": "female", "costume": "c_aurelia", "title": "SAINT", "line": "SHE PRAYS FOR THE MONSTERS, THEN HITS THEM."},
+	{"id": "mochi", "name": "MOCHI", "hero": "female", "costume": "c_mochi", "title": "STORMCALLER", "line": "LOUD, FAST, AND ALWAYS SMELLS OF RAIN."},
+	{"id": "velvet", "name": "VELVET", "hero": "female", "costume": "c_velvet", "title": "HELLSPAWN", "line": "BORN BELOW. CLIMBING UP WAS BORING."},
+	{"id": "yuki", "name": "YUKI", "hero": "female", "costume": "c_yuki", "title": "FROSTBLOSSOM", "line": "WHERE SHE WALKS, FROST FLOWERS BLOOM."},
+	{"id": "sable", "name": "SABLE", "hero": "female", "costume": "c_sable", "title": "SHADE", "line": "NOBODY SAW HER COME IN. NOBODY EVER DOES."},
+	{"id": "juniper", "name": "JUNIPER", "hero": "female", "costume": "c_juniper", "title": "TINKERER", "line": "IF IT BREAKS, SHE FIXES IT. IF IT BITES, SHE BREAKS IT."},
+	{"id": "lulu", "name": "LULU", "hero": "female", "costume": "c_lulu", "title": "MOONHARE", "line": "SHE HEARS A TRAP CLICK THREE ROOMS AWAY."},
+	{"id": "marigold", "name": "MARIGOLD", "hero": "female", "costume": "c_marigold", "title": "PRINCESS", "line": "RAN AWAY FROM THE PALACE. STRAIGHT INTO A DUNGEON."},
+	{"id": "wren", "name": "WREN", "hero": "female", "costume": "c_wren", "title": "VAGABOND", "line": "A FEATHER IN HER CAP FOR EVERY BOSS."},
+	{"id": "tobias", "name": "TOBIAS", "hero": "male", "costume": "c_tobias", "title": "ARTIFICER", "line": "HIS GOGGLES HAVE SEEN THINGS."},
+	{"id": "ashe", "name": "ASHE", "hero": "male", "costume": "c_ashe", "title": "OGRE-KIN", "line": "HALF MONSTER. FULLY ON YOUR SIDE."},
 	{"id": "rhys", "name": "RHYS", "hero": "male", "costume": "c_rhys", "title": "CRIMSON KNIGHT", "line": "SWORN TO A KING WHO SLEEPS BELOW."},
 	{"id": "nyx", "name": "NYX", "hero": "female", "costume": "c_nyx", "title": "NIGHTBLADE", "line": "QUIET STEPS. SHARPER STEEL."},
 	{"id": "orin", "name": "ORIN", "hero": "male", "costume": "c_orin", "title": "STARSEER", "line": "HE READ HIS DEATH IN THE STARS. HE DISAGREES."},

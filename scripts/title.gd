@@ -251,7 +251,7 @@ func _draw_ui(ui: Node2D) -> void:
 		var ax: float = 240 + sd * (118 + pulse)
 		ui.draw_colored_polygon(PackedVector2Array([Vector2(ax + sd * 6, 140), Vector2(ax, 133), Vector2(ax, 147)]), Color("ffd55a"))
 	for i in Game.CHARACTERS.size():
-		var dx := 240 - (Game.CHARACTERS.size() - 1) * 4 + i * 8
+		var dx := 240 - (Game.CHARACTERS.size() - 1) * 3 + i * 6
 		ui.draw_rect(Rect2(dx - 1, 80, 3, 3), Color("ffd55a") if i == choice else Color("4a4068"))
 	UIArt.plate(ui, BTN_GEAR)
 	ui.draw_texture(UIArt.icon("gear"), BTN_GEAR.position + Vector2(3, 3))
