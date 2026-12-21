@@ -2,7 +2,7 @@ extends Node2D
 ## Hero status window: portrait, level, HP and every stat with its potion bonus.
 ## Opened from the HERO button on the HUD or C. Pauses the game while open.
 
-const SIZE := Vector2(300, 204)
+const SIZE := Vector2(384, 214)
 const C_BG := Color("191524")
 const C_GOLD := Color("e8b44a")
 const C_TEXT := Color("d8dcf0")
@@ -14,12 +14,23 @@ var VIEW := Vector2(480, 270)
 var panel := Rect2()
 var _close := Rect2()
 var portrait: AnimatedSprite2D
+var sel := 0
+var _plus: Array[Rect2] = []
+var _rows: Array[Rect2] = []
+const INFO := {
+	"str": "STR: ATTACK. LATER: BETTER SMITHING.",
+	"agi": "AGI: FASTER SWINGS AND A CHANCE TO DODGE.",
+	"vit": "VIT: MORE MAX HP AND DEFENCE.",
+	"int": "INT: MAGIC ATTACK FOR SKILLS. LATER: COOKING, BREWING.",
+	"dex": "DEX: MORE FINAL DAMAGE AND CRITICAL HITS.",
+	"luk": "LUK: MORE DROPS AND GOLD, AND CRITICAL HITS.",
+}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	z_index = 58
+	z_index = 120
 	portrait = AnimatedSprite2D.new()
 	portrait.sprite_frames = SpriteLib.hero_frames(Game.hero)
 	portrait.scale = Vector2(2, 2)
@@ -48,7 +59,7 @@ func _process(_delta: float) -> void:
 	VIEW = get_viewport_rect().size
 	panel = Rect2(((VIEW - SIZE) / 2.0).floor(), SIZE)
 	_close = Rect2(panel.end.x - 24, panel.position.y + 6, 16, 16)
-	portrait.position = panel.position + Vector2(56, 84)
+	portrait.position = panel.position + Vector2(54, 84)
 	if open:
 		queue_redraw()
 
@@ -63,9 +74,38 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_C, KEY_ESCAPE, KEY_BACKSPACE, KEY_ENTER]:
 			close()
+		var k: int = event.keycode - KEY_1
+		if k >= 0 and k < Game.STATS.size():
+			sel = k
+			_spend(k)
+		elif event.keycode in [KEY_UP, KEY_W]:
+			sel = (sel + Game.STATS.size() - 1) % Game.STATS.size()
+		elif event.keycode in [KEY_DOWN, KEY_S]:
+			sel = (sel + 1) % Game.STATS.size()
+		elif event.keycode in [KEY_RIGHT, KEY_D, KEY_SPACE]:
+			_spend(sel)
 	elif event is InputEventMouseButton and event.pressed:
 		if _close.grow(6).has_point(event.position) or not panel.has_point(event.position):
 			close()
+			return
+		for i in _plus.size():
+			if _plus[i].grow(3).has_point(event.position):
+				sel = i
+				_spend(i)
+				return
+		for i in _rows.size():
+			if _rows[i].has_point(event.position):
+				sel = i
+				Audio.play("ui_click", 0.0)
+				return
+
+
+func _spend(i: int) -> void:
+	if Game.spend_point(Game.STATS[i]):
+		Audio.play("ui_click", 0.0)
+		Game.save()
+	else:
+		Audio.play("denied", 0.0)
 
 
 func _row(y: float, label: String, base: String, bonus: String, color := C_TEXT, buff := "") -> void:
@@ -91,7 +131,7 @@ func _draw() -> void:
 	PixelFont.draw_centered(self, "X", _close.get_center().x, _close.position.y + 5, 1, Color("ff9aa6"), false)
 
 	# portrait column
-	var pc := Rect2(panel.position + Vector2(12, 28), Vector2(88, 104))
+	var pc := Rect2(panel.position + Vector2(12, 28), Vector2(84, 104))
 	UIArt.socket(self, pc, Color("110e18"))
 	draw_circle(pc.get_center() + Vector2(0, 28), 22, Color(0.9, 0.7, 0.4, 0.06))
 	PixelFont.draw_centered(self, "LV %d" % Game.level, pc.get_center().x, pc.end.y + 6, 1, Color("ffd55a"))
@@ -99,34 +139,68 @@ func _draw() -> void:
 	UIArt.bar(self, Rect2(pc.position.x + 4, pc.end.y + 17, pc.size.x - 8, 3), xk, Color("5ac8f0"))
 	UIArt.tiny_centered(self, "EXP %d/%d" % [Game.xp, Game.exp_needed()], pc.get_center().x, pc.end.y + 24, Color("9fd8f0"))
 
-	# stats
-	var b: Dictionary = Game.bonus
+	# base stats with + buttons
+	var cx := panel.position.x + 106
 	var y := panel.position.y + 30
-	var lh := 15
-	_row(y, "HP", "%d/%d" % [Game.hp, Game.max_hp], "+%d" % b.hp if b.hp > 0 else "", Color("ff8090"), _bf("hp"))
-	y += lh
-	_row(y, "ATK", str(Game.attack), "+%d" % b.atk if b.atk > 0 else "", C_TEXT, _bf("atk"))
-	y += lh
-	_row(y, "DEF", str(Game.defense), "+%d" % b.def if b.def > 0 else "", C_TEXT, _bf("def"))
-	y += lh
-	_row(y, "LUK", str(Game.luck), "+%d" % b.luk if b.luk > 0 else "", C_TEXT, _bf("luk"))
-	y += lh
-	_row(y, "SPD", "%d%%" % (100 + mini(3 * Game.speed, 60)), "+%d" % b.spd if b.spd > 0 else "", C_TEXT, _bf("spd"))
-	y += lh
-	_row(y, "CRIT", "%d%%" % int(round(Game.crit * 100)), "")
-	y += lh
-	_row(y, "GOLD", str(Game.gold), "", Color("ffd55a"))
-	y += lh
-	_row(y, "DEEPEST", "FLOOR %d" % Game.deepest, "")
-	# legend and how to raise stats
-	var tip_y := panel.end.y - 30
+	PixelFont.draw(self, "STATS", Vector2(cx, y - 1), 1, C_MUTED)
+	var pts := "POINTS %d" % Game.points
+	PixelFont.draw(self, pts, Vector2(cx + 128 - PixelFont.width(pts), y - 1), 1, C_GOLD if Game.points > 0 else C_MUTED)
+	y += 14
+	_plus.clear()
+	_rows.clear()
+	for i in Game.STATS.size():
+		var k: String = Game.STATS[i]
+		var row := Rect2(cx - 3, y - 3, 132, 15)
+		_rows.append(row)
+		if i == sel:
+			draw_rect(row, Color(0.9, 0.7, 0.3, 0.13))
+			draw_rect(Rect2(row.position, Vector2(2, row.size.y)), C_GOLD)
+		PixelFont.draw(self, Game.STAT_NAMES[k], Vector2(cx + 2, y), 1, C_TEXT if i == sel else C_MUTED)
+		var vx := cx + 34
+		var base := str(int(Game.stats[k]))
+		PixelFont.draw(self, base, Vector2(vx, y), 1, C_TEXT)
+		vx += PixelFont.width(base) + 5
+		var pb := int(Game.bonus.get(k, 0))
+		if pb > 0:
+			PixelFont.draw(self, "+%d" % pb, Vector2(vx, y), 1, C_BONUS)
+			vx += PixelFont.width("+%d" % pb) + 4
+		var eb := Game.buff(k)
+		if eb > 0:
+			PixelFont.draw(self, "+%d" % eb, Vector2(vx, y), 1, Color("7fd8ff"))
+		var pr := Rect2(cx + 114, y - 2, 13, 12)
+		_plus.append(pr)
+		if Game.points > 0:
+			UIArt.plate(self, pr, Color("2f6b3a"), Color("5fb070"))
+			UIArt.tiny_centered(self, "+", pr.get_center().x, pr.position.y + 3, Color.WHITE, false)
+		y += 15
+
+	# what the stats come to
+	var dx := panel.position.x + 250
+	var dy := panel.position.y + 30
+	PixelFont.draw(self, "DETAILS", Vector2(dx, dy - 1), 1, C_MUTED)
+	dy += 14
+	var lines := [
+		["HP", "%d/%d" % [Game.hp, Game.max_hp], Color("ff8090")], ["ATK", str(Game.attack), C_TEXT],
+		["MATK", str(Game.matk), Color("b8a0ff")], ["DEF", str(Game.defense), C_TEXT],
+		["ASPD", "%d%%" % int(round(Game.aspd * 100)), C_TEXT], ["FLEE", "%d%%" % int(round(Game.flee * 100)), C_TEXT],
+		["CRIT", "%d%%" % int(round(Game.crit * 100)), C_TEXT], ["DMG", "+%d%%" % int(round(Game.dmg_bonus * 100)), C_TEXT],
+		["DROP", "+%d%%" % (Game.luck * 2), Color("ffd55a")],
+	]
+	for l in lines:
+		PixelFont.draw(self, l[0], Vector2(dx, dy), 1, C_MUTED)
+		PixelFont.draw(self, l[1], Vector2(dx + 120 - PixelFont.width(l[1]), dy), 1, l[2])
+		dy += 13
+	draw_rect(Rect2(dx - 8, panel.position.y + 28, 1, 132), Color("2e2846"))
+
+	# selected stat explained, then the legend
+	var tip_y := panel.end.y - 34
 	draw_rect(Rect2(panel.position.x + 12, tip_y - 6, panel.size.x - 24, 1), Color("2e2846"))
-	var lx := panel.position.x + 14
-	PixelFont.draw(self, "+N", Vector2(lx, tip_y), 1, C_BONUS)
-	UIArt.tiny(self, "STAT POTIONS, FOREVER", Vector2(lx + 20, tip_y + 1), C_MUTED)
-	PixelFont.draw(self, "+N", Vector2(lx + 150, tip_y), 1, Color("7fd8ff"))
-	UIArt.tiny(self, "ELIXIRS, TIMED (MAX X2)", Vector2(lx + 170, tip_y + 1), C_MUTED)
-	UIArt.tiny_centered(self, "DEF CUTS DAMAGE.  LUK GIVES MORE DROPS AND CRITS.", panel.get_center().x, tip_y + 13, C_MUTED)
+	PixelFont.draw_centered(self, INFO[Game.STATS[sel]], panel.get_center().x, tip_y, 1, C_TEXT)
+	var lx := panel.position.x + 40
+	PixelFont.draw(self, "+N", Vector2(lx, tip_y + 14), 1, C_BONUS)
+	UIArt.tiny(self, "STAT POTIONS, FOREVER", Vector2(lx + 18, tip_y + 15), C_MUTED)
+	PixelFont.draw(self, "+N", Vector2(lx + 170, tip_y + 14), 1, Color("7fd8ff"))
+	UIArt.tiny(self, "ELIXIRS, TIMED (MAX X2)", Vector2(lx + 188, tip_y + 15), C_MUTED)
 
 
 func _bf(stat: String) -> String:

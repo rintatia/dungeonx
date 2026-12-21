@@ -153,9 +153,10 @@ func _ready() -> void:
 		touch.release_all()
 		status_ui.show_status())
 	if "--status" in OS.get_cmdline_user_args():
-		Game.bonus.atk = 3
+		Game.bonus.str = 3
 		Game.bonus.luk = 2
-		Game.buffs = {"hp": {"stacks": 2, "amount": 10, "time": 512.0, "item": "elixir_life"}, "atk": {"stacks": 1, "amount": 5, "time": 200.0, "item": "elixir_str"}}
+		Game.points = 6
+		Game.buffs = {"hp": {"stacks": 2, "amount": 10, "time": 512.0, "item": "elixir_life"}, "str": {"stacks": 1, "amount": 5, "time": 200.0, "item": "elixir_str"}}
 		status_ui.show_status.call_deferred()
 
 	_spawn_player()
@@ -1206,6 +1207,7 @@ var _warned := false
 
 func player_attack(center: Vector2, radius: float, damage: int, from: Vector2) -> void:
 	damage = maxi(1, int(round(damage * randf_range(0.9, 1.1))))
+	damage = int(round(damage * (1.0 + Game.dmg_bonus)))
 	var is_crit := randf() < Game.crit
 	if is_crit:
 		damage = int(round(damage * 1.6))
@@ -1295,7 +1297,7 @@ func on_mob_killed(m: Node2D) -> void:
 	var ups := Game.add_exp(gain)
 	if ups > 0:
 		Audio.play("level_up", 0.0)
-		hud.announce("LEVEL %d" % Game.level, "HP FULLY RESTORED")
+		hud.announce("LEVEL %d" % Game.level, "+%d STAT POINTS. OPEN HERO TO SPEND THEM" % (Game.STAT_POINTS * ups))
 		float_text(player.global_position + Vector2(0, -34), "LEVEL UP!", Color("ffd55a"))
 	var gr: Array = m.info.gold
 	var mult := 1

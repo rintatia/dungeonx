@@ -15,7 +15,7 @@ var _t := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	z_index = 55
+	z_index = 121
 
 
 func pause() -> void:

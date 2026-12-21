@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.2.16"
+const VERSION := "0.2.17"
 
 var hero := "male"
 var floor_num := 1
@@ -19,17 +19,40 @@ var kills := 0
 var bag := {}                # item id -> count (no limit)
 var shortcuts := ["", "", "", "", ""]   # 5 quick-use slots (food and potions)
 var run_seed := 0
-## Stats: level growth plus permanent bonuses from stat potions.
-var bonus := {"hp": 0, "atk": 0, "def": 0, "luk": 0, "spd": 0}
+## Five base stats, raised with points (3 per level, spent in the status
+## window), stat potions (for good) and elixirs (for a while):
+##   STR attack, smithing               AGI attack speed, flee
+##   VIT max HP, defence                INT magic attack, cooking, brewing
+##   DEX final damage, crit               LUK drops and gold, crit
+const STATS := ["str", "agi", "vit", "int", "dex", "luk"]
+const STAT_POINTS := 4
+var stats := {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}
+var points := 4
+var bonus := {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
 ## Timed elixirs: stat -> {"stacks", "amount" (per stack), "time" (seconds left),
 ## "item"}. A second dose doubles the bonus and adds its time; two is the cap.
 var buffs := {}
 const BUFF_MAX := 2
 
 
-func buff(stat: String) -> int:
-	var b: Dictionary = buffs.get(stat, {})
+func buff(s: String) -> int:
+	var b: Dictionary = buffs.get(s, {})
 	return int(b.get("amount", 0)) * int(b.get("stacks", 0))
+
+
+## Total of a base stat: spent points + potions + elixirs.
+func stat(s: String) -> int:
+	return int(stats.get(s, 0)) + int(bonus.get(s, 0)) + buff(s)
+
+
+func spend_point(s: String) -> bool:
+	if points <= 0 or not s in STATS:
+		return false
+	stats[s] = int(stats[s]) + 1
+	points -= 1
+	if s == "vit":
+		hp += 3
+	return true
 
 
 ## Called by the level every frame of play (not while paused).
@@ -39,25 +62,41 @@ func tick_buffs(delta: float) -> void:
 		if buffs[k].time <= 0.0:
 			buffs.erase(k)
 			hp = mini(hp, max_hp)
+
+
 var max_hp: int:
 	get:
-		return 30 + 6 * (level - 1) + int(bonus.hp) + buff("hp")
+		return 22 + int(4.5 * (level - 1)) + 3 * stat("vit") + int(bonus.get("hp", 0)) + buff("hp")
 var attack: int:
 	get:
-		return 4 + int((level - 1) * 1.5) + int(bonus.atk) + buff("atk")
+		return int(2.0 + 0.8 * level + 0.9 * stat("str"))
+## Magic attack for element skills.
+var matk: int:
+	get:
+		return int(2.0 + 0.8 * level + 1.1 * stat("int"))
 var defense: int:
 	get:
-		return int((level - 1) * 0.8) + int(bonus.def) + buff("def")
+		return int(0.4 * (level - 1) + 0.4 * stat("vit"))
+## Attack animation speed: +1.5% per AGI, up to x2.
+var aspd: float:
+	get:
+		return minf(1.0 + 0.015 * stat("agi"), 2.0)
+## Chance to dodge a hit: 0.4% per AGI, up to 40%.
+var flee: float:
+	get:
+		return minf(0.004 * stat("agi"), 0.4)
+## Extra final damage: +0.8% per DEX.
+var dmg_bonus: float:
+	get:
+		return 0.008 * stat("dex")
+## LUK drives drop and gold bonuses.
 var luck: int:
 	get:
-		return 1 + level / 5 + int(bonus.luk) + buff("luk")
-var speed: int:
-	get:
-		return int(bonus.spd) + buff("spd")
-## Chance of a critical hit (x1.6): 5% + 0.5% per luck, capped at 40%.
+		return stat("luk")
+## Critical hit (x1.6): 3% + 0.15% per DEX + 0.3% per LUK, up to 50%.
 var crit: float:
 	get:
-		return minf(0.05 + 0.005 * luck, 0.4)
+		return minf(0.03 + 0.0015 * stat("dex") + 0.003 * stat("luk"), 0.5)
 
 
 ## Damage after defence: each point of DEF blocks a little less than the last.
@@ -74,7 +113,7 @@ var curtain: CanvasLayer
 var floor_gold := 0
 ## Red / black dungeon: a one-off floor opened with a special key. Drops x2 / x3,
 ## Myth items possible. Leaving (either circle) or dying returns to special_from.
-const STAT_NAMES := {"hp": "MAX HP", "atk": "ATK", "def": "DEF", "luk": "LUK", "spd": "SPD"}
+const STAT_NAMES := {"str": "STR", "agi": "AGI", "vit": "VIT", "int": "INT", "dex": "DEX", "luk": "LUK", "hp": "MAX HP"}
 var poison := 0.0             # seconds of poison left: loses HP over time, never kills
 var special := ""
 var special_from := 0
@@ -143,7 +182,9 @@ func new_run() -> void:
 	deepest = 1
 	level = 1
 	xp = 0
-	bonus = {"hp": 0, "atk": 0, "def": 0, "luk": 0, "spd": 0}
+	bonus = {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
+	stats = {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}
+	points = STAT_POINTS
 	buffs = {}
 	poison = 0.0
 	hp = max_hp
@@ -169,6 +210,7 @@ func add_exp(amount: int) -> int:
 		xp -= exp_needed()
 		level += 1
 		ups += 1
+		points += STAT_POINTS
 	if ups > 0:
 		hp = max_hp
 	return ups
@@ -369,7 +411,7 @@ func save() -> void:
 	var data := {
 		"version": VERSION, "hero": hero, "floor": floor_num, "checkpoint": checkpoint, "deepest": deepest,
 		"level": level, "exp": xp, "hp": hp, "gold": gold, "kills": kills, "bag": bag, "seed": run_seed,
-		"shortcuts": shortcuts, "bonus": bonus, "buffs": buffs,
+		"shortcuts": shortcuts, "bonus": bonus, "buffs": buffs, "stats": stats, "points": points,
 		"visited": visited.keys(), "cleared": cleared.keys(), "arrive": arrive_from,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -430,15 +472,28 @@ func load_save() -> bool:
 	for v in d.get("cleared", []):
 		cleared[int(v)] = true
 	arrive_from = d.get("arrive", "above")
-	bonus = {"hp": 0, "atk": 0, "def": 0, "luk": 0, "spd": 0}
+	bonus = {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
 	buffs = {}
 	var bf: Dictionary = d.get("buffs", {})
 	for k in bf:
 		if bonus.has(k) and bf[k] is Dictionary:
 			buffs[k] = {"stacks": int(bf[k].get("stacks", 1)), "amount": int(bf[k].get("amount", 0)), "time": float(bf[k].get("time", 0)), "item": str(bf[k].get("item", ""))}
 	var bn: Dictionary = d.get("bonus", {})
-	for k in bonus:
-		bonus[k] = int(bn.get(k, 0))
+	var old_keys := {"atk": "str", "def": "dex", "spd": "agi"}   # saves from before the five stats
+	for k in bn:
+		var nk: String = old_keys.get(k, k)
+		if bonus.has(nk):
+			bonus[nk] = int(bonus[nk]) + int(bn[k])
+	if d.has("stats"):
+		var st: Dictionary = d.stats
+		for k in STATS:
+			stats[k] = int(st.get(k, 3))
+		if not st.has("vit"):
+			points += STAT_POINTS / 2 * level   # saves made before VIT get points to put in it
+		points = int(d.get("points", 0))
+	else:
+		stats = {"str": 3, "agi": 3, "vit": 3, "int": 3, "dex": 3, "luk": 3}
+		points = STAT_POINTS * level     # every level's points, to spend now
 	shortcuts = ["", "", "", "", ""]
 	var sc: Array = d.get("shortcuts", [])
 	for i in mini(sc.size(), 5):

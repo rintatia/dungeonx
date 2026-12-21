@@ -25,7 +25,7 @@ var _rows: Array[Rect2] = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	z_index = 60
+	z_index = 120
 
 
 func _items() -> Array:

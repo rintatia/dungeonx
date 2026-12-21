@@ -111,7 +111,7 @@ func _move() -> void:
 	var running := Input.is_action_pressed("run")
 	if dir.length() > 0.1:
 		facing = _dir_name(dir, facing)
-		velocity = dir.normalized() * (RUN_SPEED if running else WALK_SPEED) * minf(1.0 + 0.03 * Game.speed, 1.6)
+		velocity = dir.normalized() * (RUN_SPEED if running else WALK_SPEED) 
 		_play("run" if running else "walk")
 	else:
 		velocity = Vector2.ZERO
@@ -135,6 +135,7 @@ static func _dir_name(v: Vector2, current: String) -> String:
 
 func _play(anim: String, restart := false) -> void:
 	var name := "%s_%s" % [anim, facing]
+	spr.speed_scale = Game.aspd if anim == "attack" else 1.0
 	if restart or spr.animation != name:
 		spr.play(name)
 
@@ -154,6 +155,10 @@ func take_damage(amount: int, from: Vector2) -> void:
 		return
 	if state == "fishing":
 		state = "move"
+	if randf() < Game.flee:
+		level.float_text(global_position + Vector2(0, -30), "MISS", Color("9fe0ff"))
+		invuln = 0.3
+		return
 	amount = Game.reduce_damage(amount)
 	Game.hp = maxi(0, Game.hp - amount)
 	level.float_text(global_position + Vector2(0, -30), "-%d" % amount, Color("ff6070"))

@@ -390,10 +390,23 @@ func run(tree: SceneTree) -> void:
 	Game.floor_num = keep_floor
 
 	# stats: permanent potion, timed elixir stacking to x2
-	var atk_base := Game.attack
+	var str_base := Game.stat("str")
 	Game.add_item("potion_might")
 	Game.use_item("potion_might")
-	_check("stat potion adds ATK for good", Game.attack == atk_base + 1)
+	_check("stat potion adds STR for good", Game.stat("str") == str_base + 1)
+	var pts_before := Game.points
+	Game.add_exp(Game.exp_needed())
+	_check("level up gives 4 stat points", Game.points == pts_before + 4)
+	var atk_before := Game.attack
+	for i in 4:
+		Game.spend_point("str")
+	_check("spending STR raises ATK", Game.attack > atk_before and Game.points == pts_before)
+	var vit_hp := Game.max_hp
+	var vit_def := Game.defense
+	Game.points += 3
+	for i in 3:
+		Game.spend_point("vit")
+	_check("VIT raises max HP and DEF", Game.max_hp == vit_hp + 9 and Game.defense >= vit_def + 1)
 	var hp_base := Game.max_hp
 	Game.add_item("elixir_life", 3)
 	Game.use_item("elixir_life")

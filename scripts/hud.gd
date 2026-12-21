@@ -182,6 +182,10 @@ func _draw() -> void:
 		UIArt.plate(self, r)
 		draw_texture(b[1], r.position + Vector2(3, 3))
 		UIArt.tiny_centered(self, b[2], r.get_center().x, r.end.y + 2, Color("8f97b5"))
+		if b[2] == "HERO" and Game.points > 0 and fmod(_blink, 1.0) < 0.7:
+			draw_rect(Rect2(r.end.x - 6, r.position.y - 2, 8, 8), Color("0a0810"))
+			draw_rect(Rect2(r.end.x - 5, r.position.y - 1, 6, 6), Color("e8475a"))
+			UIArt.tiny(self, "!", Vector2(r.end.x - 4, r.position.y), Color.WHITE, false)
 	# shortcut bar
 	var q := quickbar_rect()
 	UIArt.plate(self, q.grow(3))

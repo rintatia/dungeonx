@@ -805,11 +805,6 @@ def potion_might():
                         (220, 90, 40), lambda c: (c.line(6, 12.5, 10.5, 7, 1.2, "e"), c.line(6.5, 9, 8.5, 11, 1.0, "e")))
 
 
-def potion_iron():
-    return _stat_bottle(lambda c: c.rect(3, 4, 12, 14, "#"),
-                        (110, 130, 170), lambda c: c.poly([(5.5, 7), (10.5, 7), (10.5, 10), (8, 12.5), (5.5, 10)], "e"))
-
-
 def potion_fortune():
     def mark(c):
         for x, y in ((6.6, 8.6), (9.4, 8.6), (8, 7.2), (8, 10)):
@@ -833,7 +828,21 @@ def potion_swift():
     return _stat_bottle(lambda c: c.poly([(6, 4), (9.9, 4), (13, 9), (8, 15), (3, 9)], "#"), (60, 190, 220), mark)
 
 
-for _n in ("potion_might", "potion_iron", "potion_fortune", "potion_vigor", "potion_swift"):
+def potion_insight():
+    def mark(c):
+        c.ell(8, 9.6, 3, 1.8, "e")
+        c.disc(8, 9.6, 1.0, "k")
+    return _stat_bottle(lambda c: c.ell(8, 9.6, 5.2, 5.4, "#"), (90, 110, 220), mark)
+
+
+def potion_precision():
+    def mark(c):
+        c.ring(8, 10, 3.2, 3.2, 1.0, "e")
+        c.pts([(8, 10), (8, 6), (8, 14), (4, 10), (12, 10)], "e")
+    return _stat_bottle(lambda c: c.poly([(5, 4), (10.9, 4), (12.5, 8), (12.5, 14.5), (3.5, 14.5), (3.5, 8)], "#"), (200, 170, 60), mark)
+
+
+for _n in ("potion_might", "potion_insight", "potion_precision", "potion_fortune", "potion_vigor", "potion_swift"):
     DRAWN[_n] = globals()[_n]
 
 
@@ -855,8 +864,12 @@ def elixir_str():
     return _elixir((230, 120, 40), lambda c: c.poly([(6.5, 12.5), (9.5, 9), (10.5, 10)], "e"))
 
 
-def elixir_stone():
-    return _elixir((130, 140, 150), lambda c: c.rect(6, 10, 10, 12, "e"))
+def elixir_mind():
+    return _elixir((100, 110, 230), lambda c: (c.ell(8, 11, 2.6, 1.5, "e"), c.put(8, 11, "k")))
+
+
+def elixir_focus():
+    return _elixir((210, 170, 50), lambda c: (c.ring(8, 11, 2.6, 2.6, 0.9, "e"), c.put(8, 11, "e")))
 
 
 def elixir_luck():
@@ -871,5 +884,5 @@ def elixir_wind():
     return _elixir((90, 210, 230), lambda c: (c.line(5, 10, 10.5, 10, 0.9, "e"), c.line(6, 12, 11.5, 12, 0.9, "e")))
 
 
-for _n in ("elixir_str", "elixir_stone", "elixir_luck", "elixir_life", "elixir_wind"):
+for _n in ("elixir_str", "elixir_mind", "elixir_focus", "elixir_luck", "elixir_life", "elixir_wind"):
     DRAWN[_n] = globals()[_n]
