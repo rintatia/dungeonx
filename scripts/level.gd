@@ -1227,7 +1227,7 @@ func _spawn_pickup(kind: String, v: int, p: Vector2, scatter: bool, id := "") ->
 func on_mob_killed(m: Node2D) -> void:
 	Game.kills += 1
 	var g: Dictionary = m.gdata
-	var gain := int(round(m.info.exp * g.exp * (1.0 + 0.1 * (Game.floor_num - 1))))
+	var gain := int(round(m.info.exp * g.exp * (1.0 + 0.04 * (Game.floor_num - 1))))
 	float_text(m.global_position + Vector2(0, -30), "+%d EXP" % gain, Color("9fe0ff"))
 	var ups := Game.add_exp(gain)
 	if ups > 0:

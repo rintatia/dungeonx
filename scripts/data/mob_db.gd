@@ -27,9 +27,9 @@ const MOBS := {
 
 const GRADES := {
 	"normal": {"name": "", "hp": 1.0, "atk": 1.0, "exp": 1.0, "rolls": 1, "rare": 0.0, "scale": 1, "outline": Color(0, 0, 0, 0)},
-	"elite": {"name": "ELITE", "hp": 1.8, "atk": 1.4, "exp": 2.0, "rolls": 2, "rare": 0.25, "scale": 1, "outline": Color("6fb6ff")},
-	"champion": {"name": "CHAMPION", "hp": 3.0, "atk": 1.8, "exp": 4.0, "rolls": 3, "rare": 1.0, "scale": 1, "outline": Color("ffc84a")},
-	"boss": {"name": "BOS", "hp": 6.0, "atk": 2.0, "exp": 15.0, "rolls": 5, "rare": 1.0, "scale": 2, "outline": Color("ff4a5c")},
+	"elite": {"name": "ELITE", "hp": 1.8, "atk": 1.2, "exp": 2.0, "rolls": 2, "rare": 0.25, "scale": 1, "outline": Color("6fb6ff")},
+	"champion": {"name": "CHAMPION", "hp": 3.0, "atk": 1.3, "exp": 4.0, "rolls": 3, "rare": 1.0, "scale": 1, "outline": Color("ffc84a")},
+	"boss": {"name": "BOSS", "hp": 5.0, "atk": 1.0, "exp": 15.0, "rolls": 5, "rare": 1.0, "scale": 2, "outline": Color("ff4a5c")},
 }
 
 const THEMES := [
@@ -152,14 +152,16 @@ static func is_boss_floor(floor_num: int) -> bool:
 	return floor_num % 3 == 0
 
 
-## HP and reward multiplier for depth: +6% per floor, x1.5 per Tier.
+## HP and reward multiplier for depth: linear, +19% of the floor-1 value per
+## floor, x1.5 per Tier. Tuned with tools/balance.py so a fair-levelled hero
+## needs ~3-4 hits per monster and survives ~9-10 of theirs on every floor.
 static func power(floor_num: int) -> float:
-	return pow(1.06, floor_num - 1) * pow(1.5, tier(floor_num) - 1)
+	return (1.0 + 0.19 * (floor_num - 1)) * pow(1.5, tier(floor_num) - 1)
 
 
-## Attack grows slower than HP so deep floors stay fair: +4.5% per floor.
+## Monster attack: 75% of the table value on floor 1, +17% per floor.
 static func power_atk(floor_num: int) -> float:
-	return pow(1.045, floor_num - 1) * pow(1.3, tier(floor_num) - 1)
+	return 0.75 * (1.0 + 0.17 * (floor_num - 1)) * pow(1.3, tier(floor_num) - 1)
 
 
 ## Void Sanctum alternates its book: dark on odd Tiers, light on even Tiers.

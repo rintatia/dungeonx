@@ -1,4 +1,5 @@
 extends Node
+const MobScript := preload("res://scripts/mob.gd")
 ## Smoke test, run with:  godot --headless -- --floor=1 --selftest
 ## Drives the real player through combat, loot, bag, chest, traps, the exit
 ## circle, a boss floor (key + seal), death and the save file.
@@ -368,6 +369,25 @@ func run(tree: SceneTree) -> void:
 		for k in t:
 			kinds[k] = true
 	_check("five hazard kinds in use", kinds.size() == 5)
+
+	# balance: a level-4 hero on floor 3 survives several boss slams and needs
+	# ~20+ hits for the boss; a normal monster takes 2-5 hits
+	var keep_lv := Game.level
+	var keep_floor := Game.floor_num
+	Game.level = 4
+	var bs = MobScript.new()
+	bs.setup(MobDB.THEMES[0].boss, "boss", 3, tree.current_scene, tree.current_scene.player)
+	var slams := float(Game.max_hp) / Game.reduce_damage(int(bs.atk * 1.3))
+	var boss_hits := float(bs.max_hp) / Game.attack
+	_check("floor 3 boss: hero survives 4+ slams (%.1f)" % slams, slams >= 4.0)
+	_check("floor 3 boss: 15-35 hits to beat (%.0f)" % boss_hits, boss_hits >= 15.0 and boss_hits <= 35.0)
+	var nm = MobScript.new()
+	nm.setup("orc1", "normal", 3, tree.current_scene, tree.current_scene.player)
+	_check("floor 3 orc: 2-5 hits (%.1f)" % (float(nm.max_hp) / Game.attack), float(nm.max_hp) / Game.attack >= 2.0 and float(nm.max_hp) / Game.attack <= 5.0)
+	bs.free()
+	nm.free()
+	Game.level = keep_lv
+	Game.floor_num = keep_floor
 
 	# stats: permanent potion, timed elixir stacking to x2
 	var atk_base := Game.attack

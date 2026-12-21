@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.2.13"
+const VERSION := "0.2.14"
 
 var hero := "male"
 var floor_num := 1
@@ -158,7 +158,7 @@ func new_run() -> void:
 
 
 func exp_needed() -> int:
-	return int(round(20.0 * pow(level, 1.5)))
+	return int(round(20.0 * pow(level, 1.6)))
 
 
 ## Returns how many levels were gained.
