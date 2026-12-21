@@ -120,7 +120,7 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     raw = sys.argv[1]
-    for sub in ("tiles", "sprites", "characters/male", "characters/female", "enemies"):
+    for sub in ("tiles", "sprites", "characters/male", "characters/female", "enemies", "data"):
         os.makedirs(os.path.join(ASSETS, sub), exist_ok=True)
 
     walls = Image.open(find(raw, "walls_floor.png")).convert("RGBA")
@@ -247,8 +247,8 @@ def build_mobs(raw):
         info[mid] = {"frames": frames, "foot": foot}
     with open(os.path.join(DATA, "mob_sheets.json"), "w") as f:
         json.dump(info, f, indent=1)
-    import mob_art
-    mob_art.build(ASSETS)
+    # Hand-drawn CraftPix mobs only: the code-drawn ones are not used.
+
 
 
 # The base bodies come with a deep tan; this lifts every skin step to a fairer
