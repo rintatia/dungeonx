@@ -145,11 +145,14 @@ func _draw() -> void:
 		var b: Dictionary = BUTTONS[a]
 		var down: bool = a in button_touch.values() or (a == "run" and run_on)
 		var bp := _bpos(b)
-		var accent := Color("ffd27a") if a == "attack" else Color(1, 1, 1)
-		UIArt.glass_button(self, bp, b.r, down, accent)
-		var tex := UIArt.icon_white(b.icon)
-		var sz := tex.get_size() * 2.0
-		var ip := (bp - sz / 2.0 + Vector2(0, 1 if down else 0)).round()
-		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1, 1, 1, 0.95 if down else 0.82))
+		# no ring: the coloured pixel icon itself is the button, with a soft
+		# shadow so it reads on any floor; pressing sinks and brightens it
+		var tex := UIArt.icon(b.icon)
+		var k := 3.0 if a == "attack" else 2.0
+		var sz := tex.get_size() * k
+		var ip := (bp - sz / 2.0 + Vector2(0, 2 if down else 0)).round()
+		draw_circle(bp + Vector2(0, sz.y * 0.32), sz.x * 0.3, Color(0, 0, 0, 0.22))
+		draw_texture_rect(tex, Rect2(ip + Vector2(k, k), sz), false, Color(0, 0, 0, 0.5))
+		draw_texture_rect(tex, Rect2(ip, sz), false, Color(1.25, 1.2, 1.1, 1.0) if down else Color(1, 1, 1, 0.92))
 		if b.label != "":
-			UIArt.tiny_centered(self, b.label, bp.x, bp.y + b.r + 3, Color(1, 1, 1, 0.6))
+			UIArt.tiny_centered(self, b.label, bp.x, ip.y + sz.y + 1, Color(1, 1, 1, 0.75 if down else 0.6))

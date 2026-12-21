@@ -82,6 +82,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 
 | Versi | Build | Isi |
 |---|---|---|
+| 0.2.15 | 17 | Tombol RUN/ATK/OPEN: ikon berwarna tanpa lingkaran, dengan bayangan lembut |
 | 0.2.14 | 16 | Keseimbangan ulang 60 floor (tools/balance.py): skala mob linear, bos tidak lagi one-shot, level naik wajar |
 | 0.2.13 | 15 | Window Status (ATK, DEF, LUK, SPD, CRIT), 5 potion stat permanen, 5 elixir berwaktu bisa ditumpuk 2x, UI simetris (margin sama, teks tepat di tengah), tombol sentuh baru, detail lantai per gaya, sarang laba-laba, cahaya cairan |
 | 0.2.12 | 14 | Drop unik tema 6-20 (45 material, 15 trofi, 15 kunci), Red/Black Key dan dungeon spesial (drop 2x/3x, rarity Myth, Guardian), jebakan baru (gas racun, panah, batu menggelinding, semburan api) dan status racun, tombol pause/play, tombol serang baru |
