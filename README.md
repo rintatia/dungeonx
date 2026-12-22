@@ -95,6 +95,7 @@ Pakai keystore yang sama untuk setiap update, kalau tidak HP akan menolak update
 | 0.8.0 | 29 | Mob baru: 3 Big Jelly (pack slime CraftPix), Ember Phoenix dan Shroomkin (animasi kiriman); efek ledakan CraftPix untuk jurus, hantaman bos, dan kematian monster; dekor batu, sarang laba-laba, toples spesimen, rak alkimia; ikon potion dan pedang dari pack 32px; item baru Jelly Gel, Ember Feather, Spore Cap, Jelly Tonic, Phoenix Draught |
 | 0.8.1 | 30 | Ikon aplikasi baru: Shroomkin di pintu dungeon |
 | 0.8.2 | 31 | Ikon aplikasi: hanya Shroomkin (frame 6) di atas warna polos |
+| 0.9.0 | 32 | Tinggal 2 hero, didesain ulang di atas animasi CraftPix: Kael (rambut hitam jabrik dengan poni merah, mantel panjang navy berlist perak, syal merah, mata merah, pedang) dan Lyra (ponytail tinggi cokelat kemerahan, baju merah berlist emas, syal teal, bot tinggi, tombak); hadiah kostum quest diganti gold; syal tidak lagi naik ke wajah saat menyerang |
 | 0.2.16 | 18 | Tombol batu rune (pilihan B) rapat di sekitar ATK dengan tempat 3 skill, terrain: petak tanah kedua (autotile sudut, 3 varian), jalan setapak masuk-keluar, detail menumpuk di kaki dinding |
 | 0.2.15 | 17 | Tombol RUN/ATK/OPEN: ikon berwarna tanpa lingkaran, dengan bayangan lembut |
 | 0.2.14 | 16 | Keseimbangan ulang 60 floor (tools/balance.py): skala mob linear, bos tidak lagi one-shot, level naik wajar |

@@ -8,7 +8,7 @@ extends RefCounted
 ## type: reach (floor), boss (boss floor), kill (any monster from min_floor),
 ##       cull (one monster kind), bring (items, handed over), cook (dishes cooked),
 ##       forge (sword tier).
-## reward: {gold, items {id: n}, recipes [..], costume, points}
+## reward: {gold, items {id: n}, recipes [..], points}
 
 const MAX_ACTIVE := 6           # story + requests + guild jobs together
 const MAX_GUILD := 3
@@ -41,11 +41,11 @@ const STORY := [
 	{"title": "THE DROWNED SEWERS", "type": "boss", "target": 6, "text": "THE BLOOM QUEEN ROTS THE WATER WE DRINK. END HER.",
 		"reward": {"gold": 300, "recipes": ["elixir_str", "elixir_life"], "points": 30}},
 	{"title": "COLD HANDS", "type": "boss", "target": 9, "text": "THE FROST KING SITS ON FLOOR 9. TAKE THIS CLOAK WHEN HE FALLS.",
-		"reward": {"gold": 450, "costume": "ranger", "points": 40}},
+		"reward": {"gold": 700, "points": 40}},
 	{"title": "THE MOLTEN FORGE", "type": "boss", "target": 12, "text": "THE MAGMA KING FEEDS THE FIRES BELOW. PUT THEM OUT.",
 		"reward": {"gold": 650, "recipes": ["potion_might", "potion_vigor"], "points": 50}},
 	{"title": "THE VOID SANCTUM", "type": "boss", "target": 15, "text": "THE VOID PRIEST CALLS SOMETHING UP FROM THE DARK. STOP HIM.",
-		"reward": {"gold": 1000, "costume": "noble", "recipes": ["potion_swift", "potion_insight"], "points": 60}},
+		"reward": {"gold": 1500, "recipes": ["potion_swift", "potion_insight"], "points": 60}},
 	{"title": "HALFWAY DOWN", "type": "reach", "target": 30, "text": "NO ONE FROM TOWN HAS SEEN FLOOR 30 AND LIVED. BE THE FIRST.",
 		"reward": {"gold": 3000, "items": {"core_light": 2, "core_dark": 2}, "points": 120}},
 	{"title": "THE KING OF NIGHT", "type": "boss", "target": 60, "text": "AT THE BOTTOM SITS THE KING OF NIGHT. THIS IS WHAT YOU WERE BORN FOR.",
@@ -97,7 +97,7 @@ const RANKS := [
 	{"name": "C", "points": 200, "reward": {"gold": 500, "items": {"core_earth": 2, "core_water": 2}}},
 	{"name": "B", "points": 500, "reward": {"gold": 1000, "recipes": ["potion_precision"]}},
 	{"name": "A", "points": 1200, "reward": {"gold": 2000, "recipes": ["potion_fortune"]}},
-	{"name": "S", "points": 3000, "reward": {"gold": 5000, "costume": "champion"}},
+	{"name": "S", "points": 3000, "reward": {"gold": 7500}},
 ]
 
 ## What the grocer sells: food and potions only. Price = item price x2.

@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.8.2"
+const VERSION := "0.9.0"
 
 var hero := "male"
 var floor_num := 1
@@ -149,43 +149,15 @@ var floor_gold := 0
 ## Red / black dungeon: a one-off floor opened with a special key. Drops x2 / x3,
 ## Myth items possible. Leaving (either circle) or dying returns to special_from.
 const STAT_NAMES := {"str": "STR", "agi": "AGI", "vit": "VIT", "int": "INT", "dex": "DEX", "luk": "LUK", "hp": "MAX HP"}
-## Worn costume ("" = the bare base body). Painted over every animation by tools/costume.py.
-const COSTUMES := {"adventurer": "ADVENTURER", "ranger": "RANGER", "noble": "NOBLE", "champion": "CHAMPION",
-	"c_kael": "WANDERER", "c_rhys": "CRIMSON KNIGHT", "c_orin": "STARSEER", "c_bram": "HUNTER", "c_sol": "SUNBLADE",
-	"c_lyra": "WANDERER", "c_nyx": "NIGHTBLADE", "c_mirae": "CLERIC", "c_vex": "ROGUE", "c_sera": "DRUID",
-	"c_pippa": "HEXLING", "c_rosa": "THORN KNIGHT", "c_kiki": "ALLEYCAT", "c_aurelia": "SAINT", "c_mochi": "STORMCALLER",
-	"c_velvet": "HELLSPAWN", "c_yuki": "FROSTBLOSSOM", "c_sable": "SHADE", "c_juniper": "TINKERER", "c_lulu": "MOONHARE",
-	"c_marigold": "PRINCESS", "c_wren": "VAGABOND", "c_tobias": "ARTIFICER", "c_ashe": "OGRE-KIN"}
-## Heroes to start as (title screen carousel). Each wears its own look; quest
-## costumes can be worn on top later.
+## The look of each playable hero, drawn over the CraftPix bodies by tools/costume.py.
+const COSTUMES := {"kael": "KAEL", "lyra": "LYRA"}
+## Heroes to start as (title screen carousel).
 const CHARACTERS := [
-	{"id": "kael", "name": "KAEL", "hero": "male", "costume": "c_kael", "title": "THE WANDERER", "line": "A SWORD, A SCARF, NO HOME TO GO BACK TO."},
-	{"id": "lyra", "name": "LYRA", "hero": "female", "costume": "c_lyra", "title": "THE WANDERER", "line": "SHE FOLLOWS THE MAP HER MOTHER NEVER FINISHED."},
-	{"id": "pippa", "name": "PIPPA", "hero": "female", "costume": "c_pippa", "title": "HEXLING", "line": "HER HAT IS OLDER THAN SHE IS. SO ARE HER CURSES."},
-	{"id": "rosa", "name": "ROSA", "hero": "female", "costume": "c_rosa", "title": "THORN KNIGHT", "line": "A RED RIBBON FOR EVERY OATH SHE KEPT."},
-	{"id": "kiki", "name": "KIKI", "hero": "female", "costume": "c_kiki", "title": "ALLEYCAT", "line": "NINE LIVES. SPENT SEVEN. NOT WORRIED."},
-	{"id": "aurelia", "name": "AURELIA", "hero": "female", "costume": "c_aurelia", "title": "SAINT", "line": "SHE PRAYS FOR THE MONSTERS, THEN HITS THEM."},
-	{"id": "mochi", "name": "MOCHI", "hero": "female", "costume": "c_mochi", "title": "STORMCALLER", "line": "LOUD, FAST, AND ALWAYS SMELLS OF RAIN."},
-	{"id": "velvet", "name": "VELVET", "hero": "female", "costume": "c_velvet", "title": "HELLSPAWN", "line": "BORN BELOW. CLIMBING UP WAS BORING."},
-	{"id": "yuki", "name": "YUKI", "hero": "female", "costume": "c_yuki", "title": "FROSTBLOSSOM", "line": "WHERE SHE WALKS, FROST FLOWERS BLOOM."},
-	{"id": "sable", "name": "SABLE", "hero": "female", "costume": "c_sable", "title": "SHADE", "line": "NOBODY SAW HER COME IN. NOBODY EVER DOES."},
-	{"id": "juniper", "name": "JUNIPER", "hero": "female", "costume": "c_juniper", "title": "TINKERER", "line": "IF IT BREAKS, SHE FIXES IT. IF IT BITES, SHE BREAKS IT."},
-	{"id": "lulu", "name": "LULU", "hero": "female", "costume": "c_lulu", "title": "MOONHARE", "line": "SHE HEARS A TRAP CLICK THREE ROOMS AWAY."},
-	{"id": "marigold", "name": "MARIGOLD", "hero": "female", "costume": "c_marigold", "title": "PRINCESS", "line": "RAN AWAY FROM THE PALACE. STRAIGHT INTO A DUNGEON."},
-	{"id": "wren", "name": "WREN", "hero": "female", "costume": "c_wren", "title": "VAGABOND", "line": "A FEATHER IN HER CAP FOR EVERY BOSS."},
-	{"id": "tobias", "name": "TOBIAS", "hero": "male", "costume": "c_tobias", "title": "ARTIFICER", "line": "HIS GOGGLES HAVE SEEN THINGS."},
-	{"id": "ashe", "name": "ASHE", "hero": "male", "costume": "c_ashe", "title": "OGRE-KIN", "line": "HALF MONSTER. FULLY ON YOUR SIDE."},
-	{"id": "rhys", "name": "RHYS", "hero": "male", "costume": "c_rhys", "title": "CRIMSON KNIGHT", "line": "SWORN TO A KING WHO SLEEPS BELOW."},
-	{"id": "nyx", "name": "NYX", "hero": "female", "costume": "c_nyx", "title": "NIGHTBLADE", "line": "QUIET STEPS. SHARPER STEEL."},
-	{"id": "orin", "name": "ORIN", "hero": "male", "costume": "c_orin", "title": "STARSEER", "line": "HE READ HIS DEATH IN THE STARS. HE DISAGREES."},
-	{"id": "mirae", "name": "MIRAE", "hero": "female", "costume": "c_mirae", "title": "CLERIC", "line": "SHE CARRIES LIGHT INTO PLACES THAT FORGOT IT."},
-	{"id": "bram", "name": "BRAM", "hero": "male", "costume": "c_bram", "title": "HUNTER", "line": "HE HUNTS WHAT HUNTS THE VILLAGE."},
-	{"id": "vex", "name": "VEX", "hero": "female", "costume": "c_vex", "title": "ROGUE", "line": "EVERY DUNGEON HAS GOLD. EVERY LOCK HAS A WAY."},
-	{"id": "sol", "name": "SOL", "hero": "male", "costume": "c_sol", "title": "SUNBLADE", "line": "BORN AT NOON. FIGHTS LIKE IT."},
-	{"id": "sera", "name": "SERA", "hero": "female", "costume": "c_sera", "title": "DRUID", "line": "THE ROOTS BELOW TOWN WHISPER HER NAME."},
+	{"id": "kael", "name": "KAEL", "hero": "male", "costume": "kael", "title": "THE WANDERER", "line": "A SWORD, A SCARF, NO HOME TO GO BACK TO."},
+	{"id": "lyra", "name": "LYRA", "hero": "female", "costume": "lyra", "title": "THE SPEAR MAIDEN", "line": "SHE FOLLOWS THE MAP HER MOTHER NEVER FINISHED."},
 ]
 var character := "kael"
-var costumes_owned: Array = ["adventurer"]
+var costumes_owned: Array = []
 ## ---- town: quests, guild, day
 var story := 0                 # next Elder Maren quest
 var quests: Array = []         # accepted quests (see QuestDB)
@@ -199,7 +171,7 @@ var barter: Array = []
 var barter_day := 0
 var bosses := {}               # boss floor -> true once its boss fell
 var recipes: Array = QuestDB.BASE_RECIPES.duplicate()
-var costume := "adventurer"
+var costume := "kael"
 ## Element skills learned from books, and the three equipped slots.
 var skills_known: Array = []
 var skill_slots := ["", "", ""]
@@ -459,14 +431,11 @@ func continue_game(as_hero := -1) -> void:
 		goto_floor()
 
 
-## Every look the wardrobe offers: all heroes, plus quest costumes for this body.
+## Every look the wardrobe offers: the playable heroes.
 func wardrobe() -> Array:
 	var out := []
 	for c in CHARACTERS:
 		out.append([c.hero, c.costume])
-	for k in costumes_owned:
-		if not str(k).begins_with("c_"):
-			out.append([hero, k])
 	return out
 
 
@@ -737,10 +706,7 @@ func load_save() -> bool:
 		tips_seen[str(t)] = true
 	best_chain = int(d.get("best_chain", 0))
 	character = str(d.get("character", "kael"))
-	costumes_owned = ["adventurer"] if not d.has("character") else []
-	for c in d.get("costumes", []):
-		if COSTUMES.has(c) and not costumes_owned.has(c):
-			costumes_owned.append(c)
+	costumes_owned = []
 	story = int(d.get("story", 0))
 	quests = []
 	for q in d.get("quests", []):
@@ -771,11 +737,17 @@ func load_save() -> bool:
 		recipes = []
 		for r in CraftDB.RECIPES:     # saves from before quests knew every recipe
 			recipes.append(r.out)
-	costume = str(d.get("costume", "adventurer"))
-	if costume != "" and not costumes_owned.has(costume) and COSTUMES.has(costume) and d.has("character"):
-		costumes_owned.append(costume)
-	if costume != "" and not costumes_owned.has(costume):
-		costume = "adventurer"
+	# only Kael and Lyra are left: older saves keep their body and get that hero's look
+	var found := false
+	for c in CHARACTERS:
+		if c.id == character:
+			found = true
+	if not found:
+		character = "kael" if hero == "male" else "lyra"
+	for c in CHARACTERS:
+		if c.id == character:
+			hero = c.hero
+			costume = c.costume
 	bonus = {"str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0, "hp": 0}
 	buffs = {}
 	var bf: Dictionary = d.get("buffs", {})

@@ -25,54 +25,16 @@ def ramp(c):
 
 
 COSTUMES = {
-    # name: per hero: tunic, belt, legs, boots, hair, skirt (legs share the tunic colour down to the knee)
-    "adventurer": {
-        "male": {"tunic": (52, 96, 120), "belt": (120, 80, 40), "legs": (86, 64, 52), "boots": (70, 44, 32), "hair": (96, 60, 36), "skirt": False, "scarf": (196, 52, 48)},
-        "female": {"tunic": (130, 46, 70), "belt": (210, 170, 70), "legs": (60, 52, 72), "boots": (78, 48, 36), "hair": (196, 110, 60), "skirt": True, "scarf": (60, 150, 170)},
-    },
-    # quest rewards
-    "ranger": {
-        "male": {"tunic": (62, 104, 58), "belt": (96, 70, 40), "legs": (84, 74, 56), "boots": (60, 44, 30), "hair": (96, 60, 36), "skirt": False, "scarf": (110, 90, 50)},
-        "female": {"tunic": (70, 116, 64), "belt": (110, 80, 44), "legs": (84, 74, 56), "boots": (60, 44, 30), "hair": (196, 110, 60), "skirt": False},
-    },
-    "noble": {
-        "male": {"tunic": (40, 56, 120), "belt": (220, 180, 80), "legs": (226, 220, 206), "boots": (50, 40, 60), "hair": (96, 60, 36), "skirt": False, "circlet": (240, 200, 80)},
-        "female": {"tunic": (226, 222, 236), "belt": (90, 120, 210), "legs": (70, 80, 140), "boots": (50, 40, 60), "hair": (196, 110, 60), "skirt": True, "circlet": (240, 200, 80)},
-    },
-    "champion": {
-        "male": {"tunic": (160, 30, 40), "belt": (230, 190, 70), "legs": (60, 40, 40), "boots": (40, 30, 30), "hair": (96, 60, 36), "skirt": False, "scarf": (230, 190, 70)},
-        "female": {"tunic": (210, 170, 60), "belt": (160, 30, 40), "legs": (80, 30, 40), "boots": (40, 30, 30), "hair": (196, 110, 60), "skirt": True, "scarf": (160, 30, 40)},
-    },
+    # The two playable heroes, drawn over the CraftPix base bodies (their animations).
+    # Extra keys: coat (long open coat to the shins), trim (edge colour), streak
+    # (a lock of hair in another colour), tall_boots, eyes, hair_style, weapon.
+    "kael": {"male": {"tunic": (54, 64, 104), "belt": (58, 48, 58), "legs": (46, 42, 54), "boots": (40, 32, 36),
+                         "hair": (40, 36, 50), "skirt": False, "coat": True, "trim": (200, 208, 226),
+                         "scarf": (204, 40, 52), "streak": (206, 48, 60), "eyes": (200, 56, 64), "hair_style": "spiky"}},
+    "lyra": {"female": {"tunic": (170, 40, 60), "belt": (228, 186, 82), "legs": (52, 44, 66), "boots": (112, 68, 44),
+                           "hair": (200, 100, 56), "skirt": True, "trim": (228, 186, 82), "tall_boots": True,
+                           "scarf": (46, 152, 162), "hair_style": "ponytail", "weapon": "spear"}},
 }
-
-## The ten heroes you can start as: each is a base body with its own look.
-CHARACTERS = {
-    "c_kael": {"male": {"tunic": (52, 96, 120), "belt": (120, 80, 40), "legs": (86, 64, 52), "boots": (70, 44, 32), "hair": (96, 60, 36), "skirt": False, "scarf": (196, 52, 48)}},
-    "c_rhys": {"male": {"tunic": (150, 40, 50), "belt": (200, 170, 80), "legs": (70, 70, 80), "boots": (40, 36, 40), "hair": (34, 28, 34), "skirt": False, "hair_style": "short"}},
-    "c_orin": {"male": {"tunic": (80, 50, 130), "belt": (210, 180, 90), "legs": (50, 40, 70), "boots": (40, 30, 50), "hair": (226, 228, 238), "skirt": False, "scarf": (60, 170, 180), "weapon": "staff"}},
-    "c_bram": {"male": {"tunic": (70, 110, 60), "belt": (110, 80, 44), "legs": (90, 70, 50), "boots": (60, 44, 30), "hair": (190, 70, 40), "skirt": False, "scarf": (130, 96, 50), "weapon": "spear"}},
-    "c_sol": {"male": {"tunic": (220, 214, 190), "belt": (200, 160, 60), "legs": (120, 110, 90), "boots": (80, 60, 40), "hair": (240, 206, 110), "skirt": False, "hair_style": "short", "circlet": (240, 200, 80), "weapon": "hammer"}},
-    "c_lyra": {"female": {"tunic": (130, 46, 70), "belt": (210, 170, 70), "legs": (60, 52, 72), "boots": (78, 48, 36), "hair": (196, 110, 60), "skirt": True, "scarf": (60, 150, 170), "weapon": "spear"}},
-    "c_nyx": {"female": {"tunic": (60, 40, 80), "belt": (150, 40, 60), "legs": (40, 34, 50), "boots": (30, 26, 34), "hair": (34, 28, 44), "skirt": False, "scarf": (170, 40, 60), "weapon": "dagger"}},
-    "c_mirae": {"female": {"tunic": (230, 228, 240), "belt": (90, 130, 210), "legs": (80, 100, 170), "boots": (60, 60, 90), "hair": (240, 150, 190), "skirt": True, "circlet": (240, 200, 80), "weapon": "holy"}},
-    "c_vex": {"female": {"tunic": (50, 50, 58), "belt": (150, 60, 50), "legs": (70, 50, 40), "boots": (40, 30, 26), "hair": (200, 206, 222), "skirt": False, "hair_style": "short", "scarf": (190, 50, 50), "weapon": "dagger"}},
-    "c_sera": {"female": {"tunic": (80, 130, 70), "belt": (190, 160, 80), "legs": (100, 80, 50), "boots": (70, 50, 30), "hair": (240, 210, 120), "skirt": True, "circlet": (120, 200, 110), "weapon": "staff"}},
-    "c_pippa": {"female": {"tunic": (90, 50, 130), "belt": (220, 180, 70), "legs": (60, 40, 90), "boots": (50, 30, 50), "hair": (150, 220, 190), "skirt": True, "hair_style": "twin", "hat": (70, 40, 110), "eyes": (240, 190, 60), "weapon": "hexstaff"}},
-    "c_rosa": {"female": {"tunic": (110, 112, 128), "belt": (180, 30, 50), "legs": (70, 70, 84), "boots": (40, 36, 44), "hair": (214, 216, 228), "skirt": True, "hair_style": "verylong", "bow": (190, 30, 50), "eyes": (220, 50, 70), "weapon": "spear"}},
-    "c_kiki": {"female": {"tunic": (40, 90, 70), "belt": (200, 160, 60), "legs": (50, 44, 40), "boots": (40, 30, 26), "hair": (44, 40, 54), "skirt": False, "hair_style": "bob", "ears": (44, 40, 54), "ahoge": True, "eyes": (250, 210, 60), "weapon": "paw"}},
-    "c_aurelia": {"female": {"tunic": (236, 234, 244), "belt": (110, 150, 230), "legs": (90, 120, 200), "boots": (80, 80, 120), "hair": (246, 214, 120), "skirt": True, "hair_style": "verylong", "clip": (250, 250, 255), "eyes": (80, 160, 240), "weapon": "holy"}},
-    "c_mochi": {"female": {"tunic": (40, 140, 150), "belt": (240, 220, 180), "legs": (40, 70, 90), "boots": (50, 50, 60), "hair": (244, 140, 60), "skirt": True, "hair_style": "side", "ahoge": True, "eyes": (60, 200, 210), "scarf": (240, 220, 180), "weapon": "hammer"}},
-    "c_velvet": {"female": {"tunic": (44, 32, 44), "belt": (200, 40, 60), "legs": (60, 20, 30), "boots": (30, 20, 24), "hair": (160, 34, 56), "skirt": True, "hair_style": "bob", "horns": (50, 40, 54), "eyes": (250, 170, 40), "weapon": "bone"}},
-    "c_yuki": {"female": {"tunic": (220, 236, 250), "belt": (90, 150, 220), "legs": (110, 160, 220), "boots": (70, 90, 130), "hair": (170, 220, 250), "skirt": True, "hair_style": "twin", "clip": (255, 255, 255), "eyes": (90, 180, 250), "weapon": "ice"}},
-    "c_sable": {"female": {"tunic": (50, 40, 70), "belt": (140, 110, 200), "legs": (30, 26, 40), "boots": (24, 20, 30), "hair": (76, 64, 160), "skirt": False, "hair_style": "verylong", "ahoge": True, "eyes": (200, 120, 255), "scarf": (36, 32, 48), "weapon": "dagger"}},
-    "c_juniper": {"female": {"tunic": (120, 84, 56), "belt": (70, 60, 50), "legs": (70, 70, 80), "boots": (50, 40, 34), "hair": (230, 214, 190), "skirt": False, "hair_style": "bob", "goggles": (120, 200, 230), "eyes": (110, 190, 120), "scarf": (200, 120, 50), "weapon": "hammer"}},
-    "c_lulu": {"female": {"tunic": (230, 150, 180), "belt": (250, 240, 230), "legs": (150, 90, 130), "boots": (90, 60, 80), "hair": (246, 208, 150), "skirt": True, "hair_style": "bob", "bunny": (250, 244, 236), "eyes": (120, 90, 200), "weapon": "carrot"}},
-    "c_marigold": {"female": {"tunic": (50, 70, 150), "belt": (230, 190, 70), "legs": (40, 50, 110), "boots": (40, 34, 60), "hair": (210, 110, 70), "skirt": True, "hair_style": "verylong", "crown": (240, 200, 80), "eyes": (60, 170, 120), "weapon": "golden"}},
-    "c_wren": {"female": {"tunic": (70, 60, 50), "belt": (160, 40, 40), "legs": (50, 44, 40), "boots": (40, 30, 26), "hair": (36, 30, 34), "skirt": False, "hair_style": "side", "beret": (170, 40, 46), "feather": (240, 236, 220), "eyes": (200, 150, 60), "weapon": "spear"}},
-    "c_tobias": {"male": {"tunic": (110, 80, 50), "belt": (60, 50, 44), "legs": (70, 64, 60), "boots": (50, 40, 34), "hair": (200, 100, 50), "skirt": False, "goggles": (240, 190, 60), "eyes": (90, 160, 220), "scarf": (60, 110, 160), "weapon": "pan"}},
-    "c_ashe": {"male": {"tunic": (60, 40, 44), "belt": (200, 160, 80), "legs": (40, 30, 34), "boots": (30, 24, 26), "hair": (40, 34, 40), "skirt": False, "horns": (230, 220, 200), "eyes": (240, 80, 60), "scarf": (120, 30, 40), "weapon": "bone"}},
-}
-COSTUMES.update(CHARACTERS)
 
 
 ## Town people: unarmed bodies, one look each. name: (hero, spec)
@@ -131,8 +93,19 @@ def dress_frame(img, hero, row, spec, meas=None):
         return
     ys = [p[1] for p in body]
     xs = [p[0] for p in body]
-    top, bot = min(ys), max(ys)
-    cx = (min(xs) + max(xs)) / 2.0
+    bot = max(ys)
+    # the head is the first wide row of skin: a raised hand or arm is narrow
+    rows = {}
+    for x, y in body:
+        rows.setdefault(y, []).append(x)
+    # first row that starts a solid run of 4 rows (a raised hand is short and apart)
+    top = min(ys)
+    for y in sorted(rows):
+        if len(rows[y]) >= 4 and all(len(rows.get(y + k, [])) >= 5 for k in range(1, 6)):
+            top = y
+            break
+    hx = [x for x, y in body if top <= y < top + 10]
+    cx = (min(hx) + max(hx)) / 2.0
     h = bot - top + 1
     mm = meas[ROWS[row]]
     head_end = top + mm["neck_rel"] + 1
@@ -161,6 +134,10 @@ def dress_frame(img, hero, row, spec, meas=None):
                 part = "boots"
             else:
                 part = "tunic" if spec["skirt"] and y < knee else "legs"
+                if spec.get("coat") and y < top + 24:
+                    part = "legs" if dirn == "down" and abs(x - cx) < 1.6 else "tunic"
+                if spec.get("tall_boots") and part == "legs" and y >= top + 23:
+                    part = "boots"
             if part:
                 px[x, y] = ramps[part][i] + (255,)
         # a gold buckle in the middle of the belt, seen from the front
@@ -168,8 +145,12 @@ def dress_frame(img, hero, row, spec, meas=None):
         bx = int(round(cx))
         if px[bx, waist][3] == 255 and px[bx, waist][:3] in ramps["belt"]:
             px[bx, waist] = (240, 200, 90, 255)
+    if spec.get("trim"):
+        _add_trim(px, spec, ramps["tunic"], top, head_end, waist, knee, cx, dirn)
     style = spec.get("hair_style", "long" if hero == "female" else "spiky")
     add_hair(img, top, head_end, cx, dirn, style, ramps["hair"], spec.get("ahoge", False))
+    if spec.get("streak"):
+        _add_streak(px, top, cx, dirn, ramps["hair"], ramp(spec["streak"]))
     add_headwear(img, top, head_end, cx, dirn, spec)
     if spec.get("eyes"):
         recolor_eyes(img, hero, spec["eyes"])
@@ -184,24 +165,72 @@ def dress_frame(img, hero, row, spec, meas=None):
 OUTLINE = (40, 24, 30)
 
 
+def _add_trim(px, spec, tr, top, head_end, waist, knee, cx, dirn):
+    """Edge colour over the clothes: the two front edges of an open coat, or a
+    centre placket and a hem on a tunic. Only repaints tunic pixels."""
+    t = ramp(spec["trim"])
+    def put(x, y, k=1):
+        if 0 <= x < FRAME and 0 <= y < FRAME and px[x, y][3] == 255 and px[x, y][:3] in tr:
+            px[x, y] = t[k] + (255,)
+    c = int(round(cx))
+    if spec.get("coat"):
+        bottom = top + 24
+        if dirn == "down":
+            for y in range(head_end + 1, bottom):
+                put(c - 2, y), put(c + 2, y, 2)
+        for x in range(c - 8, c + 9):          # hem
+            put(x, bottom - 1, 2)
+    else:
+        if dirn == "down":
+            for y in range(head_end + 1, waist):
+                put(c, y)
+        hem = knee - 1 if spec.get("skirt") else waist - 1
+        for x in range(c - 8, c + 9):
+            put(x, hem, 2)
+
+
+def _add_streak(px, top, cx, dirn, hr, sr):
+    """One lock of hair in another colour, at the front."""
+    if dirn == "up":
+        return
+    c = int(round(cx))
+    # a fringe lock that sweeps down over one side of the brow
+    side = 1 if dirn in ("down", "right") else -1
+    for i in range(7):
+        y = top - 2 + i
+        for k in range(2):
+            x = c + side * (2 + i // 2 + k)
+            if 0 <= x < FRAME and 0 <= y < FRAME and px[x, y][3] == 255 and px[x, y][:3] in hr:
+                px[x, y] = sr[hr.index(px[x, y][:3])] + (255,)
+
+
 def _head_span(px, y, cx):
     """Leftmost and rightmost opaque pixel of the head on row y (near cx)."""
-    l = r = None
-    for x in range(int(cx) - 12, int(cx) + 13):
-        if 0 <= x < FRAME and px[x, y][3] > 0:
-            if l is None:
-                l = x
-            r = x
+    c = int(round(cx))
+    if not (0 <= y < FRAME):
+        return None, None
+    # walk out from the middle while the pixels stay opaque: a weapon or arm
+    # that is not touching the head is not counted
+    hit = [x for x in range(c - 2, c + 3) if 0 <= x < FRAME and px[x, y][3] > 0]
+    if not hit:
+        return None, None
+    l = r = hit[0]
+    while l - 1 >= max(0, c - 12) and px[l - 1, y][3] > 0:
+        l -= 1
+    while r + 1 <= min(FRAME - 1, c + 12) and px[r + 1, y][3] > 0:
+        r += 1
     return l, r
 
 
-def _paint(img, pts, hr, top_y, h):
-    """Fills pts with the hair ramp (lighter on top) and outlines them."""
+def _paint(img, pts, hr, top_y, h, over=()):
+    """Fills pts with the hair ramp (lighter on top) and outlines them. Points
+    in `over` are painted on top of the body too (a tail down the back)."""
     px = img.load()
     pts = {(x, y) for x, y in pts if 0 <= x < FRAME and 0 <= y < FRAME}
+    over = set(over)
     placed = set()
     for (x, y) in pts:
-        if px[x, y][3] == 0 or px[x, y][:3] in hr or px[x, y][:3] == OUTLINE:
+        if px[x, y][3] == 0 or px[x, y][:3] in hr or px[x, y][:3] == OUTLINE or ((x, y) in over and px[x, y][3] == 255):
             k = (y - top_y) / max(1, h)
             if k <= 1.0:
                 step = 1 if k < 0.25 else (2 if k < 0.6 else 3)
@@ -230,6 +259,7 @@ def add_hair(img, top, head_end, cx, dirn, style, hr, ahoge=False):
         return
     H = head_end - ht
     pts = []
+    over_pts = []
     c = int(round(cx))
     back = 1 if dirn == "left" else (-1 if dirn == "right" else 0)
     # volume on top: one row over the skull, a little wider
@@ -340,9 +370,31 @@ def add_hair(img, top, head_end, cx, dirn, style, hr, ahoge=False):
         else:
             bx = r0 if back > 0 else l0
             pts += [(bx + back * (1 + k + i // 4), ht + 2 + i) for i in range(10) for k in range(3)]
+    elif style == "ponytail":         # tied high at the crown, falling behind
+        knot = [(c - 1, ht - 2), (c, ht - 2), (c + 1, ht - 2), (c, ht - 3)]
+        if dirn == "down":
+            pts += knot
+            pts += [(r0 + 1 + min(i, 4) // 2 + k, ht + i) for i in range(12) for k in range(2 if i > 9 else 3)]
+            for y in range(ht + 2, head_end + 1):          # side locks framing the face
+                pts += [(l0 - 1, y), (r0 + 1, y)]
+        elif dirn == "up":
+            for y in range(ht, head_end + 1):
+                for x in range(l0, r0 + 1):
+                    pts.append((x, y))
+            pts += knot
+            L = head_end - ht + 13
+            tail = [(c - 1 + k, ht + i) for i in range(L) for k in range(3 if i < L - 3 else 2)]
+            pts += tail
+            over_pts = tail
+        else:
+            bx = r0 if back > 0 else l0
+            pts += [(bx, ht - 1), (bx - back, ht - 2), (bx, ht - 2)]
+            pts += [(bx + back * (1 + k + min(i, 8) // 3), ht - 1 + i) for i in range(13) for k in range(3 if i < 10 else 2)]
+            fx = l0 if back > 0 else r0
+            pts += [(fx - back, ht + 2 + i) for i in range(5)]
     if ahoge:
         pts += [(c, ht - 2), (c + 1, ht - 3), (c + 2, ht - 4), (c + 3, ht - 4)]
-    _paint(img, pts, hr, ht - 3, H + 4)
+    _paint(img, pts, hr, ht - 3, H + 4, over_pts)
 
 
 def _paint_acc(img, cols):
