@@ -29,6 +29,17 @@ func run(tree: SceneTree) -> void:
 			if not (lvl.gen.is_floor(c.x, c.y - 1) and lvl.gen.is_floor(c.x, c.y - 2)):
 				bad += 1
 	_check("crystals clear of walls", bad == 0)
+	# big objects are solid at the base (rocks, trees, ruins)
+	bad = 0
+	for n in tree.get_nodes_in_group("big_decor"):
+		var has := false
+		for ch in n.get_children():
+			if ch is CollisionShape2D:
+				has = true
+		if not has:
+			bad += 1
+	_check("big decor is solid", bad == 0)
+	_check("camera follows without smoothing", not p.camera.position_smoothing_enabled)
 	_check("floor has detail stamps", lvl.floor_detail.get_child_count() > 3)
 	var m = mobs[0]
 	m.set_physics_process(false)

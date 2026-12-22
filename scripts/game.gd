@@ -5,7 +5,7 @@ const HEROES := ["male", "female"]
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
 var settings := {"music": 0.6, "sfx": 0.8, "shake": true, "vibrate": true, "damage_numbers": true}
-const VERSION := "0.9.0"
+const VERSION := "0.9.1"
 
 var hero := "male"
 var floor_num := 1

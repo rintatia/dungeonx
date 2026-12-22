@@ -63,8 +63,10 @@ func setup(hero: String, lvl: Node) -> void:
 	add_child(light)
 
 	camera = Camera2D.new()
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 9.0
+	# no smoothing: a lagging camera sits between pixels and the world and the
+	# hero then snap apart by a pixel every few steps (the screen "wobbles")
+	camera.position_smoothing_enabled = false
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.position = Vector2(0, -8)
 	add_child(camera)
 	_play("idle")

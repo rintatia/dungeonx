@@ -283,7 +283,7 @@ func _ready() -> void:
 					for st in get_tree().get_nodes_in_group("station"):
 						if st.kind == want:
 							player.global_position = st.global_position + Vector2(0, 8)
-							player.camera.reset_smoothing()
+							player.reset_physics_interpolation()
 							use_station(want, st)
 							break)
 	else:
@@ -311,13 +311,13 @@ func _ready() -> void:
 		for n in floor_decor.get_children():
 			if n.is_in_group("pond") or (n is Sprite2D and (n.texture as AtlasTexture) and (n.texture as AtlasTexture).atlas == SpriteLib.tex("res://assets/tiles/dais.png")):
 				player.position = n.position + Vector2(8, 60)
-				player.camera.reset_smoothing.call_deferred()
+				player.reset_physics_interpolation.call_deferred()
 				for e in get_tree().get_nodes_in_group("enemy"):
 					e.queue_free()
 				break
 	if "--nearboss" in dev and boss:
 		player.position = boss.position + Vector2(-50, 40)
-		player.camera.reset_smoothing.call_deferred()
+		player.reset_physics_interpolation.call_deferred()
 	if _boss_floor():
 		hud.toast("BOSS FLOOR: DEFEAT %s" % theme.boss_name, 3.0)
 	if Game.special != "":
@@ -560,7 +560,7 @@ func _spawn_player() -> void:
 	player.camera.limit_top = 0
 	player.camera.limit_right = gen.w * T
 	player.camera.limit_bottom = gen.h * T
-	player.camera.reset_smoothing()
+	player.reset_physics_interpolation()
 	player.died.connect(_on_player_died)
 	var ec := to_cell(entry_pos)
 	for dy in range(-2, 2):
@@ -877,6 +877,12 @@ func _add_brazier(c: Vector2i) -> void:
 	a.offset = Vector2(0, -15)
 	a.play("default")
 	b.add_child(a)
+	var bcs := CollisionShape2D.new()
+	var bsh := RectangleShape2D.new()
+	bsh.size = Vector2(14, 6)
+	bcs.shape = bsh
+	bcs.position = Vector2(0, -3)
+	b.add_child(bcs)
 	var l := SpriteLib.make_light(theme.torch, 110, 0.75)
 	l.set_script(FlickerScript)
 	l.position = Vector2(0, -18)
@@ -1237,7 +1243,14 @@ func _place_big_decor() -> void:
 		spr.offset = Vector2(0, -rc[3] / 2.0 + 3)
 		spr.flip_h = rng.randf() < 0.5
 		body.add_child(spr)
-		body.add_to_group("big_decor")      # walk-through: decoration never blocks the way
+		body.add_to_group("big_decor")
+		# solid at the base: you can pass behind the top but not through the middle
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(clampf(rc[2] * 0.6, 10.0, fw * T - 2.0), 8.0)
+		cs.shape = sh
+		cs.position = Vector2(0, -3)
+		body.add_child(cs)
 		if set_id.begins_with("crystal"):
 			var gl := SpriteLib.make_light(Color(0.6, 0.85, 1.0) if set_id == "crystal_big" else Color(0.75, 0.45, 1.0), 60, 0.5)
 			gl.position = Vector2(0, -12)
@@ -1260,10 +1273,30 @@ func _place_decor() -> void:
 		var rc: Array = rects[rng.randi() % rects.size()]
 		var s := Sprite2D.new()
 		s.texture = SpriteLib.region_tex(tex, Rect2(rc[0], rc[1], rc[2], rc[3]))
-		s.position = cell_center(c) + Vector2(rng.randi_range(-4, 4), 8 - rc[3] / 2.0)
 		s.flip_h = rng.randf() < 0.5
 		s.modulate = Color(0.85, 0.85, 0.9)
-		floor_decor.add_child(s)
+		var tall: bool = rc[3] >= 18 and rc[2] >= 12
+		if tall:
+			# a statue, urn or barrel: solid at its foot, sorted with the player;
+			# kept off the room edge so it never plugs a doorway
+			if r == gen.rooms[0] or c.x <= r.position.x or c.x >= r.end.x - 1 or c.y <= r.position.y or c.y >= r.end.y - 1 or _solid.has(c):
+				continue
+			var body := StaticBody2D.new()
+			body.collision_layer = 1
+			body.collision_mask = 0
+			body.position = cell_center(c) + Vector2(rng.randi_range(-3, 3), 6)
+			s.offset = Vector2(0, -rc[3] / 2.0 + 2)
+			body.add_child(s)
+			var cs := CollisionShape2D.new()
+			var sh := RectangleShape2D.new()
+			sh.size = Vector2(clampf(rc[2] * 0.6, 8.0, 14.0), 6.0)
+			cs.shape = sh
+			cs.position = Vector2(0, -2)
+			body.add_child(cs)
+			entities.add_child(body)
+		else:
+			s.position = cell_center(c) + Vector2(rng.randi_range(-4, 4), 8 - rc[3] / 2.0)
+			floor_decor.add_child(s)
 		used[c] = true
 
 
@@ -1514,9 +1547,9 @@ func _build_home() -> void:
 	var arm := _furn_node("armchair", Vector2(56, 352), Vector2(16, 10))
 	_seat(arm, Vector2(58, 353), "right", Vector2(0, -8))
 	_furn("table", Vector2(86, 352), Vector2(22, 10))
-	_furn("vase", Vector2(86, 338))
+	_furn("vase", Vector2(86, 338), Vector2(10, 6))
 	_furn("table", Vector2(330, 352), Vector2(22, 10))
-	_furn("jug", Vector2(330, 338))
+	_furn("jug", Vector2(330, 338), Vector2(8, 5))
 	var c1 := _furn_node("chair_l", Vector2(308, 352), Vector2(10, 8))
 	_seat(c1, Vector2(308, 353), "right", Vector2(1, -8))
 	var c2 := _furn_node("chair_r", Vector2(352, 352), Vector2(10, 8))
@@ -1550,7 +1583,7 @@ func _build_home() -> void:
 	_furn("potion_table", Vector2(592, 104), Vector2(24, 10))
 	_station("brew", "cauldron", Vector2(592, 184), Vector2(22, 10))
 	_furn("table", Vector2(490, 176), Vector2(22, 10))
-	_furn("jug", Vector2(490, 162))
+	_furn("jug", Vector2(490, 162), Vector2(8, 5))
 	_furn("sacks", Vector2(464, 204), Vector2(14, 8))
 	# forge (x 448-608, y 256-416): sword rack, furnace, anvil in the middle
 	_furn("rack_swords", Vector2(478, 290), Vector2(32, 8))
